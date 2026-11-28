@@ -4509,3 +4509,27 @@ i+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
 `,
   },
 } as const;
+
+/** Seeds from Electrum 4.8.4 `bip39_to_seed`, run with Python's hashlib. */
+export const anyTextVectors = [
+  {
+    text: "Hello world, this is any text",
+    passphrase: "",
+    seed: "063958e59a5e6da59e9c302e94c67c0beda4127d155f5cf65300bb2b722393755f94e726c1d1eb2eef8228d2d931c95613d60635a3ed39265f5cb06ce5ca365d",
+  },
+  {
+    text: "Hello world, this is any text",
+    passphrase: "TREZOR",
+    seed: "cea013319e17e853ae43feb97e029ec7c644b3b5987e10da4b3f213933fc16cd634f8af7a868bc0c06288522a33e50f5f7593dc442d2d884c5ac91363580b5c3",
+  },
+  {
+    text: "one two three four five six seven eight nine ten eleven twelve",
+    passphrase: "",
+    seed: "fa2d629dd4c8d030209ff3bc32dab8ed985d7d785a7f0fcd8b85fd68b6577b232014dbbac07540d88acd36acee7ffae6c5a0a27a0d39eb2c21b8971708d285e1",
+  },
+  {
+    text: "Zażółć gęślą jaźń",
+    passphrase: "",
+    seed: "0edee7469473241d248d450416c813c585a7b1b644ceabe17f6ba559aec219473662cf2a1455f04f7cc8433687977cc1c6b437cf0baf9162d08e974c4b4cacd0",
+  },
+] as const;

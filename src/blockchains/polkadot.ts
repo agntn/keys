@@ -109,15 +109,20 @@ export class Polkadot extends AbstractDualCurveBlockchain {
    * @param mnemonic - BIP39 words
    * @param options - The path, `//hard` and `/soft` junctions such as `//polkadot/0` or empty or
    * `m` for the root key, the scheme as `addressType`, then checksum override, word list and the
-   * `///password` passphrase; `coleman` throws, and so does a soft junction on ed25519
+   * `///password` passphrase; `coleman` and `anyText` throw, and so does a soft junction on ed25519
    * @returns {Wallet} The wallet at the path
    */
   override deriveHDWallet(mnemonic: string, options: HDWalletOptions): Wallet {
-    const { path, passphrase, allowInvalidChecksum, wordlist, coleman, ...walletOptions } =
+    const { path, passphrase, allowInvalidChecksum, wordlist, coleman, anyText, ...walletOptions } =
       withScheme(options);
     if (coleman !== undefined && coleman !== false) {
       throw new Error(
         "Polkadot reads BIP39 lengths only, as subkey and polkadot.js do; drop coleman",
+      );
+    }
+    if (anyText !== undefined && anyText !== false) {
+      throw new Error(
+        "Polkadot derives from the BIP39 entropy, which text has none of; drop anyText",
       );
     }
     const curve = this.resolveCurve(walletOptions);

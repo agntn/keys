@@ -14,6 +14,7 @@ import {
   invalidChecksumPuzzle,
   italianBadChecksumVector,
   localizedMnemonicVectors,
+  anyTextVectors,
 } from "../fixtures.ts";
 
 describe("HD checksum policy", () => {
@@ -343,5 +344,71 @@ describe("Electrum wallets through the chain classes", () => {
     const wallet = chain.deriveElectrumWallet(seed, { path: segwit.path });
     expect(wallet.keys.public).toBe(segwit.publicKey);
     expect(wallet.address).toBe(chain.getAddress(segwit.publicKey));
+  });
+});
+
+describe("Any text through the chain classes", () => {
+  const [plain, salted] = anyTextVectors;
+  const textWarning =
+    "Not a BIP39 phrase. Stretched as plain text, the way Electrum's BIP39 option takes it; most wallet apps refuse it.";
+
+  it("walks the seed Electrum derives from the text, with a warning", async () => {
+    const chain = await blockchains.bitcoin()();
+    const path = "m/84'/0'/0'/0/0";
+    const key = getBIP32MasterKey(hex.decode(salted.seed)).derive(path).privateKey;
+    const wallet = chain.deriveHDWallet(salted.text, {
+      path,
+      passphrase: salted.passphrase,
+      anyText: true,
+    });
+    expect(wallet).toEqual({
+      ...chain.deriveWallet(hex.encode(key ?? new Uint8Array()), { addressType: "segwit" }),
+      warnings: [textWarning],
+    });
+    expect(() => chain.deriveHDWallet(salted.text, { path })).toThrow("Invalid BIP39 mnemonic");
+  });
+
+  it("collapses whitespace the way Electrum does", async () => {
+    const chain = await blockchains.ethereum()();
+    const path = "m/44'/60'/0'/0/0";
+    const messy = `  ${plain.text.replaceAll(" ", " \n\t ")}  `;
+    expect(chain.deriveHDWallet(messy, { path, anyText: true })).toEqual(
+      chain.deriveHDWallet(plain.text, { path, anyText: true }),
+    );
+  });
+
+  it("walks SLIP-10 on ed25519 chains", async () => {
+    const chain = await blockchains.solana()();
+    const path = "m/44'/501'/0'/0'";
+    const key = getSLIP10MasterKey(hex.decode(plain.seed)).derive(path).privateKey;
+    const wallet = chain.deriveHDWallet(plain.text, { path, anyText: true });
+    expect(wallet.keys.public).toBe(
+      chain.deriveWallet(hex.encode(key ?? new Uint8Array())).keys.public,
+    );
+    expect(wallet.warnings).toEqual([textWarning]);
+  });
+
+  it("reads a real phrase as before, quietly", async () => {
+    const chain = await blockchains.ethereum()();
+    const path = "m/44'/60'/0'/0/0";
+    expect(chain.deriveHDWallet(bip39TestVectors.mnemonic, { path, anyText: true })).toEqual(
+      chain.deriveHDWallet(bip39TestVectors.mnemonic, { path }),
+    );
+  });
+
+  it("refuses blank text, a flag that is no boolean and Polkadot", async () => {
+    const chain = await blockchains.bitcoin()();
+    const path = "m/44'/0'/0'/0/0";
+    expect(() => chain.deriveHDWallet("   ", { path, anyText: true })).toThrow("not a blank one");
+    expect(() => {
+      Reflect.apply(chain.deriveHDWallet.bind(chain), undefined, [
+        plain.text,
+        { path, anyText: "yes" },
+      ]);
+    }).toThrow("anyText must be a boolean");
+    const polkadot = await blockchains.polkadot()();
+    expect(() => polkadot.deriveHDWallet(plain.text, { path: "m", anyText: true })).toThrow(
+      "drop anyText",
+    );
   });
 });

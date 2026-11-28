@@ -24,6 +24,7 @@ import {
   invalidChecksumPuzzle,
   localizedMnemonicVectors,
   pbkdf2RoundsVectors,
+  anyTextVectors,
 } from "../fixtures";
 
 describe("BIP39 Utils", () => {
@@ -511,6 +512,36 @@ describe("BIP39 Utils", () => {
         expect(() => mnemonicToSeed(mnemonic, { passphrase, rounds })).toThrow(RangeError);
       },
     );
+  });
+
+  describe("any text, as Electrum's BIP39 option takes it", () => {
+    it.each(anyTextVectors)("stretches $text", ({ text, passphrase, seed }) => {
+      expect(hex.encode(mnemonicToSeed(text, { passphrase, anyText: true }))).toBe(seed);
+    });
+
+    it("stays strict without the flag", () => {
+      const [{ text }] = anyTextVectors;
+      expect(() => mnemonicToSeed(text)).toThrow("Invalid mnemonic");
+      expect(() => mnemonicToSeed(text, { anyText: false })).toThrow("Invalid mnemonic");
+    });
+
+    it("gives a real phrase its usual seed", () => {
+      const { mnemonic, passphrase, seedWithPassphrase } = bip39TestVectors;
+      expect(hex.encode(mnemonicToSeed(mnemonic, { passphrase, anyText: true }))).toBe(
+        seedWithPassphrase,
+      );
+    });
+
+    it("keeps the rounds it is given", () => {
+      const [{ text }] = anyTextVectors;
+      expect(mnemonicToSeed(text, { anyText: true, rounds: 1 })).not.toEqual(
+        mnemonicToSeed(text, { anyText: true }),
+      );
+    });
+
+    it.each(["", "   ", "\n\t"])("refuses blank text %j", (text) => {
+      expect(() => mnemonicToSeed(text, { anyText: true })).toThrow("not a blank one");
+    });
   });
 
   it("integrates with the wallet generation process", () => {
