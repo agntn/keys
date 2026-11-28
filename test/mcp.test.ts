@@ -330,7 +330,7 @@ describe("keys MCP server", () => {
       const refused = await call(name, args);
       expect(refused.isError).toBe(true);
       expect(text(refused.content)).toContain(message);
-      expect(text(refused.content)).not.toContain(plain.text);
+      expect(text(refused.content)).not.toContain(args.mnemonic);
     }
   });
 
