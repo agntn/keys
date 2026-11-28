@@ -61,7 +61,7 @@ Pi coding agent extension exposing the [`@agntn/keys`](../../README.md) library 
 
 All 10 official lists are supported, with checksum validation required. `anyText: true` takes any other text the way Electrum's BIP39 option does, with a warning.
 
-Mnemonic whitespace is collapsed, passphrase whitespace is preserved, and NFKD applies to both. Each text input is capped at 4096 characters. Inputs and the returned seed enter the transcript, so use only public or disposable material.
+Mnemonic whitespace is collapsed, passphrase whitespace is preserved, and NFKD applies to both. The mnemonic is capped at 9216 characters, the passphrase at 4096. Inputs and the returned seed enter the transcript, so use only public or disposable material.
 
 ## Electrum wallets
 

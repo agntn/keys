@@ -1,5 +1,6 @@
 import {
   MAX_EXTENDED_KEY_LENGTH,
+  MAX_MNEMONIC_LENGTH,
   MAX_WIF_LENGTH,
   TOOL_WIF_CHAINS,
   TOOL_NETWORKS,
@@ -84,7 +85,11 @@ function mnemonicOrEntropy(source: MnemonicSource, spelling: EntropySpelling): s
   }
   if (entropyValue === undefined) {
     if (mnemonicValue === undefined) throw new TypeError("Pass a BIP39 mnemonic or its entropy");
-    return requiredString(mnemonicValue, "BIP39 mnemonic");
+    const mnemonic = requiredString(mnemonicValue, "BIP39 mnemonic");
+    if (Array.from(mnemonic).length > MAX_MNEMONIC_LENGTH) {
+      throw new RangeError(`BIP39 mnemonic must not exceed ${MAX_MNEMONIC_LENGTH} characters`);
+    }
+    return mnemonic;
   }
   return entropyToMnemonic(parseBip39Entropy(entropyValue, coleman), { wordlist, coleman });
 }

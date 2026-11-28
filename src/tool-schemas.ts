@@ -652,6 +652,7 @@ export const DERIVE_HD_WALLET_PARAMETERS = Type.Object(
       Type.String({
         description: "BIP39 mnemonic in the selected language. Pass this or entropy, not both",
         minLength: 1,
+        maxLength: MAX_MNEMONIC_LENGTH,
         pattern: "\\S",
       }),
     ),

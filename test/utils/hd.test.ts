@@ -3,6 +3,7 @@ import { blockchains } from "../../src/index.ts";
 import { getMasterKeyFromSeed as getBIP32MasterKey } from "../../src/utils/bip32/index.ts";
 import { loadWordlist } from "../../src/utils/bip39/index.ts";
 import { deriveSeed as deriveElectrumSeed } from "../../src/utils/electrum/index.ts";
+import { deriveHdWallet } from "../../src/tool-operations/index.ts";
 import { deriveMnemonicKey } from "../../src/utils/hd.ts";
 import { getMasterKeyFromSeed as getSLIP10MasterKey } from "../../src/utils/slip10/index.ts";
 import { hex } from "@agntn/encodings/hex";
@@ -415,5 +416,12 @@ describe("Any text through the chain classes", () => {
   it("keeps the inspection verdicts on a wallet read as text", () => {
     const key = deriveMnemonicKey(plain.text, { path: "m/0'", curve: "secp256k1", anyText: true });
     expect(key).toMatchObject({ readAsText: true, checksumValid: false });
+  });
+
+  it("caps the text the agent tool takes, schema or not", async () => {
+    const args = { mnemonic: "a".repeat(9217), path: "m/44'/0'/0'/0/0", anyText: true };
+    await expect(deriveHdWallet("bitcoin", args)).rejects.toThrow(
+      "must not exceed 9216 characters",
+    );
   });
 });

@@ -301,6 +301,14 @@ describe("keys MCP server", () => {
     expect(text(scanned.content)).toContain("m/44'/0'/0'/0/0");
     expect(text(scanned.content)).toContain("Warning: Not a BIP39 phrase");
 
+    const strictScan = await call("keys_hd_wallet_scan", {
+      chain: "bitcoin",
+      mnemonic: plain.text,
+      address,
+    });
+    expect(strictScan.isError).toBe(true);
+    expect(text(strictScan.content)).toContain("Invalid BIP39 mnemonic");
+
     for (const [name, args, message] of [
       ["keys_bip39_seed_derive", { mnemonic: plain.text }, "Invalid BIP39 mnemonic"],
       [
@@ -312,6 +320,11 @@ describe("keys MCP server", () => {
         "keys_hd_wallet_derive",
         { chain: "polkadot", mnemonic: plain.text, path: "m", anyText: true },
         "drop anyText",
+      ],
+      [
+        "keys_hd_wallet_derive",
+        { chain: "bitcoin", mnemonic: "a".repeat(9217), path: "m/44'/0'/0'/0/0", anyText: true },
+        "must not have more than 9216 characters",
       ],
     ] as const) {
       const refused = await call(name, args);
