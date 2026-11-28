@@ -10,6 +10,7 @@ import {
   inspect as inspectBIP39Mnemonic,
   mnemonicToSeed,
   loadWordlist as loadBIP39Wordlist,
+  type BIP39MnemonicInspection,
 } from "../utils/bip39/index.ts";
 import type { BIP39Language } from "../utils/bip39/languages.ts";
 import {
@@ -30,10 +31,16 @@ import {
   walkScheme,
   scanSchemes,
 } from "../utils/hd-scan.ts";
-import { normalizeMnemonic, describeInvalidMnemonic } from "../utils/hd.ts";
+import {
+  ANY_TEXT_WARNING,
+  normalizeMnemonic,
+  describeInvalidMnemonic,
+  readPhrase,
+  type PhraseReading,
+} from "../utils/hd.ts";
 import { getMasterKeyFromSeed as getSLIP10MasterKey } from "../utils/slip10/index.ts";
 import { sameAddress } from "./address.ts";
-import { requiredString, optionalString } from "./arguments.ts";
+import { booleanFlag, requiredString, optionalString } from "./arguments.ts";
 import {
   type Bip39ListArguments,
   NONSTANDARD_LENGTH_WARNING,
@@ -116,6 +123,7 @@ interface ScanRead {
  * @param input.language - Its name for the error
  * @param input.allowInvalidChecksum - Whether a checksum failure is scanned
  * @param input.coleman - Whether Ian Coleman's lengths are read
+ * @param input.anyText - Whether text that is no phrase is stretched as it is
  * @returns {ScanRead} Source, or the reason it is skipped
  */
 function bip39ScanSource(
@@ -128,6 +136,7 @@ function bip39ScanSource(
     language,
     allowInvalidChecksum,
     coleman,
+    anyText,
   }: {
     readonly schemes: readonly ScanScheme[];
     readonly mnemonic: string;
@@ -136,19 +145,21 @@ function bip39ScanSource(
     readonly language: BIP39Language;
     readonly allowInvalidChecksum: boolean;
     readonly coleman: boolean;
+    readonly anyText: boolean;
   },
 ): ScanRead {
   const words = normalizeMnemonic(mnemonic);
   const inspection = inspectBIP39Mnemonic(words, { wordlist, coleman });
-  if (inspection.checksumValid === null) {
-    return { reason: describeInvalidMnemonic(words, { inspection, wordlist, listName: language }) };
-  }
-  if (!inspection.valid && !allowInvalidChecksum) {
+  const reading = readPhrase(inspection, { allowInvalidChecksum, anyText });
+  if (reading === "rejected") {
     return {
-      reason: "Invalid BIP39 mnemonic: the checksum does not match. allowInvalidChecksum scans it",
+      reason:
+        inspection.checksumValid === false
+          ? "Invalid BIP39 mnemonic: the checksum does not match. allowInvalidChecksum scans it"
+          : describeInvalidMnemonic(words, { inspection, wordlist, listName: language }),
     };
   }
-  const seed = mnemonicToSeed(words, { passphrase, coleman });
+  const seed = mnemonicToSeed(words, { passphrase, coleman, anyText: reading === "text" });
   const walkers = {
     secp256k1: nodeWalker(getMasterKeyFromSeed(seed)),
     ed25519: nodeWalker(getSLIP10MasterKey(seed)),
@@ -165,15 +176,27 @@ function bip39ScanSource(
       schemes,
       addressAt: (scheme) => hdAddress(blockchain, { scheme, nodeAt: walkers[curveOf(scheme)] }),
     },
-    warnings: [
-      ...(inspection.valid
-        ? []
-        : [
-            "BIP39 checksum is invalid. Scanned the supplied words without repairing the checksum.",
-          ]),
-      ...(inspection.standardLength === false ? [NONSTANDARD_LENGTH_WARNING] : []),
-    ],
+    warnings: scanWarnings(reading, inspection),
   };
+}
+
+/**
+ * Lists what a BIP39 scan warns about: plain text, a bad checksum or Coleman's lengths.
+ * @param reading - How the phrase was read
+ * @param inspection - Its BIP39 verdict
+ * @returns {string[]} The warnings
+ */
+function scanWarnings(
+  reading: PhraseReading,
+  inspection: Readonly<BIP39MnemonicInspection>,
+): string[] {
+  if (reading === "text") return [ANY_TEXT_WARNING];
+  return [
+    ...(inspection.valid
+      ? []
+      : ["BIP39 checksum is invalid. Scanned the supplied words without repairing the checksum."]),
+    ...(inspection.standardLength === false ? [NONSTANDARD_LENGTH_WARNING] : []),
+  ];
 }
 
 /**
@@ -228,6 +251,7 @@ interface ScanArguments {
   readonly passphrase: string;
   readonly allowInvalidChecksum: boolean;
   readonly coleman: boolean;
+  readonly anyText: boolean;
   readonly ranges: { readonly accounts: number; readonly indices: number };
 }
 
@@ -239,6 +263,7 @@ interface ScanArguments {
  * @param args.passphrase - Passphrase
  * @param args.allowInvalidChecksum - Checksum override
  * @param args.coleman - Length mode
+ * @param args.anyText - Text mode
  * @param args.accounts - Account count
  * @param args.indices - Index count
  * @returns {ScanArguments} The checked arguments
@@ -263,6 +288,7 @@ function scanArguments(args: Readonly<Record<string, unknown>>): ScanArguments {
     passphrase: optionalString(args.passphrase, "Passphrase") ?? "",
     allowInvalidChecksum,
     coleman: colemanFlag(args.coleman),
+    anyText: booleanFlag(args.anyText, "anyText"),
     ranges: {
       accounts: scanCount(args.accounts, { name: "accounts", ...SCAN_ACCOUNTS }),
       indices: scanCount(args.indices, { name: "indices", ...SCAN_INDICES }),
@@ -403,6 +429,8 @@ export interface HdScanArguments extends Omit<ChainArguments, "addressType">, Bi
   readonly passphrase?: unknown;
   /** Scan BIP39 words that fail only the checksum, default false. */
   readonly allowInvalidChecksum?: unknown;
+  /** Scan text that is no phrase as Electrum's BIP39 option reads it, default false. */
+  readonly anyText?: unknown;
   /** Accounts from 0, default 3. */
   readonly accounts?: unknown;
   /** Address indices from 0, default 20. */
@@ -421,6 +449,7 @@ export async function scanHdWallet(
 ): Promise<ToolResult<ScannedWalletDetails>> {
   const args = scanArguments({
     coleman: options.coleman,
+    anyText: options.anyText,
     mnemonic: options.mnemonic,
     address: options.address,
     passphrase: options.passphrase,

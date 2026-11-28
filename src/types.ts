@@ -117,6 +117,8 @@ export interface HDWalletOptions extends WalletOptions {
   readonly wordlist?: readonly string[];
   /** Ian Coleman's lengths too, warned when not BIP39's own; Polkadot refuses. Default: false */
   readonly coleman?: boolean;
+  /** Any text, as Electrum reads it, with a warning. Polkadot refuses. Default: false */
+  readonly anyText?: boolean;
 }
 
 /** Options for deriving a wallet from an Electrum seed. */

@@ -26,8 +26,9 @@ import {
   BUILT_IN_PREIMAGES,
   entropyHashAlgorithms,
 } from "../utils/entropy-profile.ts";
-import { describeInvalidMnemonic } from "../utils/hd.ts";
+import { ANY_TEXT_WARNING, describeInvalidMnemonic, readPhrase } from "../utils/hd.ts";
 import {
+  booleanFlag,
   costArgument,
   isUnsetCost,
   requiredString,
@@ -143,19 +144,27 @@ export interface Bip39ListArguments {
 export interface Bip39SeedArguments extends Bip39ListArguments {
   readonly passphrase?: unknown;
   readonly rounds?: unknown;
+  readonly anyText?: unknown;
+}
+
+/** Seed tool arguments once the executor has checked them. */
+interface SeedRequest {
+  readonly mnemonic: string;
+  readonly passphrase: string;
+  readonly coleman: boolean;
+  readonly anyText: boolean;
+  readonly rounds: number;
 }
 
 /**
- * Derive a disposable seed after validating the mnemonic against the selected list.
- * @param mnemonicValue - Public or disposable BIP39 mnemonic.
- * @param options - Passphrase, language, `coleman` and PBKDF2 `rounds`, each optional.
- * @returns {Promise<ToolResult<DerivedBIP39SeedDetails>>} Seed hex and transcript warning.
+ * Checks the seed tool arguments for hosts that skip the schema, never echoing the phrase.
+ * @param mnemonicValue - Phrase as the caller passed it
+ * @param options - The other arguments as passed
+ * @returns {SeedRequest} The checked arguments
  */
-export async function deriveBip39Seed(
-  mnemonicValue: unknown,
-  options: Bip39SeedArguments,
-): Promise<ToolResult<DerivedBIP39SeedDetails>> {
+function seedRequest(mnemonicValue: unknown, options: Bip39SeedArguments): SeedRequest {
   const coleman = colemanFlag(options.coleman);
+  const anyText = booleanFlag(options.anyText, "anyText");
   const rounds = isUnsetCost(options.rounds)
     ? 2048
     : costArgument(options.rounds, { name: "rounds" });
@@ -169,20 +178,55 @@ export async function deriveBip39Seed(
       `BIP39 passphrase must not exceed ${MAX_BIP39_SEED_INPUT_LENGTH} characters`,
     );
   }
-  const mnemonic = normalizedMnemonic(input);
+  return { mnemonic: normalizedMnemonic(input), passphrase, coleman, anyText, rounds };
+}
+
+/**
+ * Lists what a seed result warns about: plain text, Coleman's lengths or other rounds.
+ * @param seed - How the phrase was read and stretched
+ * @returns {string[]} The warnings, empty for plain BIP39
+ */
+function seedWarnings(seed: {
+  readonly readAsText: boolean;
+  readonly standardLength: boolean | undefined;
+  readonly rounds: number;
+}): string[] {
+  const length = !seed.readAsText && seed.standardLength === false;
+  return [
+    ...(seed.readAsText ? [ANY_TEXT_WARNING] : []),
+    ...(length ? [NONSTANDARD_LENGTH_WARNING] : []),
+    ...(seed.rounds === 2048 ? [] : [NONSTANDARD_ROUNDS_WARNING]),
+  ];
+}
+
+/**
+ * Derive a disposable seed after validating the mnemonic against the selected list.
+ * @param mnemonicValue - Public or disposable BIP39 mnemonic.
+ * @param options - Passphrase, language, `coleman`, PBKDF2 `rounds` and `anyText`, each optional.
+ * @returns {Promise<ToolResult<DerivedBIP39SeedDetails>>} Seed hex and transcript warning.
+ */
+export async function deriveBip39Seed(
+  mnemonicValue: unknown,
+  options: Bip39SeedArguments,
+): Promise<ToolResult<DerivedBIP39SeedDetails>> {
+  const { mnemonic, passphrase, coleman, anyText, rounds } = seedRequest(mnemonicValue, options);
   const language = parseBIP39Language(options.language);
   const wordlist = await loadBIP39Wordlist(language);
   const inspection = inspectBIP39Mnemonic(mnemonic, { wordlist, coleman });
-  if (!inspection.valid) {
+  const reading = readPhrase(inspection, { allowInvalidChecksum: false, anyText });
+  if (reading === "rejected") {
     throw new TypeError(
       describeInvalidMnemonic(mnemonic, { inspection, wordlist, listName: language }),
     );
   }
-  const seed = mnemonicToSeed(mnemonic, { passphrase, coleman, rounds }).toHex();
-  const warnings = [
-    ...(inspection.standardLength === false ? [NONSTANDARD_LENGTH_WARNING] : []),
-    ...(rounds === 2048 ? [] : [NONSTANDARD_ROUNDS_WARNING]),
-  ];
+  const readAsText = reading === "text";
+  const seed = mnemonicToSeed(mnemonic, {
+    passphrase,
+    coleman,
+    rounds,
+    anyText: readAsText,
+  }).toHex();
+  const warnings = seedWarnings({ readAsText, standardLength: inspection.standardLength, rounds });
   return {
     content: content(
       [

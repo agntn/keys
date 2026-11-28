@@ -96,6 +96,18 @@ export function chainPublicKey(value: unknown, chain: string): string {
   return publicKey;
 }
 
+/**
+ * Reads an optional flag, refusing anything but a boolean.
+ * @param value - Flag as the caller passed it
+ * @param name - Its name for the error
+ * @returns {boolean} The flag, false when left out
+ */
+export function booleanFlag(value: unknown, name: string): boolean {
+  if (value === undefined) return false;
+  if (typeof value !== "boolean") throw new TypeError(`${name} must be a boolean`);
+  return value;
+}
+
 export function optionalString(value: unknown, name: string): string | undefined {
   if (value === undefined) return undefined;
   return requiredString(value, name);

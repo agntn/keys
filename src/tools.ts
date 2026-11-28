@@ -81,7 +81,7 @@ export const bip39SeedDeriveTool = defineTool({
   name: "keys_bip39_seed_derive",
   title: "Derive BIP39 Seed",
   description:
-    "Derive a 64-byte BIP39 seed from a valid mnemonic and optional passphrase; coleman also takes the 3 to 768 word phrases Ian Coleman's tool writes, and rounds runs PBKDF2 at a count other than 2048. Not a BIP32 master key. Inputs and seed enter the transcript; use only public or disposable material, never keys controlling real funds.",
+    "Derive a 64-byte BIP39 seed from a valid mnemonic and optional passphrase; coleman also takes the 3 to 768 word phrases Ian Coleman's tool writes, anyText takes any text the way Electrum's BIP39 option does, and rounds runs PBKDF2 at a count other than 2048. Not a BIP32 master key. Inputs and seed enter the transcript; use only public or disposable material, never keys controlling real funds.",
   effect: "read",
   input: DERIVE_BIP39_SEED_PARAMETERS,
   execute: async ({ mnemonic, ...options }, { signal }) =>
@@ -251,7 +251,7 @@ export const hdWalletDeriveTool = defineTool({
   name: "keys_hd_wallet_derive",
   title: "Derive HD Wallet",
   description:
-    "Derive a public key and address from BIP39 words or their entropy and a path. Use allowInvalidChecksum for public puzzle candidates that fail only the checksum. Words are not repaired. Decred, Cardano and Monero are refused; Monero restores from its own 25 words in keys_wallet_derive. Inputs enter the transcript, so use only public or disposable material.",
+    "Derive a public key and address from BIP39 words or their entropy and a path. Use allowInvalidChecksum for public puzzle candidates that fail only the checksum, anyText for text that is no phrase at all. Words are not repaired. Decred, Cardano and Monero are refused; Monero restores from its own 25 words in keys_wallet_derive. Inputs enter the transcript, so use only public or disposable material.",
   snippet: "Use to see which address a public puzzle mnemonic reaches on a given derivation path.",
   guidelines: [
     "Pass entropy directly instead of calling keys_bip39_entropy_encode first",

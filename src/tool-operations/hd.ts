@@ -1,5 +1,6 @@
 import {
   MAX_EXTENDED_KEY_LENGTH,
+  MAX_MNEMONIC_LENGTH,
   MAX_WIF_LENGTH,
   TOOL_WIF_CHAINS,
   TOOL_NETWORKS,
@@ -16,7 +17,13 @@ import {
 } from "../utils/bip39/index.ts";
 import { normalizeMnemonic, describeInvalidMnemonic } from "../utils/hd.ts";
 import { decode as decodeWIF } from "../utils/wif/index.ts";
-import { requiredString, optionalString, PRIVATE_KEY_HEX, optionalIndex } from "./arguments.ts";
+import {
+  booleanFlag,
+  requiredString,
+  optionalString,
+  PRIVATE_KEY_HEX,
+  optionalIndex,
+} from "./arguments.ts";
 import {
   type Bip39ListArguments,
   parseBip39Entropy,
@@ -78,7 +85,11 @@ function mnemonicOrEntropy(source: MnemonicSource, spelling: EntropySpelling): s
   }
   if (entropyValue === undefined) {
     if (mnemonicValue === undefined) throw new TypeError("Pass a BIP39 mnemonic or its entropy");
-    return requiredString(mnemonicValue, "BIP39 mnemonic");
+    const mnemonic = requiredString(mnemonicValue, "BIP39 mnemonic");
+    if (Array.from(mnemonic).length > MAX_MNEMONIC_LENGTH) {
+      throw new RangeError(`BIP39 mnemonic must not exceed ${MAX_MNEMONIC_LENGTH} characters`);
+    }
+    return mnemonic;
   }
   return entropyToMnemonic(parseBip39Entropy(entropyValue, coleman), { wordlist, coleman });
 }
@@ -91,6 +102,8 @@ export interface HdWalletArguments
   readonly passphrase?: unknown;
   /** Accept a checksum failure for a public puzzle, default false. */
   readonly allowInvalidChecksum?: unknown;
+  /** Stretch text that is no phrase as it is, default false. */
+  readonly anyText?: unknown;
 }
 
 /**
@@ -103,12 +116,9 @@ export async function deriveHdWallet(
   chainValue: unknown,
   options: HdWalletArguments,
 ): Promise<ToolResult<DerivedWalletDetails>> {
-  const allowInvalidChecksumValue = options.allowInvalidChecksum;
-  if (allowInvalidChecksumValue !== undefined && typeof allowInvalidChecksumValue !== "boolean") {
-    throw new TypeError("allowInvalidChecksum must be a boolean");
-  }
-  const allowInvalidChecksum = allowInvalidChecksumValue ?? false;
+  const allowInvalidChecksum = booleanFlag(options.allowInvalidChecksum, "allowInvalidChecksum");
   const coleman = colemanFlag(options.coleman);
+  const anyText = booleanFlag(options.anyText, "anyText");
   const path = requiredString(options.path, "Derivation path");
   const { blockchain, addressType } = await getBlockchain(chainValue, {
     network: options.network,
@@ -122,7 +132,7 @@ export async function deriveHdWallet(
   const mnemonic = mnemonicOrEntropy(options, { wordlist, coleman });
   const words = normalizeMnemonic(mnemonic);
   const inspection = inspectBIP39Mnemonic(words, { wordlist, coleman });
-  if (inspection.checksumValid === null) {
+  if (inspection.checksumValid === null && !anyText) {
     throw new TypeError(
       describeInvalidMnemonic(words, { inspection, wordlist, listName: language }),
     );
@@ -133,6 +143,7 @@ export async function deriveHdWallet(
     allowInvalidChecksum,
     wordlist,
     ...(coleman ? { coleman } : {}),
+    ...(anyText ? { anyText } : {}),
     addressType,
   });
   const details = {

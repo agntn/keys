@@ -6,7 +6,7 @@ import {
   SLIP132_FORMATS,
   type ExtendedKeyFormats,
 } from "./utils/extended-key.ts";
-import { deriveElectrumKey, deriveMnemonicKey } from "./utils/hd.ts";
+import { ANY_TEXT_WARNING, deriveElectrumKey, deriveMnemonicKey } from "./utils/hd.ts";
 import { readPathOptions } from "./utils/options.ts";
 import type {
   AddressType,
@@ -190,24 +190,27 @@ export abstract class AbstractBlockchain implements Blockchain {
   }
 
   deriveHDWallet(mnemonic: string, options: HDWalletOptions): Wallet {
-    const { path, passphrase, allowInvalidChecksum, wordlist, coleman, ...walletOptions } = options;
-    const { privateKey, checksumValid, standardLength } = deriveMnemonicKey(mnemonic, {
+    const { path, passphrase, allowInvalidChecksum, wordlist, coleman, anyText, ...walletOptions } =
+      options;
+    const { privateKey, checksumValid, standardLength, readAsText } = deriveMnemonicKey(mnemonic, {
       path,
       curve: this.resolveCurve(walletOptions),
       passphrase,
       allowInvalidChecksum,
       wordlist,
       coleman,
+      anyText,
     });
 
     const wallet = this.deriveWallet(privateKey, walletOptions);
     const warnings = [
-      ...(checksumValid
+      ...(readAsText === true ? [ANY_TEXT_WARNING] : []),
+      ...(readAsText === true || checksumValid
         ? []
         : [
             "BIP39 checksum is invalid. Derived from the supplied words without repairing the checksum.",
           ]),
-      ...(standardLength
+      ...(readAsText === true || standardLength
         ? []
         : [
             "Not a BIP39 length. Derived the way Ian Coleman's tool reads it; wallet apps will refuse these words.",

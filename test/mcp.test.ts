@@ -7,6 +7,7 @@ import {
   entropyProfileVectors,
   bip137MessageVectors,
   bip39TestVectors,
+  anyTextVectors,
   colemanMnemonicVectors,
   pbkdf2RoundsVectors,
   bitcoinMessageVectors,
@@ -258,6 +259,80 @@ describe("keys MCP server", () => {
       expect(text(refused.content)).not.toContain(mnemonic);
     }
   }, 30_000);
+
+  it("stretches any text through MCP only when asked", async () => {
+    const client = await connectTestClient();
+    const [plain, salted] = anyTextVectors;
+    const call = async (name: string, args: Readonly<Record<string, unknown>>) =>
+      client.callTool({ name, arguments: args });
+
+    const seed = await call("keys_bip39_seed_derive", {
+      mnemonic: salted.text,
+      passphrase: salted.passphrase,
+      anyText: true,
+    });
+    expect(seed.isError).not.toBe(true);
+    expect(text(seed.content)).toContain(`Seed: ${salted.seed}`);
+    expect(text(seed.content)).toContain("Warning: Not a BIP39 phrase");
+
+    const standard = await call("keys_bip39_seed_derive", {
+      mnemonic: bip39TestVectors.mnemonic,
+      anyText: true,
+    });
+    expect(text(standard.content)).toContain(`Seed: ${bip39TestVectors.seed}`);
+    expect(text(standard.content)).not.toContain("Warning");
+
+    const wallet = await call("keys_hd_wallet_derive", {
+      chain: "bitcoin",
+      mnemonic: plain.text,
+      path: "m/44'/0'/0'/0/0",
+      anyText: true,
+    });
+    expect(wallet.isError).not.toBe(true);
+    expect(text(wallet.content)).toContain("Warning: Not a BIP39 phrase");
+    const address = /Address: (\S+)/u.exec(text(wallet.content))?.[1];
+
+    const scanned = await call("keys_hd_wallet_scan", {
+      chain: "bitcoin",
+      mnemonic: plain.text,
+      address,
+      anyText: true,
+    });
+    expect(text(scanned.content)).toContain("m/44'/0'/0'/0/0");
+    expect(text(scanned.content)).toContain("Warning: Not a BIP39 phrase");
+
+    const strictScan = await call("keys_hd_wallet_scan", {
+      chain: "bitcoin",
+      mnemonic: plain.text,
+      address,
+    });
+    expect(strictScan.isError).toBe(true);
+    expect(text(strictScan.content)).toContain("Invalid BIP39 mnemonic");
+
+    for (const [name, args, message] of [
+      ["keys_bip39_seed_derive", { mnemonic: plain.text }, "Invalid BIP39 mnemonic"],
+      [
+        "keys_hd_wallet_derive",
+        { chain: "bitcoin", mnemonic: plain.text, path: "m/44'/0'/0'/0/0" },
+        "Invalid BIP39 mnemonic",
+      ],
+      [
+        "keys_hd_wallet_derive",
+        { chain: "polkadot", mnemonic: plain.text, path: "m", anyText: true },
+        "drop anyText",
+      ],
+      [
+        "keys_hd_wallet_derive",
+        { chain: "bitcoin", mnemonic: "a".repeat(9217), path: "m/44'/0'/0'/0/0", anyText: true },
+        "must not have more than 9216 characters",
+      ],
+    ] as const) {
+      const refused = await call(name, args);
+      expect(refused.isError).toBe(true);
+      expect(text(refused.content)).toContain(message);
+      expect(text(refused.content)).not.toContain(args.mnemonic);
+    }
+  });
 
   it("reads Coleman's lengths through MCP only when asked", async () => {
     const client = await connectTestClient();

@@ -57,7 +57,11 @@ Pi coding agent extension exposing the [`@agntn/keys`](../../README.md) library 
 
 ## BIP39 seed
 
-`keys_bip39_seed_derive` takes `mnemonic`, optional `passphrase` and optional `language` (English by default). It returns a 64-byte seed as hex, not a master private key. All 10 official lists are supported, with checksum validation required. Mnemonic whitespace is collapsed, passphrase whitespace is preserved, and NFKD applies to both. Each text input is capped at 4096 characters. Inputs and the returned seed enter the transcript, so use only public or disposable material.
+`keys_bip39_seed_derive` takes `mnemonic`, optional `passphrase` and optional `language` (English by default). It returns a 64-byte seed as hex, not a master private key.
+
+All 10 official lists are supported, with checksum validation required. `anyText: true` takes any other text the way Electrum's BIP39 option does, with a warning.
+
+Mnemonic whitespace is collapsed, passphrase whitespace is preserved, and NFKD applies to both. The mnemonic is capped at 9216 characters, the passphrase at 4096. Inputs and the returned seed enter the transcript, so use only public or disposable material.
 
 ## Electrum wallets
 

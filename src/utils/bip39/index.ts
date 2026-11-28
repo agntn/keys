@@ -32,6 +32,8 @@ export interface SeedOptions extends Pick<MnemonicOptions, "coleman"> {
   readonly passphrase?: string;
   /** PBKDF2 rounds. Anything but 2048 makes a seed no wallet app will find. Default: 2048. */
   readonly rounds?: number;
+  /** Take any non-blank text, as Electrum's BIP39 option does. Default: false. */
+  readonly anyText?: boolean;
 }
 
 /** Which list `lookupIndices` reads and where its positions start. */
@@ -202,15 +204,16 @@ export function validateMnemonic(mnemonic: string, options: MnemonicOptions = {}
 
 /**
  * Stretches a phrase into the 64-byte BIP39 seed, checking its length but never its checksum.
- * @param mnemonic - Words separated by single spaces
- * @param options - Passphrase, empty by default, `coleman` for Ian Coleman's lengths too and
- * `rounds` in place of BIP39's 2048
+ * @param mnemonic - Words separated by single spaces, or any text under `anyText`
+ * @param options - Passphrase, empty by default, `coleman` for Ian Coleman's lengths too,
+ * `rounds` in place of BIP39's 2048 and `anyText` to skip the length check
  * @returns {Uint8Array} The seed, which is not a BIP32 master key yet
  */
 export function mnemonicToSeed(mnemonic: string, options: SeedOptions = {}): Uint8Array {
-  assertOptions(options, "mnemonicToSeed(mnemonic, { passphrase, coleman, rounds })");
+  assertOptions(options, "mnemonicToSeed(mnemonic, { passphrase, coleman, rounds, anyText })");
   const { passphrase = "" } = options;
   const rounds = seedRounds(options.rounds);
+  if (options.anyText === true) return stretchText(mnemonic, { passphrase, rounds });
   const coleman = options.coleman === true;
   if (!coleman && rounds === BIP39_ROUNDS) return bip39.mnemonicToSeedSync(mnemonic, passphrase);
   if (!isWordCount(mnemonic.normalize("NFKD").split(" ").length, coleman)) {
@@ -221,6 +224,22 @@ export function mnemonicToSeed(mnemonic: string, options: SeedOptions = {}): Uin
     );
   }
   return stretchSeed(mnemonic, { passphrase, rounds });
+}
+
+/**
+ * Stretches text that need not be words at all, refusing only text with nothing in it.
+ * @param text - Text as given, whitespace kept
+ * @param stretch - BIP39 passphrase and PBKDF2 rounds
+ * @returns {Uint8Array} The 64-byte seed
+ */
+function stretchText(
+  text: string,
+  stretch: { readonly passphrase: string; readonly rounds: number },
+): Uint8Array {
+  if (typeof text !== "string" || text.trim() === "") {
+    throw new TypeError("anyText takes any text, but not a blank one");
+  }
+  return stretchSeed(text, stretch);
 }
 
 /**

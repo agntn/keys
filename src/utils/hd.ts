@@ -9,6 +9,10 @@ import { normalizeDerivationPath } from "./hd-index.ts";
 import { getMasterKeyFromSeed as getSLIP10MasterKey } from "./slip10/index.ts";
 import type { Curve, ElectrumSeed } from "../types.ts";
 
+/** What a wallet says when `anyText` stretched text that is no BIP39 phrase. */
+export const ANY_TEXT_WARNING =
+  "Not a BIP39 phrase. Stretched as plain text, the way Electrum's BIP39 option takes it; most wallet apps refuse it.";
+
 /**
  * Collapses whitespace so a phrase pasted with line breaks still validates.
  * @param mnemonic - Raw mnemonic text
@@ -93,6 +97,7 @@ interface DerivationInput {
   readonly allowInvalidChecksum: unknown;
   readonly wordlist: unknown;
   readonly coleman?: unknown;
+  readonly anyText?: unknown;
 }
 
 /**
@@ -100,12 +105,13 @@ interface DerivationInput {
  * @param input - Override, candidate BIP39 word list and length mode as the caller passed them
  */
 function assertDerivationInput(input: DerivationInput): void {
-  const { allowInvalidChecksum, wordlist, coleman = false } = input;
-  if (typeof allowInvalidChecksum !== "boolean") {
-    throw new TypeError("allowInvalidChecksum must be a boolean");
-  }
-  if (typeof coleman !== "boolean") {
-    throw new TypeError("coleman must be a boolean");
+  const { allowInvalidChecksum, wordlist, coleman = false, anyText = false } = input;
+  for (const [name, flag] of [
+    ["allowInvalidChecksum", allowInvalidChecksum],
+    ["coleman", coleman],
+    ["anyText", anyText],
+  ] as const) {
+    if (typeof flag !== "boolean") throw new TypeError(`${name} must be a boolean`);
   }
   if (!Array.isArray(wordlist) || wordlist.length !== 2048) {
     throw new TypeError("wordlist must be a BIP39 word list of 2048 words");
@@ -162,6 +168,35 @@ export interface MnemonicKeyOptions extends MnemonicEntropyOptions, SeedPath {
   readonly passphrase?: string;
   /** Take Ian Coleman's lengths too, any 3 words per 32 bits. Default: false. */
   readonly coleman?: boolean;
+  /** Take any non-blank text, as Electrum's BIP39 option does. Default: false. */
+  readonly anyText?: boolean;
+}
+
+/** How a phrase is read: as BIP39 words, as plain text under `anyText`, or not at all. */
+export type PhraseReading = "words" | "text" | "rejected";
+
+/**
+ * Picks the reading of a phrase from its BIP39 verdict and the two overrides.
+ * @param inspection - Verdict of `inspectBIP39Mnemonic`
+ * @param overrides - Checksum override and `anyText`
+ * @returns {PhraseReading} The reading
+ */
+export function readPhrase(
+  inspection: Readonly<BIP39MnemonicInspection>,
+  overrides: { readonly allowInvalidChecksum: boolean; readonly anyText: boolean },
+): PhraseReading {
+  if (inspection.valid) return "words";
+  if (inspection.checksumValid === false && overrides.allowInvalidChecksum) return "words";
+  return overrides.anyText ? "text" : "rejected";
+}
+
+/** What `deriveMnemonicKey` found and how it read the phrase. */
+export interface MnemonicKey {
+  readonly privateKey: string;
+  readonly checksumValid: boolean;
+  readonly standardLength: boolean;
+  /** Only under `anyText`: the text failed the verdicts above and was stretched as plain text. */
+  readonly readAsText?: true;
 }
 
 /** A derivation path and the curve that picks BIP32 or SLIP-10 for it. */
@@ -175,39 +210,51 @@ interface SeedPath {
 /**
  * Walks a BIP39 mnemonic down a path: BIP32 for secp256k1, SLIP-10 for ed25519.
  * @param mnemonic - BIP39 words from `wordlist`, never repaired to satisfy a checksum
- * @param options - Path and curve, then the passphrase, the checksum override, the word list and
- * Coleman's lengths
- * @returns {{ privateKey: string; checksumValid: boolean; standardLength: boolean }} Key, verdicts
+ * @param options - Path and curve, then the passphrase, the checksum override, the word list,
+ * Coleman's lengths and `anyText`
+ * @returns {MnemonicKey} The key and the verdicts behind it
  */
-export function deriveMnemonicKey(
-  mnemonic: string,
-  options: MnemonicKeyOptions,
-): {
-  readonly privateKey: string;
-  readonly checksumValid: boolean;
-  readonly standardLength: boolean;
-} {
-  const {
-    path,
-    curve,
-    passphrase = "",
-    allowInvalidChecksum = false,
-    wordlist = englishWordlist,
-    coleman = false,
-  } = options;
-  assertDerivationInput({ allowInvalidChecksum, wordlist, coleman });
-  const normalizedMnemonic = normalizeMnemonic(mnemonic);
-  const inspection = inspectBIP39Mnemonic(normalizedMnemonic, { wordlist, coleman });
-  if (inspection.checksumValid === null || (!inspection.valid && !allowInvalidChecksum)) {
-    throw new Error(describeRejectedMnemonic(normalizedMnemonic, { inspection, wordlist }));
-  }
+export function deriveMnemonicKey(mnemonic: string, options: MnemonicKeyOptions): MnemonicKey {
+  const { path, curve, ...reading } = options;
+  const { seed, ...verdict } = mnemonicSeed(mnemonic, reading);
+  return { privateKey: deriveSeedKey(seed, { path, curve }), ...verdict };
+}
 
-  const seed = mnemonicToSeed(normalizedMnemonic, { passphrase, coleman });
-  return {
-    privateKey: deriveSeedKey(seed, { path, curve }),
-    checksumValid: inspection.valid,
-    standardLength: inspection.standardLength ?? true,
-  };
+/**
+ * Stretches a phrase into its seed, as words or under `anyText` as text, refusing anything else.
+ * @param mnemonic - Phrase as given
+ * @param options - Passphrase, checksum override, word list, Coleman's lengths and `anyText`
+ * @returns {Omit<MnemonicKey, "privateKey"> & { seed: Uint8Array }} The seed and its verdicts
+ */
+function mnemonicSeed(
+  mnemonic: string,
+  options: Omit<MnemonicKeyOptions, "path" | "curve">,
+): Omit<MnemonicKey, "privateKey"> & { readonly seed: Uint8Array } {
+  const { passphrase = "", allowInvalidChecksum = false, anyText = false } = options;
+  const { wordlist = englishWordlist, coleman = false } = options;
+  assertDerivationInput({ allowInvalidChecksum, wordlist, coleman, anyText });
+  const words = normalizeMnemonic(mnemonic);
+  const inspection = inspectBIP39Mnemonic(words, { wordlist, coleman });
+  const reading = readPhrase(inspection, { allowInvalidChecksum, anyText });
+  if (reading === "rejected") {
+    throw new Error(describeRejectedMnemonic(words, { inspection, wordlist }));
+  }
+  if (reading === "text") {
+    const seed = mnemonicToSeed(words, { passphrase, anyText });
+    return { seed, ...verdictOf(inspection), readAsText: true };
+  }
+  return { seed: mnemonicToSeed(words, { passphrase, coleman }), ...verdictOf(inspection) };
+}
+
+/**
+ * The checksum and length verdicts a wallet reports for its phrase.
+ * @param inspection - Verdict of `inspectBIP39Mnemonic`
+ * @returns {Pick<MnemonicKey, "checksumValid" | "standardLength">} The two verdicts
+ */
+function verdictOf(
+  inspection: Readonly<BIP39MnemonicInspection>,
+): Pick<MnemonicKey, "checksumValid" | "standardLength"> {
+  return { checksumValid: inspection.valid, standardLength: inspection.standardLength ?? true };
 }
 
 /**

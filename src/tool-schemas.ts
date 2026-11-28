@@ -93,6 +93,14 @@ export const BIP39_LANGUAGE_PARAMETER = Type.Optional(
 const COLEMAN_DESCRIPTION =
   "Also read Ian Coleman's lengths, any multiple of 3 words from 3 to 768. Not BIP39; wallets refuse them.";
 
+/** Electrum's BIP39 option, shared by the seed and wallet tools. */
+const ANY_TEXT_DESCRIPTION =
+  "Take any non-blank text that is no valid phrase and stretch it with BIP39's PBKDF2 as it is, case and punctuation kept, as Electrum's BIP39 option does. A valid phrase reads as before. The result warns when it took this path.";
+
+export const ANY_TEXT_PARAMETER = Type.Optional(
+  Type.Boolean({ description: `${ANY_TEXT_DESCRIPTION} Default: false` }),
+);
+
 export const COLEMAN_PARAMETER = Type.Optional(
   Type.Boolean({
     description: `${COLEMAN_DESCRIPTION} The result says when the length is not BIP39's own. Default: false`,
@@ -387,6 +395,7 @@ export const DERIVE_BIP39_SEED_PARAMETERS = Type.Object(
     ),
     language: BIP39_LANGUAGE_PARAMETER,
     coleman: COLEMAN_PARAMETER,
+    anyText: ANY_TEXT_PARAMETER,
     rounds: Type.Optional(
       Type.Integer({
         minimum: 1,
@@ -643,6 +652,7 @@ export const DERIVE_HD_WALLET_PARAMETERS = Type.Object(
       Type.String({
         description: "BIP39 mnemonic in the selected language. Pass this or entropy, not both",
         minLength: 1,
+        maxLength: MAX_MNEMONIC_LENGTH,
         pattern: "\\S",
       }),
     ),
@@ -675,6 +685,9 @@ export const DERIVE_HD_WALLET_PARAMETERS = Type.Object(
       Type.Boolean({
         description: `${COLEMAN_DESCRIPTION} The wallet then carries a warning; polkadot refuses it. Default: false`,
       }),
+    ),
+    anyText: Type.Optional(
+      Type.Boolean({ description: `${ANY_TEXT_DESCRIPTION} Polkadot refuses it. Default: false` }),
     ),
     addressType: addressTypeArgument,
     network: networkArgument,
@@ -712,6 +725,7 @@ export const SCAN_HD_WALLET_PARAMETERS = Type.Object(
       }),
     ),
     coleman: COLEMAN_PARAMETER,
+    anyText: ANY_TEXT_PARAMETER,
     accounts: Type.Optional(
       Type.Integer({
         minimum: 1,
