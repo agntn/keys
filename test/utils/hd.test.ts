@@ -411,4 +411,9 @@ describe("Any text through the chain classes", () => {
       "drop anyText",
     );
   });
+
+  it("keeps the inspection verdicts on a wallet read as text", () => {
+    const key = deriveMnemonicKey(plain.text, { path: "m/0'", curve: "secp256k1", anyText: true });
+    expect(key).toMatchObject({ readAsText: true, checksumValid: false });
+  });
 });

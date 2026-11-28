@@ -205,12 +205,12 @@ export abstract class AbstractBlockchain implements Blockchain {
     const wallet = this.deriveWallet(privateKey, walletOptions);
     const warnings = [
       ...(readAsText === true ? [ANY_TEXT_WARNING] : []),
-      ...(checksumValid
+      ...(readAsText === true || checksumValid
         ? []
         : [
             "BIP39 checksum is invalid. Derived from the supplied words without repairing the checksum.",
           ]),
-      ...(standardLength
+      ...(readAsText === true || standardLength
         ? []
         : [
             "Not a BIP39 length. Derived the way Ian Coleman's tool reads it; wallet apps will refuse these words.",

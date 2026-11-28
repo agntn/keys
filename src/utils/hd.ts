@@ -195,7 +195,7 @@ export interface MnemonicKey {
   readonly privateKey: string;
   readonly checksumValid: boolean;
   readonly standardLength: boolean;
-  /** Only under `anyText`: the text is no valid phrase and was stretched as plain text. */
+  /** Only under `anyText`: the text failed the verdicts above and was stretched as plain text. */
   readonly readAsText?: true;
 }
 
@@ -241,13 +241,20 @@ function mnemonicSeed(
   }
   if (reading === "text") {
     const seed = mnemonicToSeed(words, { passphrase, anyText });
-    return { seed, checksumValid: true, standardLength: true, readAsText: true };
+    return { seed, ...verdictOf(inspection), readAsText: true };
   }
-  return {
-    seed: mnemonicToSeed(words, { passphrase, coleman }),
-    checksumValid: inspection.valid,
-    standardLength: inspection.standardLength ?? true,
-  };
+  return { seed: mnemonicToSeed(words, { passphrase, coleman }), ...verdictOf(inspection) };
+}
+
+/**
+ * The checksum and length verdicts a wallet reports for its phrase.
+ * @param inspection - Verdict of `inspectBIP39Mnemonic`
+ * @returns {Pick<MnemonicKey, "checksumValid" | "standardLength">} The two verdicts
+ */
+function verdictOf(
+  inspection: Readonly<BIP39MnemonicInspection>,
+): Pick<MnemonicKey, "checksumValid" | "standardLength"> {
+  return { checksumValid: inspection.valid, standardLength: inspection.standardLength ?? true };
 }
 
 /**
