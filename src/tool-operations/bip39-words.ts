@@ -23,6 +23,8 @@ import {
   repairWords,
   getMnemonicWordCandidates,
   scanText,
+  countWordSplits,
+  splitWords,
 } from "../utils/bip39/index.ts";
 import {
   integerArray,
@@ -31,6 +33,7 @@ import {
   optionalIndex,
   requiredString,
   isUnsetCost,
+  booleanFlag,
 } from "./arguments.ts";
 import { parseBIP39Language, normalizedMnemonic } from "./bip39.ts";
 import { type ToolResult, content, escapeToolText } from "./results.ts";
@@ -94,6 +97,26 @@ export interface BIP39TextScanDetails {
   total: number;
   offset: number;
   matches: BIP39TextMatch[];
+  /** Offset of the next page, null on the last one. */
+  nextOffset: number | null;
+}
+
+/** One way to cut the glued letters into list words. */
+export interface BIP39WordSplit {
+  mnemonic: string;
+  checksumValid: boolean;
+}
+
+/** Result of splitting glued BIP39 words. */
+export interface BIP39WordSegmentDetails {
+  language: string;
+  /** Splits into 12, 15, 18, 21 or 24 list words. */
+  total: number;
+  valid: number;
+  /** Whether failing splits are listed too. */
+  all: boolean;
+  offset: number;
+  splits: BIP39WordSplit[];
   /** Offset of the next page, null on the last one. */
   nextOffset: number | null;
 }
@@ -553,4 +576,137 @@ export async function scanBip39Text(
     ),
     details: { language, total: found.length, offset, matches, nextOffset },
   };
+}
+
+/** Segment arguments besides the letters, raw until the executor checks them. */
+export interface Bip39WordSegmentArguments {
+  readonly language?: unknown;
+  /** List failing splits too. */
+  readonly all?: unknown;
+  readonly limit?: unknown;
+  readonly offset?: unknown;
+}
+
+/** One segment page: the splits it lists and how many the filter keeps in all. */
+interface SegmentPage {
+  readonly splits: BIP39WordSplit[];
+  readonly valid: number;
+  readonly listable: number;
+}
+
+/**
+ * Reads the glued letters, refusing a blank or an overlong run before the search.
+ * @param value - Raw letters argument.
+ * @returns {string} The letters unchanged.
+ */
+function segmentLetters(value: unknown): string {
+  const letters = requiredString(value, "Letters");
+  if (letters.trim() === "") throw new TypeError("Letters must not be empty");
+  if (letters.length > MAX_BIP39_PHRASE_LENGTH) {
+    throw new RangeError(`Letters must be at most ${MAX_BIP39_PHRASE_LENGTH} characters`);
+  }
+  return letters;
+}
+
+/**
+ * Walks every split once, counting the passes and keeping one page of what the filter lists.
+ * @param letters - The glued words.
+ * @param page - Word list, whether failing splits are listed, limit and offset.
+ * @returns {SegmentPage} The listed splits, the passes and the splits the filter keeps.
+ */
+function segmentPage(
+  letters: string,
+  page: {
+    readonly wordlist: readonly string[];
+    readonly all: boolean;
+    readonly limit: number;
+    readonly offset: number;
+  },
+): SegmentPage {
+  const splits: BIP39WordSplit[] = [];
+  let valid = 0;
+  let listable = 0;
+  for (const { words, checksumValid } of splitWords(letters, page)) {
+    if (checksumValid) valid++;
+    if (!page.all && !checksumValid) continue;
+    if (listable >= page.offset && splits.length < page.limit) {
+      splits.push({ mnemonic: words.join(" "), checksumValid });
+    }
+    listable++;
+  }
+  return { splits, valid, listable };
+}
+
+/**
+ * Writes the segment answer: counts, then the page of splits and where the next one starts.
+ * @param details - The segment result.
+ * @param page - The listed splits and how many the filter keeps in all.
+ * @returns {string} The answer text.
+ */
+function segmentText(
+  details: Readonly<Omit<BIP39WordSegmentDetails, "splits">>,
+  page: Readonly<Pick<SegmentPage, "listable">> & {
+    readonly splits: readonly Readonly<BIP39WordSplit>[];
+  },
+): string {
+  const { language, total, valid, all, offset, nextOffset } = details;
+  const { splits, listable } = page;
+  const kind = all ? "splits" : "passing splits";
+  const heading =
+    splits.length < listable
+      ? `Listing ${splits.length} of ${listable} ${kind} from ${offset}`
+      : `All ${kind}`;
+  return [
+    `Language: ${language}`,
+    `Splits: ${total}`,
+    `Valid checksum: ${valid}`,
+    ...(total === 0 ? ["No split into 12, 15, 18, 21 or 24 list words covers every letter"] : []),
+    ...(splits.length === 0 ? [] : [`${heading}, shortest phrases first:`]),
+    ...splits.map(({ mnemonic, checksumValid }) =>
+      all ? `${checksumValid ? "pass" : "fail"}: ${mnemonic}` : mnemonic,
+    ),
+    ...(nextOffset === null ? [] : [`Next offset: ${nextOffset}`]),
+  ].join("\n");
+}
+
+/**
+ * Split glued BIP39 words every way the list allows and check each split's checksum.
+ * @param lettersValue - The glued words.
+ * @param options - Official BIP39 language key, all, limit and offset, each optional.
+ * @returns {Promise<ToolResult<BIP39WordSegmentDetails>>} Counts and one page of splits.
+ */
+export async function segmentBip39Words(
+  lettersValue: unknown,
+  options: Bip39WordSegmentArguments = {},
+): Promise<ToolResult<BIP39WordSegmentDetails>> {
+  const letters = segmentLetters(lettersValue);
+  const language = parseBIP39Language(optionalName(options.language, "BIP39 language"));
+  const all = booleanFlag(options.all, "all");
+  const limit = isUnsetCost(options.limit) ? undefined : phraseLimit(options.limit);
+  const offset =
+    optionalIndex(options.offset, { name: "Offset", maximum: MAX_BIP39_CHECKSUM_SEARCH }) ?? 0;
+  const wordlist = await loadBIP39Wordlist(language);
+  const counted = countWordSplits(letters, { wordlist });
+  if (counted > BigInt(MAX_BIP39_CHECKSUM_SEARCH)) {
+    throw new RangeError(
+      `These letters split ${counted} ways, over the ${MAX_BIP39_CHECKSUM_SEARCH} one call checks. Iterate splitWords from @agntn/keys/bip39, which has no cap`,
+    );
+  }
+  const page = segmentPage(letters, {
+    wordlist,
+    all,
+    limit: limit ?? DEFAULT_BIP39_PHRASES_SHOWN,
+    offset,
+  });
+  const listed = offset + page.splits.length;
+  const details = {
+    language,
+    total: Number(counted),
+    valid: page.valid,
+    all,
+    offset,
+    splits: page.splits,
+    nextOffset: listed < page.listable ? listed : null,
+  };
+  return { content: content(segmentText(details, page)), details };
 }

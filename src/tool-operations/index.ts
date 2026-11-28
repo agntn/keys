@@ -38,6 +38,7 @@ export {
   repairBip39Words,
   recoverMnemonicWord,
   scanBip39Text,
+  segmentBip39Words,
 } from "./bip39-words.ts";
 export type {
   BIP39IndexLookupDetails,
@@ -47,6 +48,8 @@ export type {
   BIP39WordRepairDetails,
   BIP39TextMatch,
   BIP39TextScanDetails,
+  BIP39WordSegmentDetails,
+  BIP39WordSplit,
   MnemonicRecoveryDetails,
 } from "./bip39-words.ts";
 export { getAddress, validateAddress } from "./address.ts";

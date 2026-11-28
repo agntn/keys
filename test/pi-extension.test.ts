@@ -12,6 +12,7 @@ import {
   bip39WordOrderVector,
   bip39WordRepairVectors,
   bip39TextScanVectors,
+  bip39WordSegmentVectors,
   electrumVectors,
   publicKeyEncodingVector,
   litecoinTestVectors,
@@ -1402,6 +1403,60 @@ describe("keys Pi extension", () => {
       [{ text, language: "latin" }, "Unknown BIP39 language"],
     ] as const) {
       await expect(skipSchema(tool)("scan", bad)).rejects.toThrow(message);
+    }
+  });
+
+  it("splits glued words with the shared executor and checks its arguments without the schema", async () => {
+    const tool = (await registerTools()).get("keys_bip39_words_segment");
+    if (!tool) throw new Error("keys_bip39_words_segment was not registered");
+    const { letters, failing, passing } = bip39WordSegmentVectors.ambiguous;
+
+    expect(Value.Check(tool.parameters, { letters })).toBe(true);
+    expect(Value.Check(tool.parameters, { letters, limit: 101 })).toBe(false);
+    const whole = await tool.execute("segment", { letters, all: true });
+    expect(whole.details).toEqual({
+      language: "english",
+      total: 2,
+      valid: 1,
+      all: true,
+      offset: 0,
+      splits: [
+        { mnemonic: failing, checksumValid: false },
+        { mnemonic: passing, checksumValid: true },
+      ],
+      nextOffset: null,
+    });
+    const passes = await tool.execute("segment", { letters });
+    expect(passes.details).toMatchObject({
+      all: false,
+      splits: [{ mnemonic: passing, checksumValid: true }],
+      nextOffset: null,
+    });
+
+    const unset = await skipSchema(tool)("segment", { letters, language: "", limit: 0, offset: 0 });
+    expect(unset.details).toEqual(passes.details);
+    const czech = localizedMnemonicVectors.find(({ language }) => language === "czech");
+    if (!czech) throw new Error("no Czech vector");
+    const localized = await tool.execute("segment", {
+      letters: czech.mnemonic.replaceAll(" ", ""),
+      language: "czech",
+    });
+    expect(localized.details).toMatchObject({
+      language: "czech",
+      total: 1,
+      splits: [{ mnemonic: czech.mnemonic, checksumValid: true }],
+    });
+    for (const [bad, message] of [
+      [{ letters: 12 }, "Letters must be a string"],
+      [{ letters: " " }, "Letters must not be empty"],
+      [{ letters: "a".repeat(1025) }, "Letters must be at most 1024 characters"],
+      [{ letters: "zoo\u001B[31m" }, "Letters only"],
+      [{ letters, all: "true" }, "all must be a boolean"],
+      [{ letters, limit: 1.5 }, "Limit must be an integer between 1 and 100"],
+      [{ letters, offset: -1 }, "Offset must be an integer between 0 and 1000000"],
+      [{ letters, language: "latin" }, "Unknown BIP39 language"],
+    ] as const) {
+      await expect(skipSchema(tool)("segment", bad)).rejects.toThrow(message);
     }
   });
 

@@ -36,6 +36,7 @@ import {
   bip39WordOrderVector,
   bip39WordRepairVectors,
   bip39TextScanVectors,
+  bip39WordSegmentVectors,
   bip39EntropyWalletVector,
   invalidChecksumPuzzle,
   slip132PrivateKey,
@@ -1273,6 +1274,65 @@ describe("keys MCP server", () => {
       [{ text: source, prefix: true }, 'unknown property "prefix"'],
     ] as const) {
       const rejected = await client.callTool({ name: "keys_bip39_text_scan", arguments: args });
+      expect(rejected.isError).toBe(true);
+      expect(text(rejected.content)).toContain(reason);
+    }
+  });
+
+  it("splits glued words and pages through every split with all", async () => {
+    const client = await connectTestClient();
+    const { letters, failing, passing } = bip39WordSegmentVectors.ambiguous;
+
+    const passes = await client.callTool({
+      name: "keys_bip39_words_segment",
+      arguments: { letters },
+    });
+    expect(passes.isError).not.toBe(true);
+    expect(text(passes.content).split("\n")).toEqual([
+      "Language: english",
+      "Splits: 2",
+      "Valid checksum: 1",
+      "All passing splits, shortest phrases first:",
+      passing,
+    ]);
+
+    const page = await client.callTool({
+      name: "keys_bip39_words_segment",
+      arguments: { letters, all: true, limit: 1 },
+    });
+    expect(text(page.content).split("\n")).toEqual([
+      "Language: english",
+      "Splits: 2",
+      "Valid checksum: 1",
+      "Listing 1 of 2 splits from 0, shortest phrases first:",
+      `fail: ${failing}`,
+      "Next offset: 1",
+    ]);
+    const next = await client.callTool({
+      name: "keys_bip39_words_segment",
+      arguments: { letters, all: true, limit: 1, offset: 1 },
+    });
+    expect(text(next.content)).toContain(`from 1, shortest phrases first:\npass: ${passing}`);
+    expect(text(next.content)).not.toContain("Next offset");
+
+    const none = await client.callTool({
+      name: "keys_bip39_words_segment",
+      arguments: { letters: `${letters}x` },
+    });
+    expect(text(none.content)).toBe(
+      "Language: english\nSplits: 0\nValid checksum: 0\nNo split into 12, 15, 18, 21 or 24 list words covers every letter",
+    );
+
+    for (const [args, reason] of [
+      [{ letters: " " }, "Invalid arguments at /letters"],
+      [{ letters: "a".repeat(1025) }, "Invalid arguments at /letters"],
+      [{ letters: "zoo1" }, "Letters only"],
+      [{ letters, limit: 101 }, "Invalid arguments at /limit"],
+      [{ letters, all: "true" }, "Invalid arguments at /all"],
+      [{ letters, language: "latin" }, "Invalid arguments at /language"],
+      [{ letters, words: [] }, 'unknown property "words"'],
+    ] as const) {
+      const rejected = await client.callTool({ name: "keys_bip39_words_segment", arguments: args });
       expect(rejected.isError).toBe(true);
       expect(text(rejected.content)).toContain(reason);
     }

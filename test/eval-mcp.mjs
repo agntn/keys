@@ -24,6 +24,7 @@ import {
   bip39WordOrderVector,
   bip39WordRepairVectors,
   bip39TextScanVectors,
+  bip39WordSegmentVectors,
   bip322Vectors,
   reusedNonceVector,
   knownNonceVectors,
@@ -359,6 +360,13 @@ try {
     "keys_bip39_text_scan",
     { text: bip39TextScanVectors.issue.text },
     /^Language: english\nMatches: 3\n.*\n0-7 ABANDON: abandon \(0, 1\)\n15-22 ability \(1, 2\)\n23-30 abandon \(0, 1\)$/,
+  );
+  await call(
+    "keys_bip39_words_segment",
+    { letters: bip39WordSegmentVectors.ambiguous.letters },
+    new RegExp(
+      `^Language: english\nSplits: 2\nValid checksum: 1\n.*\n${bip39WordSegmentVectors.ambiguous.passing}$`,
+    ),
   );
   await call(
     "keys_bip39_word_recover",

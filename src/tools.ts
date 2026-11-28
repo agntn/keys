@@ -38,6 +38,7 @@ import {
   ORDER_BIP39_WORDS_PARAMETERS,
   REPAIR_BIP39_WORDS_PARAMETERS,
   SCAN_BIP39_TEXT_PARAMETERS,
+  SEGMENT_BIP39_WORDS_PARAMETERS,
   RECOVER_MESSAGE_PARAMETERS,
   RECOVER_MNEMONIC_WORD_PARAMETERS,
   RECOVER_SECP256K1_KNOWN_NONCE_PARAMETERS,
@@ -480,6 +481,25 @@ export const bip39TextScanTool = defineTool({
     (await loadOperations(signal)).scanBip39Text(text, options),
 });
 
+export const bip39WordsSegmentTool = defineTool({
+  name: "keys_bip39_words_segment",
+  title: "Split Glued Mnemonic Words",
+  description: `Cut BIP39 words glued together with no spaces into list words every way the list allows, for 12, 15, 18, 21 and 24 words, and check each split's checksum. One run can split several ways, as carpet and car pet are both on the English list, so the answer counts every split and the ones that pass, then lists the passing ones. More than ${MAX_BIP39_CHECKSUM_SEARCH} splits are refused. Inputs enter the transcript, so use only public or disposable words.`,
+  snippet: "Use when a puzzle hands over the mnemonic as one run of letters with no spaces.",
+  guidelines: [
+    "Pass the letters as copied: spaces and line breaks are dropped, digits and punctuation refused",
+    "A letter no list word covers gives no split at all, never a partial one",
+    "all: true lists the failing splits too, each marked pass or fail",
+    "More splits than limit? The answer ends with the offset of the next page",
+    "Returns phrases, not wallets: derive each one to find the one that opens the target address",
+  ],
+  effect: "read",
+  cli: { positional: ["letters"], stdin: ["letters"] },
+  input: SEGMENT_BIP39_WORDS_PARAMETERS,
+  execute: async ({ letters, ...options }, { signal }) =>
+    (await loadOperations(signal)).segmentBip39Words(letters, options),
+});
+
 export const addressGetTool = defineTool({
   name: "keys_address_get",
   title: "Get Address",
@@ -779,6 +799,7 @@ export const keysTools = [
   bip39WordsOrderTool,
   bip39WordsRepairTool,
   bip39TextScanTool,
+  bip39WordsSegmentTool,
   addressGetTool,
   addressValidateTool,
   scriptAddressGetTool,
@@ -824,6 +845,8 @@ export const callSummaries: Readonly<
     `${Array.isArray(args.indices) ? args.indices.length : 0} indices`,
   keys_bip39_words_lookup: (args) => `${Array.isArray(args.words) ? args.words.length : 0} words`,
   keys_bip39_words_order: (args) => `${Array.isArray(args.words) ? args.words.length : 0} words`,
+  keys_bip39_words_segment: (args) =>
+    `${typeof args.letters === "string" ? args.letters.length : 0} letters`,
   keys_address_get: (args) => String(args.chain),
   keys_address_validate: (args) => String(args.address),
   keys_script_address_get: (args) =>
