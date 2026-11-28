@@ -33,6 +33,7 @@ export const TOOL_NAMES = [
   "keys_bip39_words_order",
   "keys_bip39_words_repair",
   "keys_bip39_text_scan",
+  "keys_bip39_words_segment",
   "keys_address_get",
   "keys_address_validate",
   "keys_script_address_get",
@@ -237,16 +238,16 @@ export const TOOL_WIF_CHAINS = [
 /** Maximum number of words or indices accepted by one BIP39 lookup. */
 export const MAX_BIP39_LOOKUP_ITEMS = 100;
 
-/** Most phrases one order or repair call checks against the checksum, about a second of hashing. */
+/** Most phrases one order, repair or segment call checks against the checksum, about a second. */
 export const MAX_BIP39_CHECKSUM_SEARCH = 1_000_000;
 
-/** Longest template or phrase the order and repair tools take, in characters. */
+/** Longest template, phrase or glued run the order, repair and segment tools take. */
 export const MAX_BIP39_PHRASE_LENGTH = 1024;
 
-/** Most phrases one order or repair call lists. */
+/** Most phrases one order, repair or segment call lists. */
 export const MAX_BIP39_PHRASES_SHOWN = 100;
 
-/** Phrases the order and repair tools list when the caller sets no limit. */
+/** Phrases the order, repair and segment tools list when the caller sets no limit. */
 export const DEFAULT_BIP39_PHRASES_SHOWN = 20;
 
 /** Most words outside the list one `keys_bip39_words_repair` call fixes. */

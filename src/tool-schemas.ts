@@ -7,6 +7,7 @@ import {
   MAX_BIP39_LOOKUP_ITEMS,
   MAX_BIP39_PHRASES_SHOWN,
   MAX_BIP39_PHRASE_LENGTH,
+  MAX_BIP39_CHECKSUM_SEARCH,
   DEFAULT_BIP39_PHRASES_SHOWN,
   MAX_BIP39_REPAIR_DISTANCE,
   MAX_BIP39_SCAN_LENGTH,
@@ -1036,6 +1037,40 @@ export const SCAN_BIP39_TEXT_PARAMETERS = Type.Object(
         description: "Matches to skip, the next offset a call reported. Default: 0",
         minimum: 0,
         maximum: MAX_BIP39_SCAN_LENGTH,
+      }),
+    ),
+  },
+  { additionalProperties: false },
+);
+
+export const SEGMENT_BIP39_WORDS_PARAMETERS = Type.Object(
+  {
+    letters: Type.String({
+      description:
+        "The words glued together, spaces and line breaks ignored, letters only. Example: carpetzoo for carpet zoo",
+      minLength: 1,
+      maxLength: MAX_BIP39_PHRASE_LENGTH,
+      pattern: "\\S",
+    }),
+    language: BIP39_LANGUAGE_PARAMETER,
+    all: Type.Optional(
+      Type.Boolean({
+        description:
+          "List every split, each marked pass or fail, instead of only the ones whose checksum passes. Default: false",
+      }),
+    ),
+    limit: Type.Optional(
+      Type.Integer({
+        description: `Most splits to list, from 1 to ${MAX_BIP39_PHRASES_SHOWN}. Default: ${DEFAULT_BIP39_PHRASES_SHOWN}`,
+        minimum: 1,
+        maximum: MAX_BIP39_PHRASES_SHOWN,
+      }),
+    ),
+    offset: Type.Optional(
+      Type.Integer({
+        description: "Listed splits to skip, the next offset a call reported. Default: 0",
+        minimum: 0,
+        maximum: MAX_BIP39_CHECKSUM_SEARCH,
       }),
     ),
   },

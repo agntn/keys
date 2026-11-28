@@ -126,6 +126,20 @@ export const bip39TextScanVectors = {
   },
 };
 
+/** Glued phrases from #440: the ambiguous one cuts two ways, @scure/bip39 2.4.0 takes the second. */
+export const bip39WordSegmentVectors = {
+  reference: {
+    letters: `${"abandon".repeat(11)}about`,
+    mnemonic:
+      "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+  },
+  ambiguous: {
+    letters: "carpetzoozoozoozoozoozoozoozooartworkable",
+    failing: "car pet zoo zoo zoo zoo zoo zoo zoo zoo artwork able",
+    passing: "carpet zoo zoo zoo zoo zoo zoo zoo zoo art work able",
+  },
+};
+
 /** Wallets bip_utils 2.9.3 derives from the BIP39 reference mnemonic at each chain's own path. */
 export const slip10WalletVectors = [
   {

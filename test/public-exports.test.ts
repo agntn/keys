@@ -30,6 +30,7 @@ import {
   bip39WordOrderVector,
   bip39WordRepairVectors,
   bip39TextScanVectors,
+  bip39WordSegmentVectors,
   publicKeyEncodingVector,
   secp256k1MathVectors,
   secp256k1TestVectors,
@@ -563,6 +564,15 @@ describe("Public derivation exports", () => {
     expect(scanText(text)).toEqual(matches);
   });
 
+  it("splits glued words from the built package", async () => {
+    const { countWordSplits, splitWords } = await import("@agntn/keys/bip39");
+    const { letters, passing } = bip39WordSegmentVectors.ambiguous;
+    expect(countWordSplits(letters)).toBe(2n);
+    expect([...splitWords(letters)].filter(({ checksumValid }) => checksumValid)).toEqual([
+      { words: passing.split(" "), checksumValid: true },
+    ]);
+  });
+
   it("drops the family from BIP39 export names", async () => {
     const bip39 = await import("@agntn/keys/bip39");
     for (const name of [
@@ -576,6 +586,8 @@ describe("Public derivation exports", () => {
       "repairWords",
       "suggestWords",
       "scanText",
+      "countWordSplits",
+      "splitWords",
     ])
       expect(bip39).toHaveProperty(name);
     for (const name of [

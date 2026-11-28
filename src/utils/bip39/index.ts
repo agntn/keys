@@ -14,6 +14,8 @@ export { repairWords, suggestWords } from "./repair.ts";
 export type { WordRepair, WordRepairOptions, WordSuggestion, WordSuggestions } from "./repair.ts";
 export { scanText } from "./scan.ts";
 export type { TextMatch, TextScanOptions } from "./scan.ts";
+export { countWordSplits, splitWords } from "./split.ts";
+export type { WordSplit, WordSplitOptions } from "./split.ts";
 
 // Get English wordlist
 const wordlist = english.wordlist;

@@ -37,6 +37,7 @@ Pi coding agent extension exposing the [`@agntn/keys`](../../README.md) library 
 | `keys_bip39_words_order`              | List orders of scattered words whose checksum passes                     |
 | `keys_bip39_words_repair`             | Fix mistyped words and list the phrases whose checksum passes            |
 | `keys_bip39_text_scan`                | Find the words of a BIP39 list in a text, each with its span             |
+| `keys_bip39_words_segment`            | Split glued BIP39 words every way and check each split's checksum        |
 | `keys_address_get`                    | Derive an address from a public key                                      |
 | `keys_address_validate`               | Check if an address is valid for a chain                                 |
 | `keys_script_address_get`             | P2SH, P2WSH and P2SH-P2WSH addresses of a script or a multisig           |

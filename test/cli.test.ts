@@ -181,6 +181,18 @@ describe("keys usage paths", () => {
     ]);
   });
 
+  it("keys takes the glued letters as a bare word", async () => {
+    const run = await runBin(["bip39-words-segment", "carpetzoozoozoozoozoozoozoozooartworkable"]);
+
+    expect(run).toMatchObject({ code: 0, stderr: "" });
+    expect(run.stdout.split("\n").slice(1, 5)).toEqual([
+      "Splits: 2",
+      "Valid checksum: 1",
+      "All passing splits, shortest phrases first:",
+      "carpet zoo zoo zoo zoo zoo zoo zoo zoo art work able",
+    ]);
+  });
+
   it("keys mcp loads the server stack once it runs and the executors on the first call", async () => {
     const { code, packages } = await runBin(["mcp"]);
     expect(code).toBe(0);
