@@ -49,6 +49,16 @@ describe("BIP39 word splits", () => {
     expect(phrases(mnemonic)).toEqual([[mnemonic, true]]);
   });
 
+  it("reads a composed accent as the decomposed one the Spanish list stores", async () => {
+    const wordlist = await loadWordlist("spanish");
+    const [first] = wordlist;
+    if (first === undefined) throw new Error("empty Spanish list");
+    const composed = first.normalize("NFC").repeat(12);
+
+    expect(composed).not.toContain(first);
+    expect(countWordSplits(composed, { wordlist })).toBe(1n);
+  });
+
   it("counts every split it yields at every word count", () => {
     const words = entropyToMnemonic(new Uint8Array(32).fill(0x7f)).split(" ").slice(0, 9);
     const letters = [...words, "car", "pet", "art", "work", "kit", "ten"].join("");
