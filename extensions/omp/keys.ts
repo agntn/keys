@@ -1,7 +1,7 @@
 /** OMP extension exposing blockchain key, mnemonic, address, and signing tools. */
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Text, type ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 import { registerOmpTools, type OmpRenderers } from "@agntn/tools/omp";
 import type * as KeysTools from "../../dist/tools.d.mts";
 
@@ -29,5 +29,5 @@ export default async function keysExtension(pi: ExtensionAPI): Promise<void> {
       { describeCall },
     ]),
   );
-  registerOmpTools(pi, keysTools, { Text, renderers });
+  registerOmpTools(pi, keysTools, { renderers });
 }
