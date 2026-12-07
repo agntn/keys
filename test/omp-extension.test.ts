@@ -15,7 +15,7 @@ import piExtension from "../extensions/pi/keys.ts";
 import { TOOL_NAMES } from "../src/tool-parameters.ts";
 import { keysTools } from "../src/tools.ts";
 
-/** The OMP package root is TypeScript for Bun; the extension takes only `Text` from it. */
+/** An OMP package root that throws on any runtime import. */
 const ompExtension = await createJiti(import.meta.url, {
   alias: {
     "@oh-my-pi/pi-coding-agent": fileURLToPath(new URL("fixtures/omp-host.ts", import.meta.url)),
@@ -35,7 +35,11 @@ interface RegisteredTool {
     toolCallId: string,
     params: Readonly<Record<string, unknown>>,
   ) => Promise<{ readonly content: unknown; readonly details: unknown }>;
-  readonly renderCall?: (args: unknown, options: object, theme: object) => { text?: string };
+  readonly renderCall?: (
+    args: unknown,
+    options: object,
+    theme: object,
+  ) => { render: (width: number) => readonly string[] };
 }
 
 /**
@@ -56,10 +60,27 @@ async function registerTools(
   return tools;
 }
 
-/** A theme that writes its styling calls into the output. */
-const theme = {
-  fg: (color: string, text: string) => `${color}(${text})`,
-  styledSymbol: (symbol: string, color: string) => `${color}:${symbol}`,
+/** Glyphs behind a private field, like OMP's own table. */
+class Glyphs {
+  readonly #table: Readonly<Record<string, string>> = { "status.done": "done" };
+
+  symbol(key: string): string {
+    return this.#table[key] ?? key;
+  }
+}
+
+/* Writes each color into the output: `fg("accent", "x")` reads as `accent(x)`. */
+const fg = (color: string, text: string): string => `${color}(${text})`;
+
+/** OMP 18 to 19.1 kept the glyphs on the theme itself. */
+class LegacyTheme extends Glyphs {
+  readonly fg = fg;
+}
+
+/** Both theme shapes, since OMP 19.2 moved the glyphs under `symbols`. */
+const themes = {
+  "OMP 19.2": { fg, symbols: new Glyphs() },
+  "OMP 19.1": new LegacyTheme(),
 };
 
 describe("keys OMP extension", () => {
@@ -103,14 +124,16 @@ describe("keys OMP extension", () => {
     ).rejects.toThrow('Invalid arguments: unknown property "x"');
   });
 
-  it("shows a clean call summary", async () => {
+  it.each(Object.entries(themes))("shows a clean call summary on %s", async (_host, theme) => {
     const tool = (await registerTools(ompExtension)).get("keys_address_validate");
-    const line = tool?.renderCall?.(
-      { chain: "bitcoin", address: "1abc\u001B[31m\nforged" },
-      { isPartial: false },
-      theme,
-    ).text;
-    expect(line).toBe("success:status.done accent(Validate Address): muted(1abc forged)");
+    const rows = tool
+      ?.renderCall?.(
+        { chain: "bitcoin", address: "1abc\u001B[31m\nforged" },
+        { isPartial: false },
+        theme,
+      )
+      .render(120);
+    expect(rows).toEqual(["success(done) accent(Validate Address): muted(1abc forged)"]);
   });
 
   /** OMP drops a blank optional string the schema refuses; the executors read one as omitted. */

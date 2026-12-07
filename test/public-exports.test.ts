@@ -733,7 +733,7 @@ interface PackedTool {
   ) => Promise<{ readonly content: unknown }>;
 }
 
-/** The OMP package root is TypeScript for Bun; the extension takes only `Text` from it. */
+/** An OMP package root that throws on any runtime import. */
 const ompHost = new URL("fixtures/omp-host.ts", import.meta.url);
 
 describe("Published extensions", () => {

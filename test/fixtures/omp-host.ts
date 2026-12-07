@@ -1,8 +1,2 @@
-/** The one runtime export of the OMP package root the extension uses. */
-export class Text {
-  readonly text: string;
-
-  constructor(text: string) {
-    this.text = text;
-  }
-}
+/** OMP 19.2's package root has no `Text`, so the extension takes types only. */
+throw new Error("The OMP extension loads a runtime value from the OMP package root");
