@@ -81,17 +81,17 @@ catalogs:
       specifier: 0.99.2
       version: 0.99.2
     '@iconify-json/lucide':
-      specifier: 1.2.160
-      version: 1.2.160
+      specifier: 1.2.163
+      version: 1.2.163
     '@iconify-json/simple-icons':
-      specifier: 1.2.104
-      version: 1.2.104
+      specifier: 1.2.105
+      version: 1.2.105
     '@iconify-json/token':
-      specifier: 1.2.44
-      version: 1.2.44
+      specifier: 1.2.45
+      version: 1.2.45
     '@iconify-json/vscode-icons':
-      specifier: 1.2.100
-      version: 1.2.100
+      specifier: 1.2.103
+      version: 1.2.103
     '@modelcontextprotocol/client':
       specifier: 2.3.1
       version: 2.3.1
@@ -271,16 +271,16 @@ importers:
     devDependencies:
       '@iconify-json/lucide':
         specifier: catalog:dev
-        version: 1.2.160
+        version: 1.2.163
       '@iconify-json/simple-icons':
         specifier: catalog:dev
-        version: 1.2.104
+        version: 1.2.105
       '@iconify-json/token':
         specifier: catalog:dev
-        version: 1.2.44
+        version: 1.2.45
       '@iconify-json/vscode-icons':
         specifier: catalog:dev
-        version: 1.2.100
+        version: 1.2.103
       '@nuxt/content':
         specifier: catalog:dev
         version: 3.17.0(@nuxt/schema@4.6.4)(@oxc-project/types@0.155.0)(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.6)(@volar/typescript@2.4.28(typescript@6.0.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@6.0.3)(vue-tsc@3.3.14(typescript@6.0.3))(yaml@2.9.1))(better-sqlite3@12.11.1)(confbox@0.2.4)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(magic-string@1.4.5)(magicast@0.5.5)(mlly@1.8.2)(oxc-parser@0.155.0)(rolldown@1.2.15)(rollup@4.68.0)(supports-color@10.2.2)
@@ -1474,17 +1474,17 @@ packages:
     peerDependencies:
       hono: ^4 || ^5.0.0-0
 
-  '@iconify-json/lucide@1.2.160':
-    resolution: {integrity: sha512-811QWUxsgfjFZewGJG45+TG62TNaeGMhsQr6XGiheTJpoe9Dc/vY2RHPLjOE1EuZ6vt70060MBkqz0whJG9I3w==}
+  '@iconify-json/lucide@1.2.163':
+    resolution: {integrity: sha512-IWq7TAZTCWF5W7h4ijLCJVAiZhGyYovQoRLjIwmUYPbrwb1NLtf0N938YkVLeqvm/+EgNEj/z0RBGrMzA+ZvCw==}
 
-  '@iconify-json/simple-icons@1.2.104':
-    resolution: {integrity: sha512-WBozLa9oBsb6XuY+lnH7maIiYmabee0k276PvVVw+34oGAXNRnfJeilEOB4iQs2wFNU/8M/vQFVy66SHGJaDRw==}
+  '@iconify-json/simple-icons@1.2.105':
+    resolution: {integrity: sha512-HREIGvLmk33bCRtvFk4wFScBmiv1SkcQ0ofU3lyGq2NTWgDiT9rkxMd4NtldpgHtvnLPs1Aikzf1gJC2hQeDLA==}
 
-  '@iconify-json/token@1.2.44':
-    resolution: {integrity: sha512-YMx/cewH49c+jJZMSvQFzDpqhDVrFkYi8+nB7Vg+foanr/6VoPW7K12WSIt93nRmDaukUPL8IxOKrgpcMODIeg==}
+  '@iconify-json/token@1.2.45':
+    resolution: {integrity: sha512-Vp9h1FiFVvDP44KZaiMH5zMgWUBfk7/DCDdk8t1+QvF+aKF9F+ww+vUbgWgDOOiU7ELNU+I2kEuaLKtYPd9saA==}
 
-  '@iconify-json/vscode-icons@1.2.100':
-    resolution: {integrity: sha512-CUhMfmjYpRRRyC+KM4Zzrft8XE4VIx9EAt1gnA6Xgyg6gz9Dpsf2NVDd1MAowKM3uYfRk1/6vYc01tlE7WQVXw==}
+  '@iconify-json/vscode-icons@1.2.103':
+    resolution: {integrity: sha512-cHwde4FYyudr1jxVsHAoPYn+wn9WF51ocQSumU62evHEmTi6X+4VV6dqbVGUY+b8DZCBAB11+6X1esJkmlv3Iw==}
 
   '@iconify/collections@1.0.772':
     resolution: {integrity: sha512-ALRTRUWiFNhc3XyUuHGnJjJJKln+Ifq28YZwu+4lXowSY61xuH5YzX9+1Jk2CxR7IYa9rRfne7l/ZIYTBy9RjQ==}
@@ -10366,19 +10366,19 @@ snapshots:
     dependencies:
       hono: 4.13.14
 
-  '@iconify-json/lucide@1.2.160':
+  '@iconify-json/lucide@1.2.163':
     dependencies:
       '@iconify/types': 2.0.0
 
-  '@iconify-json/simple-icons@1.2.104':
+  '@iconify-json/simple-icons@1.2.105':
     dependencies:
       '@iconify/types': 2.0.0
 
-  '@iconify-json/token@1.2.44':
+  '@iconify-json/token@1.2.45':
     dependencies:
       '@iconify/types': 2.0.0
 
-  '@iconify-json/vscode-icons@1.2.100':
+  '@iconify-json/vscode-icons@1.2.103':
     dependencies:
       '@iconify/types': 2.0.0
 
@@ -14823,9 +14823,9 @@ snapshots:
       '@ai-sdk/mcp': 2.0.107(zod@4.6.7)
       '@ai-sdk/vue': 4.0.185(vue@3.5.44(typescript@6.0.3))(zod@4.6.7)
       '@comark/vue': 0.9.2(@nuxt/kit@4.7.1(@nuxt/schema@4.6.4)(confbox@0.2.4)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.155.0)(rolldown@1.2.15)(unplugin@3.7.0(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.6)(@volar/typescript@2.4.28(typescript@6.0.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@6.0.3)(vue-tsc@3.3.14(typescript@6.0.3))(yaml@2.9.1))(esbuild@0.28.2)(rolldown@1.2.15)(rollup@4.68.0)))(@nuxt/schema@4.6.4)(shiki@4.6.0)(vue@3.5.44(typescript@6.0.3))
-      '@iconify-json/lucide': 1.2.160
-      '@iconify-json/simple-icons': 1.2.104
-      '@iconify-json/vscode-icons': 1.2.100
+      '@iconify-json/lucide': 1.2.163
+      '@iconify-json/simple-icons': 1.2.105
+      '@iconify-json/vscode-icons': 1.2.103
       '@nuxt/content': 3.17.0(@nuxt/schema@4.6.4)(@oxc-project/types@0.155.0)(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.6)(@volar/typescript@2.4.28(typescript@6.0.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@6.0.3)(vue-tsc@3.3.14(typescript@6.0.3))(yaml@2.9.1))(better-sqlite3@12.11.1)(confbox@0.2.4)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.1)(magic-string@1.4.5)(magicast@0.5.5)(mlly@1.8.2)(oxc-parser@0.155.0)(rolldown@1.2.15)(rollup@4.68.0)(supports-color@10.2.2)
       '@nuxt/image': 2.2.1(@nuxt/schema@4.6.4)(@types/node@26.6.6)(confbox@0.2.4)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.155.0)(rolldown@1.2.15)(unplugin@3.7.0(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.6)(@volar/typescript@2.4.28(typescript@6.0.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@6.0.3)(vue-tsc@3.3.14(typescript@6.0.3))(yaml@2.9.1))(esbuild@0.28.2)(rolldown@1.2.15)(rollup@4.68.0))(unstorage@1.17.6(db0@0.3.4(better-sqlite3@12.11.1))(ioredis@5.11.1(supports-color@10.2.2)))
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.6.4)(confbox@0.2.4)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.155.0)(rolldown@1.2.15)(unplugin@3.7.0(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.6)(@volar/typescript@2.4.28(typescript@6.0.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(typescript@6.0.3)(vue-tsc@3.3.14(typescript@6.0.3))(yaml@2.9.1))(esbuild@0.28.2)(rolldown@1.2.15)(rollup@4.68.0))
