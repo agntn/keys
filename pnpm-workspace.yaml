@@ -16,8 +16,8 @@ catalog:
 catalogs:
   deps:
     "@agntn/ciphers": 0.8.1
-    "@agntn/curves": 0.2.3
-    "@agntn/encodings": 0.2.1
+    "@agntn/curves": 0.2.4
+    "@agntn/encodings": 0.2.2
     "@agntn/hashes": 0.7.3
     "@agntn/tools": 0.4.2
     "@modelcontextprotocol/sdk": 1.32.2

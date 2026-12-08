@@ -639,14 +639,20 @@ describe("Public derivation exports", () => {
   });
 });
 
+/** One chunk of a consumer build, with the modules it took in. */
+interface BundleChunk {
+  readonly code: string;
+  readonly moduleIds: readonly string[];
+}
+
 describe("Consumer bundles", () => {
   /**
    * Builds an app that imports one export from the built package.
    * @param name - Export the app imports and logs
    * @param from - Package entry the export comes from
-   * @returns {Promise<string[]>} Code of every chunk the Vite build emits
+   * @returns {Promise<BundleChunk[]>} Every chunk the Vite build emits
    */
-  const bundle = async (name: string, from = "@agntn/keys"): Promise<string[]> => {
+  const bundle = async (name: string, from = "@agntn/keys"): Promise<BundleChunk[]> => {
     const result = await build({
       configFile: false,
       logLevel: "silent",
@@ -664,9 +670,41 @@ describe("Consumer bundles", () => {
     const outputs = Array.isArray(result) ? result : [result];
     return outputs.flatMap((output) =>
       "output" in output
-        ? output.output.flatMap((chunk) => (chunk.type === "chunk" ? [chunk.code] : []))
+        ? output.output.flatMap((chunk) =>
+            chunk.type === "chunk" ? [{ code: chunk.code, moduleIds: chunk.moduleIds }] : [],
+          )
         : [],
     );
+  };
+
+  /**
+   * Finds @agntn packages bundled from more than one install.
+   * @param chunks - Chunks of one consumer build
+   * @returns {[string, string[]][]} Package names with the version of each copy
+   */
+  const duplicatePackages = (chunks: readonly BundleChunk[]): [string, string[]][] => {
+    const roots = new Map<string, Set<string>>();
+    for (const id of chunks.flatMap((chunk) => chunk.moduleIds)) {
+      const [root, name] = /^.*\/node_modules\/(@agntn\/[^/]+)\//u.exec(id) ?? [];
+      if (root !== undefined && name !== undefined) {
+        roots.set(name, (roots.get(name) ?? new Set()).add(root));
+      }
+    }
+    const readVersion = (root: string): string => {
+      const manifest: unknown = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+      if (
+        typeof manifest === "object" &&
+        manifest !== null &&
+        "version" in manifest &&
+        typeof manifest.version === "string"
+      ) {
+        return manifest.version;
+      }
+      throw new Error(`${root}/package.json has no version`);
+    };
+    return [...roots]
+      .filter(([, copies]) => copies.size > 1)
+      .map(([name, copies]): [string, string[]] => [name, [...copies].map(readVersion)]);
   };
 
   it.each([
@@ -688,11 +726,12 @@ describe("Consumer bundles", () => {
     ["multisig", "@agntn/keys/script"],
     ["parse", "@agntn/keys/descriptor"],
   ])(
-    "leaves the chain registry and the Electrum list out of an app importing %s from %s",
+    "leaves the chain registry, the Electrum list and duplicate @agntn packages out of an app importing %s from %s",
     async (name, from) => {
       const chunks = await bundle(name, from);
       expect(chunks).toHaveLength(1);
-      expect(chunks[0]).not.toContain([...ELECTRUM_LEGACY_WORDS].slice(0, 8).join(" "));
+      expect(chunks[0]?.code).not.toContain([...ELECTRUM_LEGACY_WORDS].slice(0, 8).join(" "));
+      expect(duplicatePackages(chunks)).toEqual([]);
     },
   );
 
