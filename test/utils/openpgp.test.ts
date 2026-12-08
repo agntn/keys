@@ -645,7 +645,13 @@ describe("OpenPGP cleartext verification", () => {
     const identity = Uint8Array.from([1, ...Array.from({ length: 31 }, () => 0)]);
     const value = Uint8Array.from([...identity, ...Array.from({ length: 32 }, () => 0)]);
     const key = { kind: "eddsa", point: identity } as const;
-    expect(checkMath(key, 27, value, new Uint8Array(64).fill(7), hashAlgorithm(10))).toBe(false);
+    const math = {
+      algorithm: 27,
+      value,
+      digest: new Uint8Array(64).fill(7),
+      hash: hashAlgorithm(10),
+    };
+    expect(checkMath(key, math)).toBe(false);
   });
 
   it.each([
