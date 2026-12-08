@@ -22,13 +22,20 @@ vi.mock(
   async () => await import("@agntn/tools/toolkit"),
 );
 
+/** Variables keep these out of the root typecheck; the docs one types them with Nitro's globals and its own `@agntn/tools`. */
+const handlerFile = "../docs/server/mcp/index.ts";
+const cardPluginFile = "../docs/server/plugins/server-card.ts";
+
 /**
  * What `server/mcp/index.ts` serves for one request, the Docus page tools included.
  *
  * @returns {Promise<readonly ToolkitTool[]>} Every tool, in the order the client sees them.
  */
 async function docsTools(): Promise<readonly ToolkitTool[]> {
-  const { default: handler } = await import("../docs/server/mcp/index.ts");
+  const loaded: unknown = await import(handlerFile);
+  const { default: handler } = loaded as {
+    default: { tools?: ((event: never) => Promise<unknown>) | readonly unknown[] };
+  };
   const { tools } = handler;
   if (typeof tools !== "function") throw new TypeError("the handler should resolve its tools");
   return (await tools(undefined as never)) as ToolkitTool[];
@@ -62,7 +69,7 @@ type CardHook = ReturnType<typeof serverCardHook>;
 async function cardHook(): Promise<CardHook> {
   const hooks: CardHook[] = [];
   vi.stubGlobal("defineNitroPlugin", (plugin: (app: unknown) => void) => plugin);
-  const loaded: unknown = await import("../docs/server/plugins/server-card.ts");
+  const loaded: unknown = await import(cardPluginFile);
   const { default: plugin } = loaded as { default: (app: unknown) => void };
   plugin({
     hooks: {

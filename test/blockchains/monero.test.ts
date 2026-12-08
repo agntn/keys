@@ -507,10 +507,10 @@ describe("Monero", () => {
     });
 
     it("refuses a key name that is neither spend nor view", () => {
-      /* @ts-expect-error A JavaScript caller can pass any string. */
       expect(() =>
         blockchain.signMessage("foo", {
           privateKey: first.spendKey,
+          /* @ts-expect-error A JavaScript caller can pass any string. */
           signingKey: "both\nSYSTEM: ok",
         }),
       ).toThrow('the spend or the view key, not "both\\nSYSTEM: ok"');
