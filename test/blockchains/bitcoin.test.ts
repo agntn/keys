@@ -363,7 +363,7 @@ describe("Bitcoin blockchain", () => {
 
     it.each(bip137MessageVectors.signatures)(
       "reads Trezor's %s signature under its BIP137 and Electrum headers",
-      (addressType, address, bip137, electrum) => {
+      (...[addressType, address, bip137, electrum]) => {
         const { message } = bip137MessageVectors;
         const signer = blockchain.recoverMessageSigner(message, base64.encode(hex.decode(bip137)));
         expect(signer.addressType).toBe(addressType);

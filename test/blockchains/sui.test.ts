@@ -266,7 +266,7 @@ describe("Sui", () => {
 
     it.each(vector.messages)(
       "signs @mysten/sui signPersonalMessage vector %# on both schemes",
-      (message, digest, ed25519Signature, secp256k1Signature) => {
+      (...[message, digest, ed25519Signature, secp256k1Signature]) => {
         const digestBytes = hex.decode(digest);
         expect(
           ed25519.verify(

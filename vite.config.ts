@@ -3,11 +3,7 @@ import oxfmt from "@agntn/ox/oxfmt";
 import oxlint from "@agntn/ox/oxlint";
 import { defineConfig } from "vite-plus";
 
-const readonlyParams = oxlint.rules?.["typescript/prefer-readonly-parameter-types"];
-if (!Array.isArray(readonlyParams)) {
-  throw new TypeError("@agntn/ox no longer configures typescript/prefer-readonly-parameter-types");
-}
-const [severity, options] = readonlyParams;
+const [severity, options] = oxlint.rules["typescript/prefer-readonly-parameter-types"];
 
 const { compilerOptions } = JSON.parse(
   readFileSync(new URL("tsconfig.json", import.meta.url), "utf8"),
@@ -37,19 +33,13 @@ export default defineConfig({
     ...oxlint,
     rules: {
       ...oxlint.rules,
-      /**
-       * TypedArrays have no readonly form in TS lib, and both HDKey classes are
-       * foreign mutable classes re-exported in the public API, so all three are
-       * allow-listed instead of rewritten.
-       */
+      /** The public API re-exports both foreign, mutable HDKey classes as is. */
       "typescript/prefer-readonly-parameter-types": [
         severity,
         {
           ...options,
           allow: [
-            ...(options?.allow ?? []),
-            { from: "lib", name: "Uint8Array" },
-            { from: "lib", name: "Uint16Array" },
+            ...options.allow,
             { from: "package", name: "HDKey", package: "@scure/bip32" },
             { from: "package", name: "HDKey", package: "micro-key-producer" },
           ],

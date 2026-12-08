@@ -352,7 +352,7 @@ describe("OpenPGP cleartext verification", () => {
     ["ECDSA brainpoolP256r1", brainpoolP256r1, "ECDSA brainpoolP256r1", "SHA256"],
     ["ECDSA brainpoolP384r1", brainpoolP384r1, "ECDSA brainpoolP384r1", "SHA384"],
     ["ECDSA brainpoolP512r1", brainpoolP512r1, "ECDSA brainpoolP512r1", "SHA512"],
-  ])("verifies a GnuPG %s signature", (_, vector, algorithm, hash) => {
+  ])("verifies a GnuPG %s signature", (...[, vector, algorithm, hash]) => {
     const verdict = verify(vector.signed, { publicKey: vector.publicKey });
     expect(verdict).toMatchObject({
       state: "valid",
@@ -875,7 +875,7 @@ describe("OpenPGP cleartext framing", () => {
       "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\n-----END PGP PUBLIC KEY BLOCK-----",
       /no data/u,
     ],
-  ] as const)("refuses %s as malformed armor", (_, signed, publicKey, message) => {
+  ] as const)("refuses %s as malformed armor", (...[, signed, publicKey, message]) => {
     expect(() => verify(signed, { publicKey })).toThrow(TypeError);
     expect(() => verify(signed, { publicKey })).toThrow(message);
   });

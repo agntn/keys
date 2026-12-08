@@ -83,7 +83,7 @@ describe("Litecoin", () => {
 
   it.each(vector.hd)(
     "derives purpose %s through BIP32 and preserves an explicit address type",
-    (purpose, format, privateKey, publicKey) => {
+    (...[purpose, format, privateKey, publicKey]) => {
       const chain = new Litecoin();
       const path = `m/${purpose}'/2'/0'/1/2`;
       const wallet = chain.deriveHDWallet(bip39TestVectors.mnemonic, {

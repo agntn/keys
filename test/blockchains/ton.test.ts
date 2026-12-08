@@ -161,7 +161,7 @@ describe("TON", () => {
       expect(() => blockchain.getDerivationPath({ addressIndex: 1 })).toThrow(RangeError);
     });
 
-    it.each(vector.bip39)("derives %s over SLIP-10", (path, privateKey, v4r2, v5r1) => {
+    it.each(vector.bip39)("derives %s over SLIP-10", (...[path, privateKey, v4r2, v5r1]) => {
       const wallet = blockchain.deriveHDWallet(bip39TestVectors.mnemonic, { path });
       expect(wallet.keys.private).toBe(privateKey);
       expect(wallet.address).toBe(v4r2);

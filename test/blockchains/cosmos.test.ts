@@ -142,7 +142,7 @@ describe("Cosmos", () => {
   });
 
   describe("HD derivation", () => {
-    it.each(vector.wallets)("derives %s like cosmjs", (path, key, _public, account, osmo) => {
+    it.each(vector.wallets)("derives %s like cosmjs", (...[path, key, , account, osmo]) => {
       expect(blockchain.deriveHDWallet(bip39TestVectors.mnemonic, { path }).keys.private).toBe(key);
       expect(blockchain.deriveHDWallet(bip39TestVectors.mnemonic, { path }).address).toBe(account);
       expect(osmosis.deriveHDWallet(bip39TestVectors.mnemonic, { path }).address).toBe(osmo);

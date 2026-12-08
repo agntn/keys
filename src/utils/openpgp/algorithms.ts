@@ -35,6 +35,14 @@ export interface HashAlgorithm {
   readonly weak: boolean;
 }
 
+/** A signature's algorithm ID and value, and the digest it signs with its hash. */
+export interface SignatureMath {
+  readonly algorithm: number;
+  readonly value: Uint8Array;
+  readonly digest: Uint8Array;
+  readonly hash: HashAlgorithm;
+}
+
 /** Public key material, read per algorithm, RFC 9580 §5.5.5. */
 export type KeyMaterial =
   | { readonly kind: "rsa"; readonly n: bigint; readonly e: bigint; readonly bits: number }
@@ -436,20 +444,18 @@ function pkcs1(digest: Uint8Array, prefix: Uint8Array, length: number): Uint8Arr
  * Checks an RSA signature: `s^e mod n` against the PKCS#1 encoding of the digest.
  * @param key - RSA material
  * @param reader - Reader at the signature MPI
- * @param digest - The hash
- * @param hash - Which hash it is
+ * @param math - The digest and its hash
  * @returns {boolean} Whether it matches
  */
 function verifyRsa(
   key: Extract<KeyMaterial, { kind: "rsa" }>,
   reader: Reader,
-  digest: Uint8Array,
-  hash: HashAlgorithm,
+  math: SignatureMath,
 ): boolean {
   const signature = bytesToNumberBE(reader.mpi());
   if (signature >= key.n || key.e < 3n) return false;
   const length = Math.ceil(key.bits / 8);
-  const expected = pkcs1(digest, hash.prefix, length);
+  const expected = pkcs1(math.digest, math.hash.prefix, length);
   return (
     expected !== undefined &&
     equalBytes(numberToBytesBE(power(signature, key.e, { modulus: key.n }), length), expected)
@@ -515,20 +521,20 @@ function verifyEcdsa(
  * Checks an Ed25519 signature over the digest, RFC 9580 §12.7. Legacy keys split it into two MPIs.
  * @param key - Ed25519 material
  * @param reader - Reader at the signature
- * @param digest - The hash
- * @param legacy - Whether the signature comes as two MPIs, algorithm 22
+ * @param math - The digest and the algorithm ID, 22 for legacy
  * @returns {boolean} Whether it matches
  */
 function verifyEdDsa(
   key: Extract<KeyMaterial, { kind: "eddsa" }>,
   reader: Reader,
-  digest: Uint8Array,
-  legacy: boolean,
+  math: SignatureMath,
 ): boolean {
+  const { digest } = math;
   if (digest.length < 32) return false;
-  const signature = legacy
-    ? concatBytes(pad(reader.mpi(), 32), pad(reader.mpi(), 32))
-    : reader.read(64);
+  const signature =
+    math.algorithm === 22
+      ? concatBytes(pad(reader.mpi(), 32), pad(reader.mpi(), 32))
+      : reader.read(64);
   return verifyEd25519(signature, { message: digest, publicKey: key.point, zip215: false });
 }
 
@@ -574,22 +580,13 @@ export function minimumDigestBits(key: KeyMaterial): number {
 /**
  * Runs the math of one signature. A value that doesn't parse is a signature that doesn't verify.
  * @param key - The signer's material
- * @param algorithm - Algorithm ID on the signature
- * @param value - Algorithm-specific signature bytes
- * @param digest - Hash of the signed data
- * @param hash - Which hash it is
+ * @param math - The signature and the hash of what it signs
  * @returns {boolean} Whether the signature checks out
  */
-export function checkMath(
-  key: KeyMaterial,
-  algorithm: number,
-  value: Uint8Array,
-  digest: Uint8Array,
-  hash: HashAlgorithm,
-): boolean {
-  const reader = createReader(value);
+export function checkMath(key: KeyMaterial, math: SignatureMath): boolean {
+  const reader = createReader(math.value);
   try {
-    const valid = mathOf(key, algorithm, reader, digest, hash);
+    const valid = mathOf(key, reader, math);
     return valid && reader.done();
   } catch {
     return false;
@@ -599,30 +596,22 @@ export function checkMath(
 /**
  * Picks the check for the key kind. The caller already matched the algorithm ID to the key.
  * @param key - The signer's material
- * @param algorithm - Algorithm ID on the signature
  * @param reader - Reader at the signature value
- * @param digest - Hash of the signed data
- * @param hash - Which hash it is
+ * @param math - The signature and the hash of what it signs
  * @returns {boolean} Whether the signature checks out
  */
-function mathOf(
-  key: KeyMaterial,
-  algorithm: number,
-  reader: Reader,
-  digest: Uint8Array,
-  hash: HashAlgorithm,
-): boolean {
+function mathOf(key: KeyMaterial, reader: Reader, math: SignatureMath): boolean {
   switch (key.kind) {
     case "rsa":
-      return verifyRsa(key, reader, digest, hash);
+      return verifyRsa(key, reader, math);
     case "dsa":
-      return verifyDsa(key, reader, digest);
+      return verifyDsa(key, reader, math.digest);
     case "ecdsa":
-      return verifyEcdsa(key, reader, digest);
+      return verifyEcdsa(key, reader, math.digest);
     case "eddsa":
-      return verifyEdDsa(key, reader, digest, algorithm === 22);
+      return verifyEdDsa(key, reader, math);
     case "ed448":
-      return verifyEd448Signature(key, reader, digest);
+      return verifyEd448Signature(key, reader, math.digest);
     default:
       return false;
   }
