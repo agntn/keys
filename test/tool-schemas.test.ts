@@ -66,7 +66,7 @@ describe("MCP and Pi tool parameters", () => {
       "publicKey",
       `0x${publicKey}`,
     ],
-  ] as const)("enforces shared boundaries for %s", (name, valid, field, invalid) => {
+  ] as const)("enforces shared boundaries for %s", (...[name, valid, field, invalid]) => {
     const schema = piSchemas.get(name)!;
     expect(Value.Check(schema, valid)).toBe(true);
     expect(Value.Check(schema, { ...valid, [field]: invalid })).toBe(false);

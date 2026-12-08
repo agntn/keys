@@ -603,15 +603,13 @@ function identityOf(
  * The verdict when no key of the certificate made any signature.
  * @param signatures - Signatures of the message
  * @param certificate - The certificate
- * @param cleartext - The parsed message
- * @param expected - Normalized expected fingerprint
+ * @param target - Message and expected fingerprint
  * @returns {OpenPGPVerification} An invalid verdict naming the issuer
  */
 function strangerVerdict(
   signatures: readonly Signature[],
   certificate: Certificate,
-  cleartext: Cleartext,
-  expected: string | undefined,
+  target: Target,
 ): OpenPGPVerification {
   const [signature] = signatures;
   if (signature === undefined) throw new TypeError("OpenPGP signature block holds no signature");
@@ -620,15 +618,15 @@ function strangerVerdict(
   return {
     state: "invalid",
     reason: `Signed by ${issuer ?? "an unnamed key"}, which this key block doesn't hold`,
-    identity: identityOf(expected, [primaryFingerprint]),
+    identity: identityOf(target.expected, [primaryFingerprint]),
     primaryFingerprint,
     ...(issuer === undefined ? {} : { issuer }),
     created: iso(signature.created),
     hash: hashName(signature.hashId),
     algorithm: algorithmName(signature.algorithm),
     version: signature.version,
-    text: cleartext.text,
-    warnings: frameWarnings(cleartext),
+    text: target.cleartext.text,
+    warnings: frameWarnings(target.cleartext),
   };
 }
 
@@ -636,24 +634,23 @@ function strangerVerdict(
  * Builds the verdict for one signature and signer.
  * @param match - Signature and signer
  * @param certificate - Checked certificate
- * @param cleartext - The parsed message
- * @param expected - Normalized expected fingerprint
+ * @param target - Message and expected fingerprint
  * @returns {OpenPGPVerification} The verdict
  */
 function verdictOf(
   match: Match,
   certificate: CertificateState,
-  cleartext: Cleartext,
-  expected: string | undefined,
+  target: Target,
 ): OpenPGPVerification {
   const { signature, signer } = match;
+  const { cleartext } = target;
   const verdict = judge(match, certificate, cleartext.canonical);
   const primaryFingerprint = upper(certificate.primary.key.fingerprint);
   const signingFingerprint = upper(signer.key.fingerprint);
   const issuer = issuerOf(signature);
   return {
     ...verdict,
-    identity: identityOf(expected, [primaryFingerprint, signingFingerprint]),
+    identity: identityOf(target.expected, [primaryFingerprint, signingFingerprint]),
     primaryFingerprint,
     signingFingerprint,
     ...(issuer === undefined ? {} : { issuer }),
@@ -715,7 +712,7 @@ function verdictsOf(
     }
     for (const match of matchesOf([signature], state)) {
       try {
-        verdicts.push(verdictOf(match, state, target.cleartext, target.expected));
+        verdicts.push(verdictOf(match, state, target));
       } catch (error) {
         errors.push(asError(error));
       }
@@ -747,7 +744,8 @@ export function verify(
   const cleartext = readCleartext(message);
   const block = readSignatureBlock(cleartext.signature);
   const certificate = readCertificate(readArmor(options.publicKey, "PUBLIC KEY BLOCK"));
-  const { verdicts, errors } = verdictsOf(block.signatures, certificate, { cleartext, expected });
+  const target = { cleartext, expected };
+  const { verdicts, errors } = verdictsOf(block.signatures, certificate, target);
   const best =
     verdicts.find((verdict) => verdict.state === "valid") ??
     verdicts.find((verdict) => verdict.state === "inconclusive") ??
@@ -755,5 +753,5 @@ export function verify(
   if (best !== undefined) return best;
   const [error] = [...block.errors, ...errors];
   if (error !== undefined) throw error;
-  return strangerVerdict(block.signatures, certificate, cleartext, expected);
+  return strangerVerdict(block.signatures, certificate, target);
 }

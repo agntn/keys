@@ -112,7 +112,8 @@ export function failure(
   if (digest.length * 8 < floor) {
     return `${hash.name} is too short for this key, RFC 9580 asks for at least ${floor} bits`;
   }
-  return checkMath(key.material, signature.algorithm, signature.value, digest, hash)
+  const math = { algorithm: signature.algorithm, value: signature.value, digest, hash };
+  return checkMath(key.material, math)
     ? undefined
     : "The signature doesn't verify against this key";
 }
@@ -175,22 +176,26 @@ function createCheck(at: number, budget: Budget): Check {
   return (signature, key, data) => !expiredAt(signature, at) && budget(signature, key, data);
 }
 
+/** Primary key, signed data and budget for checking self-signatures. */
+interface Scope {
+  readonly primary: PublicKey;
+  readonly data: Uint8Array;
+  readonly check: Check;
+}
+
 /**
  * The newest signature of the given types that the primary key made and that holds.
  * @param signatures - Candidates
  * @param types - Signature Type IDs to accept
- * @param primary - The primary key
- * @param data - What they sign
- * @param check - The block's budgeted check
+ * @param scope - Primary key, what they sign and the block's budgeted check
  * @returns {Signature | undefined} The newest valid one
  */
 function newestSelf(
   signatures: readonly Signature[],
   types: readonly number[],
-  primary: PublicKey,
-  data: Uint8Array,
-  check: Check,
+  scope: Scope,
 ): Signature | undefined {
+  const { primary, data, check } = scope;
   return signatures
     .filter((signature) => types.includes(signature.type) && issuedBy(signature, primary))
     .toSorted((a, b) => b.created - a.created)
@@ -254,19 +259,17 @@ interface Certified {
  * Newest valid self-signature of the types, unless a newer 0x30 revokes it (§5.2.1.13, §5.2.3.20).
  * @param signatures - Candidates and their revocations
  * @param types - Signature Type IDs to accept
- * @param data - What they sign
- * @param context - Primary key and the block's budgeted check
+ * @param scope - Primary key, what they sign and the block's budgeted check
  * @returns {Signature | undefined} The signature that stands
  */
 function standing(
   signatures: readonly Signature[],
   types: readonly number[],
-  data: Uint8Array,
-  context: { readonly primary: PublicKey; readonly check: Check },
+  scope: Scope,
 ): Signature | undefined {
-  const signature = newestSelf(signatures, types, context.primary, data, context.check);
+  const signature = newestSelf(signatures, types, scope);
   if (signature === undefined || !signature.revocable) return signature;
-  const revocation = newestSelf(signatures, [0x30], context.primary, data, context.check);
+  const revocation = newestSelf(signatures, [0x30], scope);
   return revocation !== undefined && revocation.created >= signature.created
     ? undefined
     : signature;
@@ -286,12 +289,8 @@ function certifiedOf(
 ): Certified[] {
   const framedKey = frameKey(context.primary);
   return components.flatMap((id) => {
-    const signature = standing(
-      id.signatures,
-      CERTIFICATIONS,
-      concatBytes(framedKey, frame(id.id)),
-      context,
-    );
+    const data = concatBytes(framedKey, frame(id.id));
+    const signature = standing(id.signatures, CERTIFICATIONS, { ...context, data });
     return signature === undefined ? [] : [{ id, signature }];
   });
 }
@@ -310,7 +309,7 @@ function primaryBinding(
   check: Check,
 ): Signature | undefined {
   const { primary } = certificate;
-  const direct = standing(certificate.direct, [0x1f], frameKey(primary), { primary, check });
+  const direct = standing(certificate.direct, [0x1f], { primary, data: frameKey(primary), check });
   if (primary.version === 6) return direct;
   const fromUserId = (certified.find((entry) => entry.signature.primaryUserId) ?? certified[0])
     ?.signature;
@@ -321,14 +320,13 @@ function primaryBinding(
  * Whether a signing subkey signs back with an embedded 0x19, which RFC 9580 §5.2.1.9 requires.
  * @param binding - The subkey binding signature
  * @param subkey - The subkey
- * @param data - Framed primary key and subkey
- * @param check - The block's budgeted check
+ * @param scope - Framed primary key and subkey as data, and the block's budgeted check
  * @returns {boolean} Whether the subkey signs back
  */
-function signsBack(binding: Signature, subkey: PublicKey, data: Uint8Array, check: Check): boolean {
+function signsBack(binding: Signature, subkey: PublicKey, scope: Scope): boolean {
   return binding.embedded.some((body) => {
     const back = tryReadSignature(body);
-    return back?.type === 0x19 && issuedBy(back, subkey) && check(back, subkey, data);
+    return back?.type === 0x19 && issuedBy(back, subkey) && scope.check(back, subkey, scope.data);
   });
 }
 
@@ -345,14 +343,15 @@ function subkeyState(
   check: Check,
 ): SubkeyState {
   const data = concatBytes(frameKey(certificate.primary), frameKey(subkey.key));
-  const binding = newestSelf(subkey.signatures, [0x18], certificate.primary, data, check);
-  const revocation = newestSelf(subkey.signatures, [0x28], certificate.primary, data, check);
+  const scope = { primary: certificate.primary, data, check };
+  const binding = newestSelf(subkey.signatures, [0x18], scope);
+  const revocation = newestSelf(subkey.signatures, [0x28], scope);
   const state = stateOf(subkey.key, binding, revocation);
   const signs = state.flags === undefined || (state.flags & SIGN_FLAG) !== 0;
   return {
     ...state,
     bound: binding !== undefined,
-    backSigned: binding !== undefined && signs && signsBack(binding, subkey.key, data, check),
+    backSigned: binding !== undefined && signs && signsBack(binding, subkey.key, scope),
   };
 }
 
@@ -372,13 +371,11 @@ export function evaluateCertificate(
   const certified = certifiedOf(certificate.userIds, frameUserId, context);
   const attributes = certifiedOf(certificate.userAttributes, frameUserAttribute, context);
   const binding = primaryBinding(certificate, [...certified, ...attributes], check);
-  const revocation = newestSelf(
-    certificate.direct,
-    [0x20],
-    certificate.primary,
-    frameKey(certificate.primary),
+  const revocation = newestSelf(certificate.direct, [0x20], {
+    primary: certificate.primary,
+    data: frameKey(certificate.primary),
     check,
-  );
+  });
   const decoder = new TextDecoder();
   return {
     primary: {

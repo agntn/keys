@@ -218,7 +218,7 @@ describe("Polkadot", () => {
   describe("HD derivation", () => {
     it.each(sr.wallets)(
       "derives %s on sr25519 like polkadot.js",
-      (path, publicKey, keyHalf, address, kusamaAddress, genericAddress) => {
+      (...[path, publicKey, keyHalf, address, kusamaAddress, genericAddress]) => {
         const wallet = blockchain.deriveHDWallet(mnemonic, { path });
         expect(wallet.keys.public).toBe(publicKey);
         expect(wallet.address).toBe(address);
@@ -233,7 +233,7 @@ describe("Polkadot", () => {
 
     it.each(vector.wallets)(
       "derives %s on ed25519 like polkadot.js",
-      (path, publicKey, address, kusamaAddress, genericAddress) => {
+      (...[path, publicKey, address, kusamaAddress, genericAddress]) => {
         const wallet = blockchain.deriveHDWallet(mnemonic, { path, ...ed25519 });
         expect(wallet.keys.public).toBe(publicKey);
         expect(wallet.address).toBe(address);
