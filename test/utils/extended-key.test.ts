@@ -79,7 +79,7 @@ describe("extended public key derivation", () => {
     for (const [below, full] of [
       ["m/0/0", `${account}/0/0`],
       ["m/1/7", `${account}/1/7`],
-    ]) {
+    ] as const) {
       const expected = chain.deriveHDWallet(mnemonic, { path: full });
       const wallet = chain.deriveXpubWallet(xpub, { path: below });
       expect(wallet.address, `${name} ${below}`).toBe(expected.address);

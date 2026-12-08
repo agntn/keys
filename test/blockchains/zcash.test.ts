@@ -115,7 +115,7 @@ describe("Zcash", () => {
     const chain = new Zcash();
     const { address, message, signature } = vector.signed;
     const compact = base64.decode(signature);
-    const recovery = (compact[0] - 27) & 3;
+    const recovery = (compact[0]! - 27) & 3;
     const publicKey = hex.encode(
       secp256k1.recoverPublicKey(
         concatBytes(Uint8Array.of(recovery), compact.slice(1)),

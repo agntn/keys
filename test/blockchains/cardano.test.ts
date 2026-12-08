@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vite-plus/test";
 import { bip39TestVectors } from "../fixtures";
-import { useBlockchain } from "../../src/blockchain";
+import { useBlockchain, type AbstractBlockchain } from "../../src/blockchain";
 import Cardano from "../../src/blockchains/cardano";
 import type { Options } from "../../src/types";
 
@@ -285,8 +285,9 @@ describe("Cardano blockchain", () => {
     });
 
     it("refuses to fake CIP-1852 with the shared SLIP-10 walk", () => {
+      const shared: AbstractBlockchain = blockchain;
       expect(() =>
-        blockchain.deriveHDWallet(bip39TestVectors.mnemonic, {
+        shared.deriveHDWallet(bip39TestVectors.mnemonic, {
           path: blockchain.getDerivationPath(),
         }),
       ).toThrow("CIP-1852");

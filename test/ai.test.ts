@@ -46,13 +46,13 @@ function scriptedModel(
  * @param toolName - The tool the model calls.
  * @param input - The arguments it sends.
  * @param approval - The caller's `toolApproval`, if any.
- * @returns {Promise<{ parts: readonly { type: string }[]; reply: unknown }>} The parts and the reply.
+ * @returns {Promise<{ parts: readonly { type: string; output?: unknown }[]; reply: unknown }>} The parts and the reply.
  */
 async function callThroughModel(
   toolName: string,
   input: Readonly<Record<string, unknown>>,
   approval?: Readonly<Record<string, "approved">>,
-): Promise<{ parts: readonly { type: string }[]; reply: unknown }> {
+): Promise<{ parts: readonly { type: string; output?: unknown }[]; reply: unknown }> {
   const model = scriptedModel(toolName, input);
   const result = await generateText({
     model,
@@ -124,9 +124,9 @@ describe("@agntn/keys/ai", () => {
       "tool-approval-response",
       "tool-result",
     ]);
-    const { mnemonic, text } = (parts[3] as { output: { mnemonic: string; text: string } }).output;
-    expect(mnemonic.split(" ")).toHaveLength(12);
-    expect(text).toContain("saved in the transcript");
+    const output = parts[3]?.output as { mnemonic: string; text: string };
+    expect(output.mnemonic.split(" ")).toHaveLength(12);
+    expect(output.text).toContain("saved in the transcript");
   });
 
   it("turns an input the schema refuses into a tool error, not a throw", async () => {

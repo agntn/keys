@@ -353,12 +353,14 @@ describe("Sui", () => {
         }),
       ).toBe(false);
       expect(() =>
+        /* @ts-expect-error Sui's options have no recovery flag, but a JavaScript caller can send one. */
         blockchain.signMessage(message, { privateKey: vector.privateKey, recovered: true }),
       ).toThrow(/flag\|\|signature\|\|publicKey/);
       expect(() =>
         blockchain.signMessage(message, {
           privateKey: vector.privateKey,
           scheme: "secp256k1",
+          /* @ts-expect-error The same flag on the secp256k1 scheme. */
           recovered: true,
         }),
       ).toThrow(/flag\|\|signature\|\|publicKey/);
