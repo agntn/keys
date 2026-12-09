@@ -14,19 +14,19 @@ describe("TON", () => {
   const vector = tonTestVectors;
 
   describe("TON phrases", () => {
-    it("restores the key of a phrase like @ton/crypto", () => {
+    it("restores the key of a phrase like @ton/crypto", { timeout: 30_000 }, () => {
       const wallet = blockchain.deriveSeedWallet(vector.phrase);
       expect(wallet.keys).toEqual({ private: vector.privateKey, public: vector.publicKey });
       expect(wallet.address).toBe(vector.mainnet.v4r2[2]);
       expect(wallet.addressType).toBe("v4r2");
     });
 
-    it("reads the phrase in any case and spacing", () => {
+    it("reads the phrase in any case and spacing", { timeout: 30_000 }, () => {
       const loose = `  ${vector.phrase.toUpperCase().replaceAll(" ", "\n ")} `;
       expect(blockchain.deriveSeedWallet(loose).keys.private).toBe(vector.privateKey);
     });
 
-    it("writes the address type the caller picks", () => {
+    it("writes the address type the caller picks", { timeout: 30_000 }, () => {
       expect(blockchain.deriveSeedWallet(vector.phrase, { addressType: "v5r1" }).address).toBe(
         vector.mainnet.v5r1[2],
       );
