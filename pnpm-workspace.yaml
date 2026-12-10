@@ -10,7 +10,7 @@ minimumReleaseAgeExclude:
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@1.4.0
   vitest: 5.0.5
-  vite-plus: 1.4.0
+  vite-plus: 1.5.1
 
 # One version per name for the library and docs/, whose bundle and /mcp route run the library's code.
 catalogs:
