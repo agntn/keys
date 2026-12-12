@@ -3254,6 +3254,24 @@ describe("keys MCP server", () => {
     expect(text(response.content)).toContain("is a valid bitcoin address");
   });
 
+  it("shows EIP-55 once on Base and never repairs a failed checksum", async () => {
+    const client = await connectTestClient();
+    const { address } = ethereumTestVectors;
+    const upper = `0x${address.slice(2).toUpperCase()}`;
+    const wrong = address.replace("0xC", "0xc");
+    const validate = async (input: string) => {
+      const result = await client.callTool({
+        name: "keys_address_validate",
+        arguments: { chain: "base", address: input },
+      });
+      return text(result.content);
+    };
+
+    expect(await validate(upper)).toBe(`${upper} is a valid base address\nEIP-55: ${address}`);
+    expect(await validate(address)).toBe(`${address} is a valid base address`);
+    expect(await validate(wrong)).toBe(`${wrong} is not a valid base address`);
+  });
+
   it("names the network an address belongs to when it fails on the other", async () => {
     const client = await connectTestClient();
     const { mainnet, testnet } = bitcoinTestVectors.addresses.p2pkh;
