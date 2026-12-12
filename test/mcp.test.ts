@@ -29,6 +29,7 @@ import {
   nearTestVectors,
   cosmosTestVectors,
   dogecoinTestVectors,
+  pepecoinTestVectors,
   decredTestVectors,
   stellarTestVectors,
   wifTestVectors,
@@ -2021,6 +2022,32 @@ describe("keys MCP server", () => {
     expect(text(path.content)).toContain("m/44'/236'/0'/0/0");
   });
 
+  it("derives the Pepecoin puzzle address and its chain's BIP44 path", async () => {
+    const client = await connectTestClient();
+    const { privateKey, address } = pepecoinTestVectors;
+    const wallet = await client.callTool({
+      name: "keys_wallet_derive",
+      arguments: { chain: "pepecoin", privateKey },
+    });
+    expect(text(wallet.content)).toContain(address);
+    expect(text(wallet.content)).not.toContain(privateKey);
+
+    for (const addressType of ["p2sh", "segwit"]) {
+      const rejected = await client.callTool({
+        name: "keys_wallet_derive",
+        arguments: { chain: "pepecoin", privateKey, addressType },
+      });
+      expect(rejected.isError).toBe(true);
+      expect(text(rejected.content)).toContain("Supported: legacy");
+    }
+
+    const path = await client.callTool({
+      name: "keys_bip44_generate",
+      arguments: { chain: "pepecoin" },
+    });
+    expect(text(path.content)).toContain("m/44'/3434'/0'/0/0");
+  });
+
   it("derives and validates Dogecoin through the MCP schema and executor", async () => {
     const client = await connectTestClient();
     const [key] = dogecoinTestVectors.keys;
@@ -3382,7 +3409,7 @@ describe("keys MCP server", () => {
       [
         "keys_wif_decode",
         { chain: "ethereum", wif: wifTestVectors[0].wif },
-        "Invalid arguments at /chain: must be one of bitcoin, litecoin, dash, decred, dogecoin",
+        "Invalid arguments at /chain: must be one of bitcoin, litecoin, dash, decred, dogecoin, pepecoin",
       ],
       [
         "keys_bip39_generate",

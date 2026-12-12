@@ -329,8 +329,8 @@ export abstract class AbstractBitcoinBlockchain extends AbstractBitcoinMessageBl
 
 /**
  * Base58 P2PKH wallets on mainnet and testnet, for chains without SegWit that keep Bitcoin's
- * keys and one byte version prefixes: Bitcoin SV, Dash and Dogecoin. The shared `p2sh` type
- * wraps P2WPKH, which anyone could spend on such a chain, so `legacy` is the only type written.
+ * keys and one byte version prefixes. The shared `p2sh` type wraps P2WPKH, which anyone could
+ * spend on such a chain, so `legacy` is the only type written.
  * Validation accepts P2SH when the network table gives its version byte, since multisig pays there.
  */
 export abstract class AbstractBitcoinP2PKHBlockchain extends AbstractBitcoinMessageBlockchain {

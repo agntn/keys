@@ -257,6 +257,7 @@ describe("Blockchain Path Integration", () => {
     "bitcoinsv",
     "dash",
     "dogecoin",
+    "pepecoin",
     "zcash",
     "ecash",
     "decred",

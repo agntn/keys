@@ -1397,6 +1397,14 @@ export const dogecoinTestVectors = {
   },
 } as const;
 
+/** Spent PEP Puzzle 2 vector from https://github.com/agntn/keys/issues/452. */
+export const pepecoinTestVectors = {
+  wif: "QWUhBLLKFvX5Z1dBARUoANBkLQ93T1TcJDqZm8TgKqzHGy2nhKu3",
+  privateKey: "ea9e24a4894fd2d2e5e37ca49b22d3d5b997a8bc2821eb10955f1f05bd058adc",
+  address: "PusP4kkiLkZHH156zSxvuyGB5mMA8Ei4k2",
+  testnet: "nr8mBwk8p2yDti23PMx6Z7n1xX2vk6obWq",
+} as const;
+
 /**
  * Dash vectors from the node's own tests at Dash Core v23.1.8, whose WIFs decode under version
  * byte `0xcc`, and Ledger Live's first receive address for the BIP39 test mnemonic.
@@ -1702,6 +1710,13 @@ export const wifTestVectors = [
     privateKey: "ae03398655b29f80badf1e6909e75ccf9bcdb6062e8886d0aca4b3d46a82aa83",
     chain: "dogecoin",
     network: "testnet",
+    compressed: true,
+  },
+  {
+    wif: pepecoinTestVectors.wif,
+    privateKey: pepecoinTestVectors.privateKey,
+    chain: "pepecoin",
+    network: "mainnet",
     compressed: true,
   },
 ] as const;

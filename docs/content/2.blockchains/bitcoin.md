@@ -205,4 +205,8 @@ Some things it won't do. Hardened steps after an xpub need the xprv. Multipath `
 
 ## Where it lives
 
-`src/blockchains/bitcoin.ts` holds the network table and the preamble. The five formats, validation and purpose inference sit in `AbstractBitcoinBlockchain` in `src/utils/bitcoin.ts`, shared with Litecoin and Bitcoin Gold. Keys and message hashing come from `AbstractBitcoinMessageBlockchain` under it, which Bitcoin Cash, Bitcoin SV, Dash, Dogecoin, Zcash and eCash share too; Bitcoin SV, Dash and Dogecoin reach it through `AbstractBitcoinP2PKHBlockchain`, Bitcoin Cash and eCash through `AbstractCashAddrBlockchain`. The hashing and encoding helpers below that are `src/utils/address.ts` and `src/utils/encoding.ts`, shared with TRON and the custom chain example. Multisig and script addresses live in `src/utils/script/`, descriptors in `src/utils/descriptor/`.
+`src/blockchains/bitcoin.ts` holds the network table and the preamble. Looking for the five address formats? They're in `AbstractBitcoinBlockchain` in `src/utils/bitcoin.ts`. Litecoin and Bitcoin Gold share that code. It validates addresses and reads the purpose from HD paths too.
+
+One level down, `AbstractBitcoinMessageBlockchain` handles keys and message hashing. Zcash uses it directly. Bitcoin SV, Dash, Dogecoin and Pepecoin get it through `AbstractBitcoinP2PKHBlockchain`. Bitcoin Cash and eCash go through `AbstractCashAddrBlockchain`.
+
+Even TRON borrows the hashing and encoding helpers in `src/utils/address.ts` and `src/utils/encoding.ts`. So does the custom chain example. Multisig and script addresses live in `src/utils/script/`, descriptors in `src/utils/descriptor/`.

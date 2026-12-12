@@ -132,7 +132,7 @@ export const wifEncodeTool = defineTool({
   name: "keys_wif_encode",
   title: "Encode WIF",
   description:
-    "Encode a disposable private key as Bitcoin, Litecoin, Dash, Decred or Dogecoin ECDSA WIF. WIF is not encryption; inputs and results enter the transcript. Never use keys controlling real funds.",
+    "Encode a disposable private key as Bitcoin, Litecoin, Dash, Decred, Dogecoin or Pepecoin ECDSA WIF. WIF is not encryption; inputs and results enter the transcript. Never use keys controlling real funds.",
   effect: "read",
   input: WIF_ENCODE_PARAMETERS,
   execute: async ({ chain, ...options }, { signal }) =>
@@ -143,7 +143,7 @@ export const wifDecodeTool = defineTool({
   name: "keys_wif_decode",
   title: "Decode WIF",
   description:
-    "Decode public or disposable Bitcoin, Litecoin, Dash, Decred or Dogecoin ECDSA WIF into a hex private key and wallet options. Specify the expected chain and network; Bitcoin, Litecoin and Dash testnet WIFs overlap. Both forms enter the transcript.",
+    "Decode public or disposable ECDSA WIF into a hex private key and wallet options. Specify the chain and network: Dogecoin and Pepecoin share WIF prefixes, as do Bitcoin, Litecoin and Dash on testnet. Both forms enter the transcript.",
   effect: "read",
   input: WIF_DECODE_PARAMETERS,
   execute: async ({ chain, ...options }, { signal }) =>
@@ -211,7 +211,7 @@ export const walletGenerateTool = defineTool({
     "Decred supports legacy ECDSA P2PKH addresses only",
     "Bitcoin Cash supports legacy P2PKH only, written as CashAddr",
     "Bitcoin SV supports legacy P2PKH only, in base58 like Bitcoin",
-    "Dash and Dogecoin support legacy P2PKH only; neither has SegWit",
+    "Dash, Dogecoin and Pepecoin support legacy P2PKH only",
     "Zcash supports transparent P2PKH only (t1); it writes no shielded or unified addresses",
     "eCash supports legacy P2PKH only, written as CashAddr under ecash:",
     "Cardano address types: payment, stake, enterprise",
@@ -256,7 +256,7 @@ export const hdWalletDeriveTool = defineTool({
   snippet: "Use to see which address a public puzzle mnemonic reaches on a given derivation path.",
   guidelines: [
     "Pass entropy directly instead of calling keys_bip39_entropy_encode first",
-    "Common paths: Bitcoin m/44'/0'/0'/0/0 (legacy), m/49'/0'/0'/0/0 (p2sh), m/84'/0'/0'/0/0 (segwit), m/86'/0'/0'/0/0 (taproot); Bitcoin Cash m/44'/145'/0'/0/0; Bitcoin Gold m/44'/156'/0'/0/0 or m/84'/156'/0'/0/0 (segwit); Bitcoin SV m/44'/236'/0'/0/0, or m/44'/0'/0'/0/0 for ElectrumSV; Dash m/44'/5'/0'/0/0; Dogecoin m/44'/3'/0'/0/0; Zcash m/44'/133'/0'/0/0; eCash m/44'/899'/0'/0/0, or m/44'/1899'/0'/0/0 for Cashtab and m/44'/145'/0'/0/0 for wallets from before the split; Ethereum m/44'/60'/0'/0/0; Solana m/44'/501'/0'/0'; Stellar m/44'/148'/0'; Aptos m/44'/637'/0'/0'/0'; Sui m/44'/784'/0'/0'/0'; XRPL m/44'/144'/0'/0/0, secp256k1 only; NEAR m/44'/397'/0'; TON m/44'/607'/0' (Trust Wallet), or m/44'/607'/0'/0'/0'/0' for Ledger; Cosmos m/44'/118'/0'/0/0 on the Hub, the chain's own coin type elsewhere, such as m/44'/330'/0'/0/0 on Terra; Polkadot m for the root key or junctions such as //polkadot//0 and /0",
+    "Common paths: Bitcoin m/44'/0'/0'/0/0 (legacy), m/49'/0'/0'/0/0 (p2sh), m/84'/0'/0'/0/0 (segwit), m/86'/0'/0'/0/0 (taproot); Bitcoin Cash m/44'/145'/0'/0/0; Bitcoin Gold m/44'/156'/0'/0/0 or m/84'/156'/0'/0/0 (segwit); Bitcoin SV m/44'/236'/0'/0/0, or m/44'/0'/0'/0/0 for ElectrumSV; Dash m/44'/5'/0'/0/0; Dogecoin m/44'/3'/0'/0/0; Pepecoin m/44'/3434'/0'/0/0; Zcash m/44'/133'/0'/0/0; eCash m/44'/899'/0'/0/0, or m/44'/1899'/0'/0/0 for Cashtab and m/44'/145'/0'/0/0 for wallets from before the split; Ethereum m/44'/60'/0'/0/0; Solana m/44'/501'/0'/0'; Stellar m/44'/148'/0'; Aptos m/44'/637'/0'/0'/0'; Sui m/44'/784'/0'/0'/0'; XRPL m/44'/144'/0'/0/0, secp256k1 only; NEAR m/44'/397'/0'; TON m/44'/607'/0' (Trust Wallet), or m/44'/607'/0'/0'/0'/0' for Ledger; Cosmos m/44'/118'/0'/0/0 on the Hub, the chain's own coin type elsewhere, such as m/44'/330'/0'/0/0 on Terra; Polkadot m for the root key or junctions such as //polkadot//0 and /0",
     "polkadot derives like subkey and polkadot.js, from the BIP39 entropy rather than the seed, on sr25519 like the wallets; addressType ed25519 gives the other account of the same words, which walks hard //junctions only",
     "Bitcoin, Bitcoin Gold and Litecoin pick the address type from the path purpose unless addressType is set",
     "Never repair words just to satisfy the checksum",
@@ -609,7 +609,7 @@ export const messageSignTool = defineTool({
   snippet: "Use to sign a message with a private key for any supported blockchain.",
   guidelines: [
     "Returns the signature as hex, as base64 with recovered on the Bitcoin family and decred, and as SigV2 on monero",
-    "Bitcoin, Bitcoin Gold, Dash, Dogecoin, eCash, Litecoin and Zcash each use their own message preamble; Bitcoin Cash and Bitcoin SV sign with Bitcoin's",
+    "Bitcoin, Bitcoin Gold, Dash, Dogecoin, Pepecoin, eCash, Litecoin and Zcash each use their own message preamble; Bitcoin Cash and Bitcoin SV sign with Bitcoin's",
     "Ethereum/Base use EIP-191 prefix",
     "xrpl signs like ripple-keypairs: DER over SHA-512Half of the message",
     "near signs the raw bytes; a NEP-413 wallet signature wraps a nonce and recipient first and won't match",

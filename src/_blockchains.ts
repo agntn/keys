@@ -49,6 +49,7 @@ export const blockchains = {
   dash: lazy("dash", () => import("./blockchains/dash.ts")),
   decred: lazy("decred", () => import("./blockchains/decred.ts")),
   dogecoin: lazy("dogecoin", () => import("./blockchains/dogecoin.ts")),
+  pepecoin: lazy("pepecoin", () => import("./blockchains/pepecoin.ts")),
   zcash: lazy("zcash", () => import("./blockchains/zcash.ts")),
   ecash: lazy("ecash", () => import("./blockchains/ecash.ts")),
   litecoin: lazy("litecoin", () => import("./blockchains/litecoin.ts")),

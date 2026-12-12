@@ -125,6 +125,7 @@ const CHAIN_SCHEMES: Readonly<Record<string, readonly ScanScheme[]>> = {
   bitcoinsv: legacy(["bip44", 236], ["electrumsv", 0]),
   dash: legacy(["bip44", 5]),
   dogecoin: legacy(["bip44", 3]),
+  pepecoin: legacy(["bip44", 3434]),
   zcash: legacy(["bip44", 133]),
   ecash: legacy(["bip44", 899], ["cashtab", 1899], ["bitcoincash", 145]),
   ethereum: EVM_SCHEMES,
@@ -165,6 +166,7 @@ const UTXO_CHAINS: ReadonlySet<string> = new Set([
   "bitcoinsv",
   "dash",
   "dogecoin",
+  "pepecoin",
   "zcash",
   "ecash",
 ]);

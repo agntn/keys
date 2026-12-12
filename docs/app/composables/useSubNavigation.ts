@@ -13,6 +13,7 @@ const NAV_ICONS: Record<string, string> = {
   "/blockchains/dash": "i-token-dash",
   "/blockchains/decred": "i-token-dcr",
   "/blockchains/dogecoin": "i-token-doge",
+  "/blockchains/pepecoin": "keys:pep",
   "/blockchains/zcash": "i-token-zec",
   "/blockchains/ecash": "i-token-xec",
   "/blockchains/bitcoincash": "i-token-bch",

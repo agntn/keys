@@ -21,7 +21,7 @@ The docs live at [keys.agntn.dev](https://keys.agntn.dev), keyspace explorer inc
 
 ## ✨ Features
 
-- ⛓️ **Twenty-four chains, one interface.** Bitcoin and its forks, Ethereum, Solana, Cosmos, Monero, TON and the rest of the table below. Same methods on every one.
+- ⛓️ **Twenty-five chains, one interface.** Bitcoin and its forks, Ethereum, Solana, Cosmos, Monero, TON and the rest of the table below. Same methods on every one.
 - 🧬 **Two curves.** secp256k1 and ed25519. Sui and the XRP Ledger take either.
 - 🏠 **Bitcoin the way Bitcoin wants it.** Legacy, P2SH, segwit, P2WSH and taproot. Your path picks the type.
 - 🌱 **Mnemonic in, wallet out.** BIP39 into BIP32 or SLIP-10, passphrase optional, all ten word lists.
@@ -203,6 +203,7 @@ The tools that open a secret answer agents with an address, a public key or a fi
 | **Dash**         | secp256k1          | legacy P2PKH                         | ✅      |
 | **Decred**       | secp256k1          | legacy ECDSA P2PKH                   | ✅      |
 | **Dogecoin**     | secp256k1          | legacy P2PKH                         | ✅      |
+| **Pepecoin**     | secp256k1          | legacy P2PKH                         | ✅      |
 | **Zcash**        | secp256k1          | transparent P2PKH                    | ✅      |
 | **eCash**        | secp256k1          | legacy P2PKH in CashAddr             | ✅      |
 | **Ethereum**     | secp256k1          | EIP-55 checksum                      | -       |
@@ -308,7 +309,9 @@ Curves and HD derivation come from [@paulmillr](https://github.com/paulmillr): [
 
 ## ➕ Adding a chain
 
-Want a twenty-fifth? Extend `AbstractBlockchain`, or `AbstractEVMBlockchain` if it's EVM, where a `name` and a `bip44` coin type is the whole class. Register it in the lazy loader and mirror a test file. The docs site lists chains by hand, so the [checklist](./CONTRIBUTING.md#adding-a-chain) covers that too. Walkthrough: [Creating custom blockchains](https://keys.agntn.dev/guide/custom).
+Want a twenty-sixth? Start with the closest relative in `src/blockchains`. Pepecoin borrows `AbstractBitcoinP2PKHBlockchain` from the same place as Dogecoin. For another EVM chain, a `name` and a `bip44` coin type on `AbstractEVMBlockchain` are the whole class. No family resemblance? Extend `AbstractBlockchain`.
+
+Register the driver in the lazy loader and mirror a test file. The docs site lists chains by hand, so the [checklist](./CONTRIBUTING.md#adding-a-chain) covers that too. Walkthrough: [Creating custom blockchains](https://keys.agntn.dev/guide/custom).
 
 ## 🛠️ Development
 
