@@ -61,6 +61,13 @@ export const landingStaticRows: readonly AddressRow[] = [
     address: "DFpN6QqFfUm3gKNaxN6tNcab1FArL9cZLE",
   },
   {
+    id: "pep",
+    chain: "Pepecoin",
+    curve: "secp256k1",
+    format: "legacy",
+    address: "Pic3hEak8AopwazqbGmAysf3NMsNp76pUa",
+  },
+  {
     id: "zec",
     chain: "Zcash",
     curve: "secp256k1",

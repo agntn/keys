@@ -35,6 +35,7 @@ export type ExplorerChains = {
   readonly dash: AbstractBlockchain;
   readonly decred: AbstractBlockchain;
   readonly dogecoin: AbstractBlockchain;
+  readonly pepecoin: AbstractBlockchain;
   readonly zcash: AbstractBlockchain;
   readonly ecash: AbstractBlockchain;
   readonly ethereum: AbstractBlockchain;
@@ -66,6 +67,7 @@ export async function loadExplorerChains(keys: KeysModule): Promise<ExplorerChai
     dash,
     decred,
     dogecoin,
+    pepecoin,
     zcash,
     ecash,
     ethereum,
@@ -91,6 +93,7 @@ export async function loadExplorerChains(keys: KeysModule): Promise<ExplorerChai
     load("dash"),
     load("decred"),
     load("dogecoin"),
+    load("pepecoin"),
     load("zcash"),
     load("ecash"),
     load("ethereum"),
@@ -117,6 +120,7 @@ export async function loadExplorerChains(keys: KeysModule): Promise<ExplorerChai
     dash,
     decred,
     dogecoin,
+    pepecoin,
     zcash,
     ecash,
     ethereum,
@@ -150,6 +154,7 @@ export function deriveAddresses(hex: string, chains: ExplorerChains): Derivation
     dash,
     decred,
     dogecoin,
+    pepecoin,
     zcash,
     ecash,
     ethereum,
@@ -210,6 +215,7 @@ export function deriveAddresses(hex: string, chains: ExplorerChains): Derivation
       addressRow(dash, hex, "dash", "Dash", "secp256k1", "legacy"),
       addressRow(decred, hex, "dcr", "Decred", "secp256k1", "legacy"),
       addressRow(dogecoin, hex, "doge", "Dogecoin", "secp256k1", "legacy"),
+      addressRow(pepecoin, hex, "pep", "Pepecoin", "secp256k1", "legacy"),
       addressRow(zcash, hex, "zec", "Zcash", "secp256k1", "legacy"),
       addressRow(ecash, hex, "xec", "eCash", "secp256k1", "CashAddr"),
       addressRow(ethereum, hex, "eth", "Ethereum", "secp256k1", "EIP-55"),

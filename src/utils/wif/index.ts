@@ -5,7 +5,7 @@ import { base58 } from "@agntn/encodings/base58";
 import { decodeBase58Check, encodeBase58Check } from "../encoding.ts";
 
 /** Chains in keys with native WIF support. */
-export type WIFChain = "bitcoin" | "litecoin" | "dash" | "decred" | "dogecoin";
+export type WIFChain = "bitcoin" | "litecoin" | "dash" | "decred" | "dogecoin" | "pepecoin";
 
 /** Expected chain and network; Bitcoin, Litecoin and Dash testnet WIFs are indistinguishable. */
 export interface WIFNetworkOptions {
@@ -24,16 +24,17 @@ export interface DecodedWIF {
   readonly compressed: boolean;
 }
 
-/**
- * Native WIF prefixes from Bitcoin Core, Litecoin Core, Dash Core v23.1.8, dcrd chaincfg and
- * Dogecoin Core v1.14.9.
- */
+/** Pepecoin kept Dogecoin Core v1.14.9's WIF prefixes on both networks. */
+const DOGE_WIF = { mainnet: new Uint8Array([0x9e]), testnet: new Uint8Array([0xf1]) };
+
+/** Bitcoin Core, Litecoin Core, Dash Core v23.1.8 and dcrd chaincfg. */
 const PREFIXES = {
   bitcoin: { mainnet: new Uint8Array([0x80]), testnet: new Uint8Array([0xef]) },
   litecoin: { mainnet: new Uint8Array([0xb0]), testnet: new Uint8Array([0xef]) },
   dash: { mainnet: new Uint8Array([0xcc]), testnet: new Uint8Array([0xef]) },
   decred: { mainnet: new Uint8Array([0x22, 0xde]), testnet: new Uint8Array([0x23, 0x0e]) },
-  dogecoin: { mainnet: new Uint8Array([0x9e]), testnet: new Uint8Array([0xf1]) },
+  dogecoin: DOGE_WIF,
+  pepecoin: DOGE_WIF,
 };
 
 /**

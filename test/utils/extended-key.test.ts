@@ -67,6 +67,7 @@ describe("extended public key derivation", () => {
     ["litecoin", 2],
     ["dash", 5],
     ["dogecoin", 3],
+    ["pepecoin", 3434],
     ["zcash", 133],
     ["ecash", 899],
     ["ethereum", 60],

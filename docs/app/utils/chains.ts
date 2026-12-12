@@ -21,6 +21,7 @@ export const CHAINS: readonly ChainEntry[] = [
   { driver: "dash", label: "Dash", curve: "secp256k1", icon: "i-token-dash", row: "dash", blurb: "Bitcoin's P2PKH behind an `X`, a preamble still called DarkCoin, and no SegWit." },
   { driver: "decred", label: "Decred", curve: "secp256k1", icon: "i-token-dcr", row: "dcr", blurb: "BLAKE-256 in every hash, addresses that start with `Ds`, and no HD walk, on purpose." },
   { driver: "dogecoin", label: "Dogecoin", curve: "secp256k1", icon: "i-token-doge", row: "doge", blurb: "Bitcoin's P2PKH behind a `D`, its own preamble, and no SegWit to wrap anything in." },
+  { driver: "pepecoin", label: "Pepecoin", curve: "secp256k1", icon: "keys:pep", row: "pep", blurb: "Same WIF as Dogecoin, right down to the checksum. On mainnet you get a `P` instead of a `D`." },
   { driver: "zcash", label: "Zcash", curve: "secp256k1", icon: "i-token-zec", row: "zec", blurb: "The transparent half only: `t1` behind two version bytes, and nothing shielded." },
   { driver: "ecash", label: "eCash", curve: "secp256k1", icon: "i-token-xec", row: "xec", blurb: "Bitcoin Cash's CashAddr under `ecash:`, its own preamble, and none of the CashTokens types." },
   { driver: "ethereum", label: "Ethereum", curve: "secp256k1", icon: "i-token-eth", row: "eth", blurb: "EIP-55 checksummed hex and the personal_sign preamble." },

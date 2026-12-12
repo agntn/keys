@@ -51,6 +51,13 @@ describe("wallet scan schemes", () => {
     );
   });
 
+  it("tries testnet before Pepecoin's own coin type", () => {
+    expect(scanSchemes("pepecoin", { network: "testnet" })?.map(({ path }) => path)).toEqual([
+      "m/44'/1'/{account}'/{change}/{index}",
+      "m/44'/3434'/{account}'/{change}/{index}",
+    ]);
+  });
+
   it("walks the coin type of the loaded Cosmos chain and ignores it elsewhere", () => {
     expect(scanSchemes("cosmos", { network: "mainnet", coinType: 330 })).toEqual([
       { name: "bip44", path: "m/44'/330'/{account}'/0/{index}" },

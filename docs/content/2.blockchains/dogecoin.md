@@ -78,4 +78,4 @@ Dogecoin Core signs under `"\x19Dogecoin Signed Message:\n"`, then does what Bit
 
 ## Where it lives
 
-`src/blockchains/dogecoin.ts` has the version bytes and the preamble. It extends `AbstractBitcoinP2PKHBlockchain` in `src/utils/bitcoin.ts`, which Bitcoin SV, Dash and Dogecoin share: base58 P2PKH under one version byte per network, on top of the keys and signed messages of the Bitcoin base.
+`src/blockchains/dogecoin.ts` has the version bytes and the preamble. It extends `AbstractBitcoinP2PKHBlockchain` in `src/utils/bitcoin.ts`. Bitcoin SV, Dash and [Pepecoin](/blockchains/pepecoin) share that base. Pepecoin even kept Dogecoin's WIF bytes. The `D`? That it traded for a `P`.

@@ -78,4 +78,4 @@ Dash was DarkCoin until 2015, and the message preamble never got the rename. Das
 
 ## Where it lives
 
-`src/blockchains/dash.ts` has the version bytes and the preamble. It extends `AbstractBitcoinP2PKHBlockchain` in `src/utils/bitcoin.ts`, which Bitcoin SV, Dash and Dogecoin share: base58 P2PKH under one version byte per network, on top of the keys and signed messages of the Bitcoin base.
+`src/blockchains/dash.ts` has the version bytes and the preamble. Looking for the code that writes the `X` address? That's `AbstractBitcoinP2PKHBlockchain` in `src/utils/bitcoin.ts`. Bitcoin SV, Dogecoin and Pepecoin share it with Dash.

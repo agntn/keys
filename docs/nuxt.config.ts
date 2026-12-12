@@ -126,8 +126,22 @@ export default defineNuxtConfig({
     ],
   },
   icon: {
+    /** The token set's PEPE is a different coin. */
+    customCollections: [
+      {
+        prefix: "keys",
+        icons: {
+          pep: {
+            width: 24,
+            height: 24,
+            body: '<path fill="currentColor" fill-rule="evenodd" d="M12 1a11 11 0 1 0 0 22 11 11 0 1 0 0-22ZM8 6h5a4.5 4.5 0 0 1 0 9h-2.5v3H8zm2.5 2.5v4H13a2 2 0 1 0 0-4z"/>',
+          },
+        },
+      },
+    ],
     clientBundle: {
       icons: [
+        "keys:pep",
         "lucide:arrow-down",
         "lucide:arrow-left",
         "lucide:arrow-right",

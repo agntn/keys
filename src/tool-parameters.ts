@@ -138,6 +138,7 @@ export const TOOL_CHAINS = [
   "dash",
   "decred",
   "dogecoin",
+  "pepecoin",
   "zcash",
   "ecash",
   "ethereum",
@@ -208,6 +209,7 @@ export const TOOL_ADDRESS_TYPES_BY_CHAIN: Readonly<Record<ToolChain, readonly st
   dash: ["legacy"],
   decred: ["legacy"],
   dogecoin: ["legacy"],
+  pepecoin: ["legacy"],
   zcash: ["legacy"],
   ecash: ["legacy"],
   ethereum: [],
@@ -233,6 +235,7 @@ export const TOOL_WIF_CHAINS = [
   "dash",
   "decred",
   "dogecoin",
+  "pepecoin",
 ] as const satisfies readonly WIFChain[];
 
 /** Maximum number of words or indices accepted by one BIP39 lookup. */

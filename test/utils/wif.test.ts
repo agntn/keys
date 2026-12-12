@@ -11,6 +11,7 @@ const keyOne = "00".repeat(31) + "01";
 const { curveOrder: order } = secp256k1TestVectors;
 const bitcoin = { chain: "bitcoin" } as const;
 const decred = { chain: "decred" } as const;
+const chains = ["bitcoin", "litecoin", "dash", "decred", "dogecoin", "pepecoin"] as const;
 
 /* Build malformed Decred payloads with a valid native checksum. */
 function decredWIF(payloadHex: string): string {
@@ -29,21 +30,31 @@ describe("WIF", () => {
     });
   });
 
-  it.each(["bitcoin", "litecoin", "dash", "decred", "dogecoin"] as const)(
-    "defaults to compressed mainnet for %s and preserves leading zeros",
-    (chain) => {
-      expect(decodeWIF(encodeWIF(keyOne, { chain }), { chain })).toEqual({
+  it.each(chains)("defaults to compressed mainnet for %s and preserves leading zeros", (chain) => {
+    expect(decodeWIF(encodeWIF(keyOne, { chain }), { chain })).toEqual({
+      privateKey: keyOne,
+      chain,
+      network: "mainnet",
+      compressed: true,
+    });
+    expect(
+      decodeWIF(encodeWIF(keyOne, { chain, network: "testnet" }), { chain, network: "testnet" }),
+    ).toEqual({
+      privateKey: keyOne,
+      chain,
+      network: "testnet",
+      compressed: true,
+    });
+  });
+
+  it.each(["mainnet", "testnet"] as const)(
+    "reads a Dogecoin %s WIF as Pepecoin when the caller asks for it",
+    (network) => {
+      const wif = encodeWIF(keyOne, { chain: "dogecoin", network });
+      expect(decodeWIF(wif, { chain: "pepecoin", network })).toEqual({
+        chain: "pepecoin",
+        network,
         privateKey: keyOne,
-        chain,
-        network: "mainnet",
-        compressed: true,
-      });
-      expect(
-        decodeWIF(encodeWIF(keyOne, { chain, network: "testnet" }), { chain, network: "testnet" }),
-      ).toEqual({
-        privateKey: keyOne,
-        chain,
-        network: "testnet",
         compressed: true,
       });
     },
@@ -52,7 +63,7 @@ describe("WIF", () => {
   it("enforces chain/network while acknowledging shared testnet prefixes", () => {
     const wif = encodeWIF(keyOne, { chain: "litecoin" });
     expect(() => decodeWIF(wif, bitcoin)).toThrow("expected chain/network");
-    for (const chain of ["bitcoin", "litecoin", "dash", "decred", "dogecoin"] as const) {
+    for (const chain of chains) {
       const testnet = encodeWIF(keyOne, { chain, network: "testnet" });
       expect(() => decodeWIF(testnet, { chain })).toThrow("expected chain/network");
     }
@@ -71,7 +82,7 @@ describe("WIF", () => {
   });
 
   it.each(["00".repeat(32), order, "ff".repeat(32)])("rejects invalid scalar %s", (key) => {
-    for (const chain of ["bitcoin", "litecoin", "dash", "decred", "dogecoin"] as const) {
+    for (const chain of chains) {
       expect(() => encodeWIF(key, { chain })).toThrow("Invalid WIF private key scalar");
     }
     for (const suffix of ["", "01"]) {
@@ -131,18 +142,15 @@ describe("WIF", () => {
     );
   });
 
-  it.each(["bitcoin", "litecoin", "dash", "decred", "dogecoin"] as const)(
-    "rejects corrupted %s WIF",
-    (chain) => {
-      const wif = encodeWIF(keyOne, { chain });
-      const last = wif.endsWith("1") ? "2" : "1";
-      for (const input of [wif.slice(0, -1) + last, " " + wif, wif + "\n", "0".repeat(51)]) {
-        expect(() => decodeWIF(input, { chain })).toThrow("Invalid WIF encoding or checksum");
-      }
-      expect(() => decodeWIF("1".repeat(100_000), { chain })).toThrow("Invalid WIF length");
-      expect(() => decodeWIF("", { chain })).toThrow("Invalid WIF length");
-    },
-  );
+  it.each(chains)("rejects corrupted %s WIF", (chain) => {
+    const wif = encodeWIF(keyOne, { chain });
+    const last = wif.endsWith("1") ? "2" : "1";
+    for (const input of [wif.slice(0, -1) + last, " " + wif, wif + "\n", "0".repeat(51)]) {
+      expect(() => decodeWIF(input, { chain })).toThrow("Invalid WIF encoding or checksum");
+    }
+    expect(() => decodeWIF("1".repeat(100_000), { chain })).toThrow("Invalid WIF length");
+    expect(() => decodeWIF("", { chain })).toThrow("Invalid WIF length");
+  });
 
   it("rejects unsupported chains, networks and JavaScript inputs without coercion", () => {
     for (const chain of [

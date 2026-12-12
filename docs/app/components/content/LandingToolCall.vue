@@ -17,6 +17,7 @@ const SECP = [
   { row: "dash", chain: "dash" },
   { row: "dcr", chain: "decred" },
   { row: "doge", chain: "dogecoin" },
+  { row: "pep", chain: "pepecoin" },
   { row: "zec", chain: "zcash" },
   { row: "xec", chain: "ecash" },
   { row: "eth", chain: "ethereum" },
