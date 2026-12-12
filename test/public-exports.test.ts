@@ -422,6 +422,7 @@ describe("Public BIP85 exports", () => {
     expect(bip85.deriveBase85Password(root, { length: 12 }).password).toBe(base85.password);
     expect(bip85.deriveDice(root, { sides: 6, rolls: 10 }).rolls).toEqual(dice.rolls);
     expect(bip85.deriveNostr(root).nsec).toBe(nostr[0].nsec);
+    expect(bip85.deriveRsa(root, { bits: 2048 }).key.e).toBe(65537n);
     expect(hex.encode(bip85.drng(hex.decode(cases[0].entropy), 80))).toBe(bip85Vectors.drng);
     expect(new Set(Object.keys(bip85))).toEqual(
       new Set([
@@ -433,6 +434,7 @@ describe("Public BIP85 exports", () => {
         "deriveHex",
         "deriveMnemonic",
         "deriveNostr",
+        "deriveRsa",
         "deriveWif",
         "deriveXprv",
         "drng",

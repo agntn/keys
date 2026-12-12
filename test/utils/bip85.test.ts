@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { hex } from "@agntn/encodings/hex";
+import { sha256 } from "@agntn/hashes";
 import { HDKey } from "@scure/bip32";
 import {
   deriveBase64Password,
@@ -9,12 +10,13 @@ import {
   deriveHex,
   deriveMnemonic,
   deriveNostr,
+  deriveRsa,
   deriveWif,
   deriveXprv,
   drng,
 } from "../../src/utils/bip85/index.ts";
 import { decode as decodeWIF } from "../../src/utils/wif/index.ts";
-import { bip32ParentVector, bip85Vectors } from "../fixtures.ts";
+import { bip32ParentVector, bip85RsaVectors, bip85Vectors } from "../fixtures.ts";
 
 const { root } = bip85Vectors;
 
@@ -142,6 +144,40 @@ describe("BIP85 applications", () => {
     ],
   ])("refuses %s outside the BIP85 tables", async (_, call, message) => {
     await expect((async () => await call())()).rejects.toThrow(message);
+  });
+});
+
+describe("BIP85 RSA", () => {
+  it.each(bip85RsaVectors)(
+    "matches PyCryptodome at $path",
+    ({ bits, index, path, entropy, digest }) => {
+      const child =
+        index === 0
+          ? deriveRsa(root, { bits })
+          : deriveRsa(
+              HDKey.fromExtendedKey(testnetRoot, { private: 0x04358394, public: 0x043587cf }),
+              { bits, index },
+            );
+      expect(child.path).toBe(path);
+      expect(hex.encode(child.entropy)).toBe(entropy);
+      const { n, e, d, p, q } = child.key;
+      const components = [n, e, d, p, q].map((value) => value.toString(16)).join(":");
+      expect(hex.encode(sha256(new TextEncoder().encode(components)))).toBe(digest);
+    },
+    120000,
+  );
+
+  it.each([1024, 2048.5, 8192, NaN])("refuses %s bits", (bits) => {
+    expect(() => deriveRsa(root, { bits })).toThrow("2048, 3072 or 4096 bits");
+  });
+
+  it("checks options, index and root before generating primes", () => {
+    // @ts-expect-error a positional size instead of options
+    expect(() => deriveRsa(root, 2048)).toThrow("Pass the options as an object");
+    // @ts-expect-error no size supplied
+    expect(() => deriveRsa(root)).toThrow("2048, 3072 or 4096 bits");
+    expect(() => deriveRsa(root, { bits: 2048, index: 2 ** 31 })).toThrow("BIP85 index");
+    expect(() => deriveRsa(bip32ParentVector.xpub, { bits: 2048 })).toThrow("not an xpub");
   });
 });
 
