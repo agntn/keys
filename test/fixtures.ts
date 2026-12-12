@@ -1981,6 +1981,37 @@ export const bip32ParentVector = {
     "xprv9wSp6B7kry3Vj9m1zSnLvN3xH8RdsPP1Mh7fAaR7aRLcQMKTR2vidYEeEg2mUCTAwCd6vnxVrcjfy2kRgVsFawNzmjuHc2YmYRmagcEPdU9",
 } as const;
 
+/**
+ * PyCryptodome 4.6.0 RSA.generate(bits, randfunc=SHAKE256.new(data=entropy).read)
+ * from the BIP85 master below. SHA-256 covers n:e:d:p:q in unpadded lowercase hex.
+ */
+export const bip85RsaVectors = [
+  {
+    bits: 2048,
+    index: 0,
+    path: "m/83696968'/828365'/2048'/0'",
+    entropy:
+      "e3ff02b1f0b934357cc0952225bb0e90081005b0cc992c5ed22f6fb8e9c628a3a0f138f9324e33ed4ba7250e43dd66d725a4e4c683dcf5a3b4015b82bcf71934",
+    digest: "c55050cac3ea81942ee6eb9ac8aedd2fdf680a2e438713118e0981b4e727af8e",
+  },
+  {
+    bits: 3072,
+    index: 7,
+    path: "m/83696968'/828365'/3072'/7'",
+    entropy:
+      "7fbd72236882a5f7897a4c5027749765c902a160847934565d6b51876a854f3b7588ba4c10a25ecc83c208c03f9dca8551c74ff5cd78f6ad6c1b9c53d0621652",
+    digest: "ba1a22d6e8792996e00e9475f2936d86a4d0994c529ae2227bbe4133a175f91b",
+  },
+  {
+    bits: 4096,
+    index: 1,
+    path: "m/83696968'/828365'/4096'/1'",
+    entropy:
+      "a6fdf91d4f4a0cadaf3d20d638744b574306725aababa0ab7136f8f8b88c5a4c5ca6104646d695cd95a72ad15e6e6912e263762eab951bfcea8e9939ed7c03f4",
+    digest: "6e088713eec71b508ad8411cceb004894f95c0eb062ba441e95d36366c6d8566",
+  },
+] as const;
+
 /** BIP85 2.1.0 test vectors from one master key, bitcoin/bips bip-0085.mediawiki. */
 export const bip85Vectors = {
   root: "xprv9s21ZrQH143K2LBWUUQRFXhucrQqBpKdRRxNVq2zBqsx8HVqFk2uYo8kmbaLLHRdqtQpUm98uKfu3vca1LqdGhUtyoFnCNkfmXRyPXLjbKb",
