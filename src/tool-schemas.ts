@@ -1,4 +1,5 @@
 import { Type, type TString } from "@agntn/tools";
+import { GPG_ROLES } from "./utils/bip85/roles.ts";
 import {
   MAX_TRANSACTION_JSON_LENGTH,
   TOOL_ADDRESS_TYPES,
@@ -43,6 +44,7 @@ import {
   MAX_BIP38_PASSPHRASE_LENGTH,
   MAX_EXTENDED_KEY_LENGTH,
   BIP85_APPLICATIONS,
+  BIP85_TOOL_RSA_BITS,
   MAX_BIP85_TOOL_ROLLS,
   MAX_KEYSTORE_LENGTH,
   MAX_ARWEAVE_KEY_LENGTH,
@@ -818,14 +820,14 @@ export const DERIVE_BIP85_PARAMETERS = Type.Object(
     application: Type.String({
       enum: BIP85_APPLICATIONS,
       description:
-        "What to derive: bip39 a mnemonic (application 39), wif a Bitcoin Core hdseed (2), xprv a child master key (32), hex raw bytes (128169), base64 or base85 a password (707764, 707785), dice rolls (89101), nostr an nsec (128002)",
+        "What to derive: bip39 a mnemonic (application 39), wif a Bitcoin Core hdseed (2), xprv a child master key (32), hex raw bytes (128169), base64 or base85 a password (707764, 707785), dice rolls (89101), nostr an nsec (128002), rsa a private key (828365)",
     }),
     index: Type.Optional(
       Type.Integer({
         minimum: 0,
         maximum: 0x7fffffff,
         description:
-          "Child index, the last level of the path. Default: 0. nostr counts accounts from 1 and reads 0 as 1",
+          "Child index, before the subkey for GPG. Default: 0. nostr counts accounts from 1 and reads 0 as 1",
       }),
     ),
     words: Type.Optional(
@@ -869,6 +871,19 @@ export const DERIVE_BIP85_PARAMETERS = Type.Object(
         minimum: 1,
         maximum: 0x7fffffff,
         description: "nostr only: key namespace, from 1. Default: 1",
+      }),
+    ),
+    bits: Type.Optional(
+      Type.Integer({
+        enum: BIP85_TOOL_RSA_BITS,
+        description: "rsa only, required there: modulus size in bits. Use the library for 4096",
+      }),
+    ),
+    gpgRole: Type.Optional(
+      Type.String({
+        enum: GPG_ROLES,
+        description:
+          "rsa only: certify for the primary key, encrypt, authenticate or sign for a subkey. Omit for plain RSA",
       }),
     ),
   },

@@ -148,6 +148,28 @@ describe("BIP85 applications", () => {
 });
 
 describe("BIP85 RSA", () => {
+  it.each([
+    ["encrypt", 0, "bf49e3be4bfcecb9f7139a4d58c26770e4679ff375019f5344d8ef0b3b220df5"],
+    ["authenticate", 1, "09173e4647a4f10eb5acf67b9eb147cc1a0368c9f2e7955ec7c54f09f20303f6"],
+    ["sign", 2, "26e7f9e14721b22c13e422d649bf6f4fe47adbe23c6f353c2ccf541b054f5e7a"],
+  ] as const)(
+    "matches the PyCryptodome GPG %s modulus",
+    (gpgRole, suffix, digest) => {
+      const child = deriveRsa(root, { bits: 2048, index: 7, gpgRole });
+      expect(child.path).toBe(`m/83696968'/828365'/2048'/7'/${suffix}'`);
+      expect(child.createdAt).toBe(1231006505);
+      expect(hex.encode(sha256(hex.decode(child.key.n.toString(16))))).toBe(digest);
+    },
+    30000,
+  );
+
+  it("refuses an unknown GPG role instead of returning the primary key", () => {
+    // @ts-expect-error Unknown role from a JavaScript caller
+    expect(() => deriveRsa(root, { bits: 2048, gpgRole: "other" })).toThrow(
+      "Unknown BIP85 GPG role",
+    );
+  });
+
   it.each(bip85RsaVectors)(
     "matches PyCryptodome at $path",
     ({ bits, index, path, entropy, digest }) => {
@@ -159,6 +181,7 @@ describe("BIP85 RSA", () => {
               { bits, index },
             );
       expect(child.path).toBe(path);
+      expect(child).not.toHaveProperty("createdAt");
       expect(hex.encode(child.entropy)).toBe(entropy);
       const { n, e, d, p, q } = child.key;
       const components = [n, e, d, p, q].map((value) => value.toString(16)).join(":");
