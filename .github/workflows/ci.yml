@@ -21,8 +21,5 @@ jobs:
           run-install: |
             - cwd: .
               args: ['--frozen-lockfile']
-      - run: pnpm lint
-      - run: pnpm test:types
-      - run: pnpm build
-      - run: pnpm exec vp test run --coverage
+      - run: pnpm test
       - uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
