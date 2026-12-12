@@ -46,6 +46,7 @@ import {
   slip132Vectors,
   bip38Vectors,
   bip32ParentVector,
+  bip85RsaVectors,
   bip85Vectors,
   hdScanVectors,
   slip10WalletVectors,
@@ -1492,10 +1493,11 @@ describe("keys MCP server", () => {
       arguments: { rootKey: bip85Vectors.root, application: "rsa", bits: 2048, gpgRole: "certify" },
     });
     const output = text(result.content);
-    expect(output).toContain("Path: m/83696968'/828365'/2048'/0'\n");
+    const [primary] = bip85RsaVectors;
+    expect(output).toContain(`Path: ${primary.path}\nEntropy: ${primary.entropy}\n`);
     expect(output).toContain("GPG creation time (Unix seconds): 1231006505");
     expect(output).toMatch(
-      /RSA \(hex\): \{"n":"[\da-f]{512}","e":"10001","d":"[\da-f]+","p":"[\da-f]{256}","q":"[\da-f]{256}"\}/u,
+      /RSA \(hex\): \{"n":"[\da-f]{512}","e":"010001","d":"(?:[\da-f]{2})+","p":"[\da-f]{256}","q":"[\da-f]{256}"\}/u,
     );
   }, 30000);
 
@@ -1560,6 +1562,7 @@ describe("keys MCP server", () => {
       [{ rootKey: root, application: "unknown" }, "Invalid arguments at /application"],
       [{ rootKey: root, application: "rsa" }, "rsa needs bits"],
       [{ rootKey: root, application: "rsa", bits: 1024 }, "Invalid arguments at /bits"],
+      [{ rootKey: root, application: "rsa", bits: 4096 }, "Invalid arguments at /bits"],
       [{ rootKey: root, application: "hex", bits: 2048 }, "bits belongs to the rsa application"],
       [{ rootKey: root, application: "wif", words: 12 }, "words belongs to the bip39 application"],
       [{ rootKey: root, application: "bip39", bytes: 32 }, "bytes belongs to the hex application"],

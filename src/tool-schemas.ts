@@ -44,6 +44,7 @@ import {
   MAX_BIP38_PASSPHRASE_LENGTH,
   MAX_EXTENDED_KEY_LENGTH,
   BIP85_APPLICATIONS,
+  BIP85_TOOL_RSA_BITS,
   MAX_BIP85_TOOL_ROLLS,
   MAX_KEYSTORE_LENGTH,
   MAX_ARWEAVE_KEY_LENGTH,
@@ -874,9 +875,8 @@ export const DERIVE_BIP85_PARAMETERS = Type.Object(
     ),
     bits: Type.Optional(
       Type.Integer({
-        enum: [2048, 3072, 4096],
-        description:
-          "rsa only, required there: modulus size in bits. 4096 can take tens of seconds",
+        enum: BIP85_TOOL_RSA_BITS,
+        description: "rsa only, required there: modulus size in bits. Use the library for 4096",
       }),
     ),
     gpgRole: Type.Optional(

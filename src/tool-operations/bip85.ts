@@ -1,5 +1,6 @@
 import {
   BIP85_APPLICATIONS,
+  BIP85_TOOL_RSA_BITS,
   MAX_BIP85_TOOL_ROLLS,
   MAX_EXTENDED_KEY_LENGTH,
 } from "../tool-parameters.ts";
@@ -149,21 +150,31 @@ function password(application: "base64" | "base85"): Run {
   };
 }
 
+function componentHex(value: bigint): string {
+  const hex = value.toString(16);
+  return hex.length % 2 === 0 ? hex : `0${hex}`;
+}
+
 /** How each application reads its options and what it prints. */
 const RUNS: Readonly<Record<Application, Run>> = {
   rsa: (rootKey, options) => {
     const bits = requiredCount(options.bits, { name: "Bits", application: "rsa" });
+    if (!BIP85_TOOL_RSA_BITS.some((size) => size === bits)) {
+      throw new RangeError(
+        `The RSA tool takes ${BIP85_TOOL_RSA_BITS.join(" or ")} bits. Use deriveRsa for 4096`,
+      );
+    }
     const gpgRole = isUnset(options.gpgRole)
       ? undefined
       : oneOf(options.gpgRole, { name: "GPG role", allowed: GPG_ROLES });
     const child = deriveRsa(rootKey, { bits, index: childIndex(options), gpgRole });
     const { n, e, d, p, q } = child.key;
     const rsa = {
-      n: n.toString(16),
-      e: e.toString(16),
-      d: d.toString(16),
-      p: p.toString(16),
-      q: q.toString(16),
+      n: componentHex(n),
+      e: componentHex(e),
+      d: componentHex(d),
+      p: componentHex(p),
+      q: componentHex(q),
     };
     const { createdAt } = child;
     const time = createdAt === undefined ? "" : `\nGPG creation time (Unix seconds): ${createdAt}`;

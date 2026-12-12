@@ -108,6 +108,9 @@ export const BIP85_APPLICATIONS = [
   "rsa",
 ] as const;
 
+/** A synchronous 4096-bit search can stall every other tool for tens of seconds. */
+export const BIP85_TOOL_RSA_BITS = [2048, 3072] as const;
+
 /** Most dice rolls one tool call prints. */
 export const MAX_BIP85_TOOL_ROLLS = 1024;
 

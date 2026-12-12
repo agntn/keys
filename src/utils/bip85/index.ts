@@ -350,7 +350,7 @@ export interface BIP85Rsa extends BIP85Entropy {
  * @param root - Master xprv or tprv, or a depth 0 node
  * @param options - Modulus size, index (default 0) and optional GPG role
  * @returns {BIP85Rsa} The RSA components, 64 bytes of entropy and path
- * @throws {RangeError} For an unsupported size or invalid index
+ * @throws {RangeError} For an unsupported size, invalid index or unknown GPG role
  * @example
  * deriveRsa(xprv, { bits: 2048 }).key.e; // 65537n
  */

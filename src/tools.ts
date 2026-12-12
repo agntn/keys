@@ -324,7 +324,7 @@ export const bip85DeriveTool = defineTool({
   name: "keys_bip85_derive",
   title: "Derive BIP85 Child",
   description:
-    "Derive one BIP85 child from a master xprv or tprv: a BIP39 mnemonic in any of the ten word lists, a Bitcoin Core hdseed WIF, a child xprv, 16 to 64 raw bytes, a base64 or base85 password, dice rolls, a Nostr nsec or an RSA key. Returns the path, entropy and child secret. Both root and child enter the transcript. Use only public or disposable keys.",
+    "Derive one BIP85 child from a master xprv or tprv: a BIP39 mnemonic in any of the ten word lists, a Bitcoin Core hdseed WIF, a child xprv, 16 to 64 raw bytes, a base64 or base85 password, dice rolls, a Nostr nsec or an RSA key. Set gpgRole for a GPG key and its creation time. Returns the path, entropy and child secret. Both root and child enter the transcript. Use only public or disposable keys.",
   snippet:
     "Use when one master key has to give a separate seed, WIF, xprv, password, PIN, nsec or RSA key.",
   guidelines: [
