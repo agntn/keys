@@ -24,6 +24,7 @@ export interface AddressDetails {
 /** Address format validation result. */
 export interface AddressValidationDetails extends AddressDetails {
   valid: boolean;
+  otherNetwork?: string;
 }
 
 const MONERO_PAYMENT_ID = new RegExp(MONERO_PAYMENT_ID_SCHEMA_PATTERN, "u");
@@ -154,7 +155,13 @@ export async function validateAddress(
           ? `${renderedAddress} is not a valid ${blockchain.name} address`
           : `${renderedAddress} is not a valid ${blockchain.name} address on ${blockchain.network}, but it is valid on ${otherNetwork}`,
     ),
-    details: { chain: blockchain.name, network: blockchain.network, address, valid },
+    details: {
+      chain: blockchain.name,
+      network: blockchain.network,
+      address,
+      valid,
+      ...(otherNetwork === undefined ? {} : { otherNetwork }),
+    },
   };
 }
 

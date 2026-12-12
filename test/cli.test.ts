@@ -17,6 +17,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { keysTools } from "../src/tools.ts";
+import { bitcoinTestVectors } from "./fixtures.ts";
 
 const execFileAsync = promisify(execFile);
 const root = resolve(import.meta.dirname, "..");
@@ -167,6 +168,24 @@ describe("keys usage paths", () => {
     });
     expect(refused).toMatchObject({ code: 1, stdout: "" });
     expect(refused.stderr).toMatch(/^Invalid arguments at --private-key: [^\n]*\n$/u);
+  });
+
+  it("keeps the requested network and names the one that matched in JSON", async () => {
+    const { testnet } = bitcoinTestVectors.addresses.p2pkh;
+    const run = await runBin([
+      "address-validate",
+      "--chain",
+      "bitcoin",
+      "--address",
+      testnet,
+      "--json",
+    ]);
+
+    expect(JSON.parse(run.stdout)).toMatchObject({
+      network: "mainnet",
+      valid: false,
+      otherNetwork: "testnet",
+    });
   });
 
   it("keys takes the text to scan as a bare word", async () => {
