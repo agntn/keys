@@ -105,6 +105,7 @@ export const BIP85_APPLICATIONS = [
   "base85",
   "dice",
   "nostr",
+  "rsa",
 ] as const;
 
 /** Most dice rolls one tool call prints. */

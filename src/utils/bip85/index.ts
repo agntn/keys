@@ -10,6 +10,7 @@ import { KEY_OFFSET, decodeExtendedKey, extendedKeyVersion } from "../extended-k
 import { normalizeDerivationPath } from "../hd-index.ts";
 import { assertOptions } from "../options.ts";
 import { encode as encodeWIF } from "../wif/index.ts";
+import { type GPG_ROLES, GPG_SUBKEYS } from "./roles.ts";
 import { type RsaKey, generateRsa } from "./rsa.ts";
 
 /** The first level of every BIP85 path, `SEED` in ASCII codes. */
@@ -331,33 +332,45 @@ export function drng(entropy: Uint8Array, bytes: number): Uint8Array {
 export interface BIP85RsaOptions extends BIP85IndexOptions {
   /** 2048, 3072 or 4096 bits. */
   readonly bits: number;
+  /** Omit for plain RSA. Certify uses the same key with the GPG creation time. */
+  readonly gpgRole?: (typeof GPG_ROLES)[number];
 }
 
 /** The entropy alone suffices to recreate the private key. */
 export interface BIP85Rsa extends BIP85Entropy {
   readonly key: RsaKey;
+  /** GPG fingerprints depend on this Unix timestamp in seconds. */
+  readonly createdAt?: 1231006505;
 }
 
 /**
- * Derives a plain RSA key at `m/83696968'/828365'/{bits}'/{index}'`.
+ * Derives one RSA key. Only GPG subkeys add a level after the index.
  * BIP85 defines the stream but not the prime search. This follows PyCryptodome 4.6.0
  * RSA.generate with e = 65537. Generation is synchronous and not constant time.
  * @param root - Master xprv or tprv, or a depth 0 node
- * @param options - Modulus size and index (default 0)
+ * @param options - Modulus size, index (default 0) and optional GPG role
  * @returns {BIP85Rsa} The RSA components, 64 bytes of entropy and path
  * @throws {RangeError} For an unsupported size or invalid index
  * @example
  * deriveRsa(xprv, { bits: 2048 }).key.e; // 65537n
  */
 export function deriveRsa(root: string | HDKey, options: BIP85RsaOptions): BIP85Rsa {
-  assertOptions(options, "deriveRsa(root, { bits, index })");
-  const { bits, index } = { ...options };
+  assertOptions(options, "deriveRsa(root, { bits, index, gpgRole })");
+  const { bits, index, gpgRole } = { ...options };
   if (bits !== 2048 && bits !== 3072 && bits !== 4096) {
     throw new RangeError("BIP85 RSA takes 2048, 3072 or 4096 bits");
   }
-  const path = `m/${BIP85_PURPOSE}'/828365'/${bits}'/${childIndex(index)}'`;
+  let path = `m/${BIP85_PURPOSE}'/828365'/${bits}'/${childIndex(index)}'`;
+  if (gpgRole !== undefined && gpgRole !== "certify") {
+    const subkey = GPG_SUBKEYS.indexOf(gpgRole);
+    if (subkey < 0) throw new RangeError("Unknown BIP85 GPG role");
+    path += `/${subkey}'`;
+  }
   const entropy = entropyAt(readRoot(root).key, path);
-  return { path, entropy, key: generateRsa(bits, (bytes) => drng(entropy, bytes)) };
+  const key = generateRsa(bits, (bytes) => drng(entropy, bytes));
+  return gpgRole === undefined
+    ? { path, entropy, key }
+    : { path, entropy, key, createdAt: 1231006505 };
 }
 
 /**

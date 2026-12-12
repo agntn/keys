@@ -11,11 +11,14 @@ import {
   deriveHex,
   deriveMnemonic,
   deriveNostr,
+  deriveRsa,
   deriveWif,
   deriveXprv,
 } from "../utils/bip85/index.ts";
+import { GPG_ROLES } from "../utils/bip85/roles.ts";
 import {
   type IndexArgument,
+  isUnset,
   isUnsetCost,
   oneOf,
   optionalIndex,
@@ -38,6 +41,8 @@ export interface Bip85Arguments {
   readonly sides?: unknown;
   readonly rolls?: unknown;
   readonly identity?: unknown;
+  readonly bits?: unknown;
+  readonly gpgRole?: unknown;
 }
 
 /** The child secret, its entropy and path. */
@@ -51,6 +56,8 @@ export interface DerivedBip85Details {
   password?: string;
   rolls?: readonly number[];
   nsec?: string;
+  rsa?: Record<"n" | "e" | "d" | "p" | "q", string>;
+  createdAt?: number;
 }
 
 /** Entropy, plus the line and the field an application adds. */
@@ -68,6 +75,8 @@ const OPTION_OWNERS = {
   sides: ["dice"],
   rolls: ["dice"],
   identity: ["nostr"],
+  bits: ["rsa"],
+  gpgRole: ["rsa"],
 } as const satisfies Partial<Record<keyof Bip85Arguments, readonly Application[]>>;
 
 /**
@@ -118,7 +127,7 @@ function requiredCount(
 type Run = (rootKey: string, options: Bip85Arguments) => Derived | Promise<Derived>;
 
 /**
- * Reads the child index every application but nostr ends its path with.
+ * Reads the child index before any GPG subkey.
  * @param options - Raw options
  * @returns {number | undefined} The index, undefined for 0
  */
@@ -142,6 +151,28 @@ function password(application: "base64" | "base85"): Run {
 
 /** How each application reads its options and what it prints. */
 const RUNS: Readonly<Record<Application, Run>> = {
+  rsa: (rootKey, options) => {
+    const bits = requiredCount(options.bits, { name: "Bits", application: "rsa" });
+    const gpgRole = isUnset(options.gpgRole)
+      ? undefined
+      : oneOf(options.gpgRole, { name: "GPG role", allowed: GPG_ROLES });
+    const child = deriveRsa(rootKey, { bits, index: childIndex(options), gpgRole });
+    const { n, e, d, p, q } = child.key;
+    const rsa = {
+      n: n.toString(16),
+      e: e.toString(16),
+      d: d.toString(16),
+      p: p.toString(16),
+      q: q.toString(16),
+    };
+    const { createdAt } = child;
+    const time = createdAt === undefined ? "" : `\nGPG creation time (Unix seconds): ${createdAt}`;
+    return {
+      ...child,
+      line: ["RSA (hex)", JSON.stringify(rsa) + time],
+      extra: createdAt === undefined ? { rsa } : { rsa, createdAt },
+    };
+  },
   bip39: async (rootKey, options) => {
     const words = optionalCount(options.words, { name: "Words", maximum: 24 });
     const language = parseBIP39Language(options.language);
