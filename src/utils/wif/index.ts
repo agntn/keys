@@ -7,7 +7,7 @@ import { decodeBase58Check, encodeBase58Check } from "../encoding.ts";
 /** Chains in keys with native WIF support. */
 export type WIFChain = "bitcoin" | "litecoin" | "dash" | "decred" | "dogecoin" | "pepecoin";
 
-/** Expected chain and network; Bitcoin, Litecoin and Dash testnet WIFs are indistinguishable. */
+/** WIF alone can't distinguish Dogecoin from Pepecoin, even on mainnet. */
 export interface WIFNetworkOptions {
   readonly chain: WIFChain;
   readonly network?: "mainnet" | "testnet";

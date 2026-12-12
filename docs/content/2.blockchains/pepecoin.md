@@ -67,7 +67,9 @@ const wallet = pepecoin.deriveHDWallet(mnemonic, { path: "m/44'/3434'/0'/0/0" })
 
 ## Signing a message for Pepecoin Core
 
-The WIF works on both chains. The signature doesn't. [Pepecoin Core](https://github.com/pepecoinppc/pepecoin/blob/4fb5a0cd930c0df82c88292e973a7b7cfa06c4e8/src/validation.cpp#L102) puts `Pepecoin Signed Message:\n` ahead of the message. Keep the header with `recovered: true` for Core's base64 signature.
+The WIF works on both chains. The signature doesn't. [Pepecoin Core](https://github.com/pepecoinppc/pepecoin/blob/4fb5a0cd930c0df82c88292e973a7b7cfa06c4e8/src/validation.cpp#L102) signs the double SHA-256 of two strings, each prefixed by its byte length in CompactSize.
+
+For `hello`, that's `0x19`, the 25 bytes of `Pepecoin Signed Message:\n`, `0x05` and the five bytes of `hello`. The newline counts. Pass `recovered: true` for Core's base64 signature.
 
 ```js
 pepecoin.signMessage("hello", { privateKey: wallet.keys.private, recovered: true });

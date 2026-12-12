@@ -2032,6 +2032,15 @@ describe("keys MCP server", () => {
     expect(text(wallet.content)).toContain(address);
     expect(text(wallet.content)).not.toContain(privateKey);
 
+    for (const addressType of ["p2sh", "segwit"]) {
+      const rejected = await client.callTool({
+        name: "keys_wallet_derive",
+        arguments: { chain: "pepecoin", privateKey, addressType },
+      });
+      expect(rejected.isError).toBe(true);
+      expect(text(rejected.content)).toContain("Supported: legacy");
+    }
+
     const path = await client.callTool({
       name: "keys_bip44_generate",
       arguments: { chain: "pepecoin" },

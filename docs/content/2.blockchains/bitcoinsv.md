@@ -73,4 +73,4 @@ The node kept `"\x18Bitcoin Signed Message:\n"`, so the digest is Bitcoin's: com
 
 ## Where it lives
 
-`src/blockchains/bitcoinsv.ts` has the version bytes. It extends `AbstractBitcoinP2PKHBlockchain` in `src/utils/bitcoin.ts`. How does the same code accept P2SH on Dash, Dogecoin and Pepecoin but refuse it here? There's no P2SH byte in Bitcoin SV's table.
+`src/blockchains/bitcoinsv.ts` supplies the version bytes to `AbstractBitcoinP2PKHBlockchain` in `src/utils/bitcoin.ts`. Dash, Dogecoin and Pepecoin pass a P2SH byte too. Bitcoin SV leaves it out, so the same validator refuses P2SH here.

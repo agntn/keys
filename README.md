@@ -309,7 +309,9 @@ Curves and HD derivation come from [@paulmillr](https://github.com/paulmillr): [
 
 ## ➕ Adding a chain
 
-Want a twenty-sixth? Extend `AbstractBlockchain`. Another EVM chain? With `AbstractEVMBlockchain`, a `name` and a `bip44` coin type are the whole class. Register it in the lazy loader and mirror a test file. The docs site lists chains by hand, so the [checklist](./CONTRIBUTING.md#adding-a-chain) covers that too. Walkthrough: [Creating custom blockchains](https://keys.agntn.dev/guide/custom).
+Want a twenty-sixth? Start with the closest relative in `src/blockchains`. Pepecoin borrows `AbstractBitcoinP2PKHBlockchain` from the same place as Dogecoin. For another EVM chain, a `name` and a `bip44` coin type on `AbstractEVMBlockchain` are the whole class. No family resemblance? Extend `AbstractBlockchain`.
+
+Register the driver in the lazy loader and mirror a test file. The docs site lists chains by hand, so the [checklist](./CONTRIBUTING.md#adding-a-chain) covers that too. Walkthrough: [Creating custom blockchains](https://keys.agntn.dev/guide/custom).
 
 ## 🛠️ Development
 
