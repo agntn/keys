@@ -503,7 +503,7 @@ function roll(entropy: Uint8Array, sides: number, count: number): number[] {
 
 /**
  * Dice rolls, application 89101: `m/83696968'/89101'/{sides}'/{rolls}'/{index}'`.
- * At 536870912 sides, rolls can differ from bipsea 4.0.0.
+ * At 536870912 sides, deriveDice keeps 29 bits where bipsea 4.0.0 can keep 30.
  * @param root - Master xprv or tprv, or a depth 0 node
  * @param options - Sides, rolls and index
  * @returns {BIP85Dice} The rolls from 0, their 64 bytes of entropy and the path
