@@ -521,7 +521,8 @@ export const addressGetTool = defineTool({
 export const addressValidateTool = defineTool({
   name: "keys_address_validate",
   title: "Validate Address",
-  description: "Check whether an address matches one blockchain's format rules.",
+  description:
+    "Check whether an address matches one blockchain's format rules. For Ethereum and Base, get the EIP-55 spelling too. Bad mixed case fails the check.",
   snippet: "Use to verify an address is valid for a given blockchain.",
   guidelines: [
     "Zcash checks transparent t1, t3 and tex1 addresses; shielded and unified ones come back invalid",

@@ -6,6 +6,7 @@ import {
   CHAIN_NETWORKS,
   TOOL_NETWORKS,
 } from "../tool-parameters.ts";
+import { toChecksumAddress } from "../utils/evm-address.ts";
 import { decodeTonAddress } from "../utils/ton-address.ts";
 import { hexArgument, chainPublicKey, requiredString } from "./arguments.ts";
 import { type ChainArguments, addressTypeLines, getBlockchain } from "./blockchain.ts";
@@ -25,6 +26,7 @@ export interface AddressDetails {
 export interface AddressValidationDetails extends AddressDetails {
   valid: boolean;
   otherNetwork?: string;
+  checksumAddress?: string;
 }
 
 const MONERO_PAYMENT_ID = new RegExp(MONERO_PAYMENT_ID_SCHEMA_PATTERN, "u");
@@ -144,24 +146,46 @@ export async function validateAddress(
   if (Array.from(address).length > MAX_ADDRESS_LENGTH) {
     throw new RangeError(`Address must not exceed ${MAX_ADDRESS_LENGTH} characters`);
   }
-  const valid = blockchain.validateAddress(address);
-  const renderedAddress = sanitizeToolText(address);
-  const otherNetwork = valid ? undefined : await otherNetworkOf(blockchain, { address, prefix });
+  const details = { chain: blockchain.name, network: blockchain.network, address };
+  if (blockchain.validateAddress(address)) return validAddress(details);
+
+  const otherNetwork = await otherNetworkOf(blockchain, { address, prefix });
+  const verdict = `${sanitizeToolText(address)} is not a valid ${blockchain.name} address`;
   return {
     content: content(
-      valid
-        ? `${renderedAddress} is a valid ${blockchain.name} address`
-        : otherNetwork === undefined
-          ? `${renderedAddress} is not a valid ${blockchain.name} address`
-          : `${renderedAddress} is not a valid ${blockchain.name} address on ${blockchain.network}, but it is valid on ${otherNetwork}`,
+      otherNetwork === undefined
+        ? verdict
+        : `${verdict} on ${blockchain.network}, but it is valid on ${otherNetwork}`,
     ),
     details: {
-      chain: blockchain.name,
-      network: blockchain.network,
-      address,
-      valid,
+      ...details,
+      valid: false,
       ...(otherNetwork === undefined ? {} : { otherNetwork }),
     },
+  };
+}
+
+/**
+ * Mixed-case EVM addresses already passed EIP-55. No need to hash them twice.
+ * @param details - The address as entered and the chain and network it passed on.
+ * @returns {ToolResult<AddressValidationDetails>} The verdict and, on Ethereum and Base, the checksummed address.
+ */
+function validAddress(details: Readonly<AddressDetails>): ToolResult<AddressValidationDetails> {
+  const { address, chain } = details;
+  const verdict = `${sanitizeToolText(address)} is a valid ${chain} address`;
+  if (chain !== "ethereum" && chain !== "base") {
+    return { content: content(verdict), details: { ...details, valid: true } };
+  }
+  const hex = address.slice(2);
+  const checksumAddress =
+    hex === hex.toLowerCase() || hex === hex.toUpperCase()
+      ? `0x${toChecksumAddress(hex)}`
+      : address;
+  return {
+    content: content(
+      checksumAddress === address ? verdict : `${verdict}\nEIP-55: ${checksumAddress}`,
+    ),
+    details: { ...details, valid: true, checksumAddress },
   };
 }
 
