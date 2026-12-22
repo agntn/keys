@@ -124,4 +124,4 @@ On `chain: "polkadot"` the `prefix` argument is the SS58 number as text, `"2"` f
 
 ## Where it lives
 
-`src/blockchains/polkadot.ts`, with SS58 in `src/utils/ss58.ts`, junctions in `src/utils/substrate.ts` and the sr25519 key forms in `src/utils/sr25519.ts`. sr25519 comes from `@agntn/curves`, ed25519 from `@noble/curves`, blake2b and PBKDF2 from `@agntn/hashes`, base58 from `@agntn/encodings`.
+`src/blockchains/polkadot.ts`, with SS58 in `src/utils/ss58.ts`, junctions in `src/utils/substrate.ts` and the sr25519 key forms in `src/utils/sr25519.ts`. sr25519 and ed25519 come from `@agntn/curves`, blake2b and PBKDF2 from `@agntn/hashes`, base58 from `@agntn/encodings`.

@@ -38,7 +38,7 @@ const { copied, copy } = useCopied();
       <p class="hero-lead">
         Key generation, address derivation and message signing for
         {{ spellOut(CHAINS.length).toLowerCase() }} blockchains, typed and
-        built on noble, scure and our own hashes. One interface in TypeScript, the same tools
+        built on our own curves and hashes, with scure for HD. One interface in TypeScript, the same tools
         over MCP, Pi, OMP and the AI SDK, and nothing ever leaves the process.
       </p>
 

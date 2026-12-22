@@ -6,6 +6,7 @@ import {
   recoverPublicKey,
   verify,
 } from "@agntn/curves/secp256k1";
+import { concatBytes } from "../bytes.ts";
 
 /** The one refusal for a public key that isn't a SEC1 point, shared with `convertPublicKey`. */
 export const INVALID_PUBLIC_KEY = "Invalid SEC1 secp256k1 public key";
@@ -15,7 +16,7 @@ const DER_SEQUENCE = 0x30;
 const DER_INTEGER = 0x02;
 
 /** SEC1 output form; the point stays the same. */
-interface PointEncoding {
+export interface PointEncoding {
   readonly compressed?: boolean;
 }
 
@@ -43,11 +44,11 @@ interface SchnorrCheck {
 }
 
 /**
- * Trim a digest to what ECDSA reads, as noble did: 32 bytes, zero when empty.
+ * Trim a digest to what ECDSA reads: 32 bytes, zero when empty.
  * @param digest - The signed digest
  * @returns {string} Hex for curves
  */
-function digestHex(digest: Uint8Array): string {
+export function digestHex(digest: Uint8Array): string {
   return digest.length === 0 ? "00" : digest.subarray(0, 32).toHex();
 }
 
@@ -178,4 +179,26 @@ export function readStrictDer(der: Uint8Array): Uint8Array | undefined {
   signature.set(r[0]);
   signature.set(s[0], 32);
   return signature;
+}
+
+/**
+ * Write one DER integer, shortest form, zero padded only when the top bit is set.
+ * @param value - Unsigned bytes, not all zero
+ * @returns {Uint8Array} Tag, length and content
+ */
+function writeInteger(value: Uint8Array): Uint8Array {
+  const digits = value.subarray(value.findIndex((byte) => byte !== 0));
+  const padding = new Uint8Array((digits[0] ?? 0) >= 0x80 ? 1 : 0);
+  return concatBytes(Uint8Array.of(DER_INTEGER, padding.length + digits.length), padding, digits);
+}
+
+/**
+ * Write r and s as DER, the form `readStrictDer` takes back.
+ * @param signature - 64 bytes, r then s
+ * @returns {Uint8Array} DER without the hash type
+ */
+export function writeDer(signature: Uint8Array): Uint8Array {
+  const r = writeInteger(signature.subarray(0, 32));
+  const s = writeInteger(signature.subarray(32));
+  return concatBytes(Uint8Array.of(DER_SEQUENCE, r.length + s.length), r, s);
 }

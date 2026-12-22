@@ -1,9 +1,9 @@
 import { ecb } from "@agntn/ciphers/aes";
 import { Sha256Hasher, keccak256, pbkdf2, scrypt } from "@agntn/hashes";
-import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { concatBytes, equalBytes, randomBytes } from "../bytes.ts";
 import { generateAddress, toChecksumAddress } from "../evm-address.ts";
 import { assertEncryptOptions } from "../options.ts";
+import { isSecretKey, publicKeyOf } from "../secp256k1/secret.ts";
 
 /** Key derivation of a keystore, with the cost parameters the file names. */
 export type KeystoreKDF =
@@ -275,7 +275,7 @@ function macOf(derivedKey: Uint8Array, ciphertext: Uint8Array): Uint8Array {
  * @returns {string} The address
  */
 function addressOf(privateKey: Uint8Array): string {
-  return generateAddress(secp256k1.getPublicKey(privateKey, false).toHex());
+  return generateAddress(publicKeyOf(privateKey, { compressed: false }).toHex());
 }
 
 /**
@@ -295,7 +295,7 @@ export function decrypt(keystore: string | object, password: string): Uint8Array
   const plaintext = aes128Ctr(file.ciphertext, { key: derivedKey.slice(0, 16), iv: file.iv });
   const privateKey = new Uint8Array(DKLEN);
   privateKey.set(plaintext, DKLEN - plaintext.length);
-  if (!secp256k1.utils.isValidSecretKey(privateKey)) {
+  if (!isSecretKey(privateKey)) {
     throw new RangeError("Keystore holds no valid secp256k1 private key");
   }
   if (file.address !== undefined && addressOf(privateKey) !== file.address) {
@@ -340,7 +340,7 @@ function randomInputs(options: KeystoreEncryptOptions): { salt: Uint8Array; iv: 
  */
 export function encrypt(privateKey: Uint8Array, options: KeystoreEncryptOptions): Keystore {
   assertEncryptOptions(options);
-  if (privateKey.length !== DKLEN || !secp256k1.utils.isValidSecretKey(privateKey)) {
+  if (!isSecretKey(privateKey)) {
     throw new RangeError("Private key must be a 32-byte secp256k1 scalar");
   }
   const kdf = options.kdf ?? STANDARD_SCRYPT;

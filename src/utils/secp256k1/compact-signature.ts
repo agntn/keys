@@ -1,8 +1,8 @@
-import { secp256k1 } from "@noble/curves/secp256k1.js";
 import type { MessageSigner } from "../../types.ts";
 import { concatBytes, equalBytes } from "../bytes.ts";
 import { decodeKeyPrivate } from "./decode.ts";
 import { decodePublicKey, recoverEcdsaKey } from "./public.ts";
+import { signEcdsaDigest } from "./secret.ts";
 
 /** Header byte plus 32 bytes each of `r` and `s`. */
 const SIGNATURE_LENGTH = 65;
@@ -55,14 +55,9 @@ export function isCompactSignature(signature: string): boolean {
  */
 export function signCompact(messageHash: Uint8Array, options: CompactSigning): string {
   const { privateKey, compressed } = options;
-  const signature = secp256k1.sign(messageHash, decodeKeyPrivate(privateKey), {
-    prehash: false,
-    format: "recovered",
-  });
-  const recovery = signature[0];
-  if (recovery === undefined) throw new Error("Missing recovery byte");
+  const { signature, recovery } = signEcdsaDigest(messageHash, decodeKeyPrivate(privateKey));
   const header = HEADER_BASE + recovery + (compressed ? HEADER_COMPRESSED : 0);
-  return concatBytes(Uint8Array.of(header), signature.subarray(1)).toBase64();
+  return concatBytes(Uint8Array.of(header), signature).toBase64();
 }
 
 /**

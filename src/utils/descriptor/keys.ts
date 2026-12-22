@@ -1,8 +1,8 @@
 import { HDKey } from "@scure/bip32";
-import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { decodeExtendedKey, extendedKeyVersion } from "../extended-key.ts";
 import { HARDENED_OFFSET } from "../hd-index.ts";
 import { decodePublicKey } from "../secp256k1/public.ts";
+import { publicKeyOf } from "../secp256k1/secret.ts";
 import { decode as decodeWIF } from "../wif/index.ts";
 import type { ScriptNetwork } from "../script/script.ts";
 
@@ -123,10 +123,8 @@ function wifKey(text: string, scope: KeyScope): Uint8Array {
       `Key is not hex, a ${network} WIF or an extended key${text.includes("<") ? "; multipath <a;b> steps are not supported" : ""}`,
     );
   }
-  const publicKey = secp256k1.getPublicKey(
-    Uint8Array.fromHex(decoded.privateKey),
-    decoded.compressed,
-  );
+  const { compressed } = decoded;
+  const publicKey = publicKeyOf(Uint8Array.fromHex(decoded.privateKey), { compressed });
   return fitKey(publicKey, context);
 }
 

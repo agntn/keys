@@ -1,5 +1,5 @@
-import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { decodeKeyPrivate } from "./decode.ts";
+import { publicKeyOf } from "./secret.ts";
 
 type KeyPublicOptions = {
   readonly compressed?: boolean;
@@ -15,12 +15,5 @@ type KeyPublicOptions = {
  */
 export function generateKeyPublic(keyPrivate: string, options: KeyPublicOptions = {}): string {
   const { compressed = true } = options;
-
-  const keyPrivateBytes = decodeKeyPrivate(keyPrivate);
-
-  // Get public key point from private key
-  const keyPublic = secp256k1.getPublicKey(keyPrivateBytes, compressed);
-
-  // Return hex string
-  return keyPublic.toHex();
+  return publicKeyOf(decodeKeyPrivate(keyPrivate), { compressed }).toHex();
 }

@@ -26,9 +26,9 @@
 
 import { Sha256Hasher, sha256 } from "@agntn/hashes";
 import { secp256k1 as curve } from "@agntn/curves/secp256k1";
-import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { concatBytes } from "../bytes.ts";
 import { tweakPublicKey } from "../secp256k1/public.ts";
+import { publicKeyOf } from "../secp256k1/secret.ts";
 import { decodeLegacyWords } from "./legacy.ts";
 
 const STRETCH_ROUNDS = 100_000;
@@ -61,7 +61,7 @@ export function oldMasterPublicKey(hexSeed: string): Uint8Array {
   for (let count = 1; count < STRETCH_ROUNDS; count++) {
     hasher.load(fresh).update(round).digestInto(round);
   }
-  return secp256k1.getPublicKey(round.subarray(0, 32), false).subarray(1);
+  return publicKeyOf(round.subarray(0, 32), { compressed: false }).subarray(1);
 }
 
 /**

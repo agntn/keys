@@ -56,7 +56,7 @@ function wrapBytes(message: string | Uint8Array): Uint8Array {
 }
 
 /**
- * Refuses the 64-byte sr25519 secret where an ed25519 seed belongs, before noble names a length.
+ * Refuses the 64-byte sr25519 secret where an ed25519 seed belongs, before curves names a length.
  * @param keyPrivate - The private key as hex
  * @throws {RangeError} When the key is 64 bytes
  */

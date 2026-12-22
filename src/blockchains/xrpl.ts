@@ -1,19 +1,20 @@
+import { addScalars, multiplyGenerator, secp256k1 } from "@agntn/curves/secp256k1";
 import { base58 } from "@agntn/encodings/base58";
 import { sha512 } from "@agntn/hashes";
-import { ed25519 } from "@noble/curves/ed25519.js";
-import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { hash160 } from "../utils/address.ts";
 import { concatBytes } from "../utils/bytes.ts";
 import { AbstractDualCurveBlockchain } from "../utils/dual-curve.ts";
 import {
   generateKeyPublic as getEd25519KeyPublic,
+  signBytes as signEd25519,
   verifyBytes as verifyEd25519,
 } from "../utils/ed25519.ts";
 import { assertSignOptions, assertVerifyOptions, readPathOptions } from "../utils/options.ts";
 import { convertPublicKey } from "../utils/secp256k1/index.ts";
 import { decodeKeyPrivate } from "../utils/secp256k1/decode.ts";
-import { readStrictDer, verifyEcdsaDigest } from "../utils/secp256k1/public.ts";
+import { readStrictDer, verifyEcdsaDigest, writeDer } from "../utils/secp256k1/public.ts";
 import { generateKeyPublic as getSecp256k1KeyPublic } from "../utils/secp256k1/keys.ts";
+import { signEcdsaDigest } from "../utils/secp256k1/secret.ts";
 import { assertNoRecoveryByte } from "../utils/signing.ts";
 import type {
   AddressType,
@@ -50,8 +51,6 @@ const ED25519_KEY_PREFIX = 0xed;
 /** Classic addresses in XRPL's base58 alphabet, which has Bitcoin's characters in another order. */
 const CLASSIC_ADDRESS = /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/u;
 
-const { Fn } = secp256k1.Point;
-
 /**
  * SHA-512Half, the first 32 bytes of SHA-512, which XRPL uses wherever it needs 256 bits.
  * @param data - Bytes to hash
@@ -82,7 +81,7 @@ function uint32(value: number): Uint8Array {
 function deriveScalar(input: Uint8Array): bigint {
   for (let sequence = 0; sequence <= 0xff_ff_ff_ff; sequence++) {
     const scalar = BigInt(`0x${sha512Half(concatBytes(input, uint32(sequence))).toHex()}`);
-    if (scalar > 0n && scalar < Fn.ORDER) return scalar;
+    if (scalar > 0n && scalar < secp256k1.n) return scalar;
   }
   throw new RangeError("No secp256k1 scalar comes out of this seed");
 }
@@ -95,9 +94,9 @@ function deriveScalar(input: Uint8Array): bigint {
  */
 function deriveSecp256k1Key(entropy: Uint8Array): string {
   const root = deriveScalar(entropy);
-  const rootPublic = secp256k1.Point.BASE.multiply(root).toBytes(true);
+  const rootPublic = Uint8Array.fromHex(multiplyGenerator(root));
   const intermediate = deriveScalar(concatBytes(rootPublic, uint32(0)));
-  return Fn.add(root, intermediate).toString(16).padStart(64, "0");
+  return addScalars(root, intermediate);
 }
 
 /**
@@ -275,11 +274,10 @@ export class XRPL extends AbstractDualCurveBlockchain {
     assertNoRecoveryByte(signingOptions, "XRPL signs secp256k1 as DER, with no recovery byte");
     const bytes = messageBytes(message);
     if (this.resolveCurve(signingOptions) === "ed25519") {
-      return ed25519.sign(bytes, Uint8Array.fromHex(privateKey)).toHex();
+      return signEd25519(bytes, privateKey);
     }
-    return secp256k1
-      .sign(sha512Half(bytes), decodeKeyPrivate(privateKey), { prehash: false, format: "der" })
-      .toHex();
+    const { signature } = signEcdsaDigest(sha512Half(bytes), decodeKeyPrivate(privateKey));
+    return writeDer(signature).toHex();
   }
 
   /**

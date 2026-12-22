@@ -1,4 +1,4 @@
-import { secp256k1 } from "@noble/curves/secp256k1.js";
+import { isSecretKey } from "./secret.ts";
 
 /**
  * Decode a private key with an error that names it, in place of the curve library's own.
@@ -9,7 +9,7 @@ import { secp256k1 } from "@noble/curves/secp256k1.js";
 export function decodeKeyPrivate(keyPrivate: string): Uint8Array {
   if (typeof keyPrivate === "string" && /^[0-9a-f]{64}$/iu.test(keyPrivate)) {
     const keyPrivateBytes = Uint8Array.fromHex(keyPrivate);
-    if (secp256k1.utils.isValidSecretKey(keyPrivateBytes)) return keyPrivateBytes;
+    if (isSecretKey(keyPrivateBytes)) return keyPrivateBytes;
   }
   throw new RangeError(
     "secp256k1 private key must be 32 bytes of hex, above zero and below the curve order",

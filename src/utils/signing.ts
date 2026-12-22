@@ -1,12 +1,11 @@
-import { secp256k1 } from "@noble/curves/secp256k1.js";
-import { ed25519 } from "@noble/curves/ed25519.js";
 import { sha256 } from "@agntn/hashes";
 import { concatBytes, equalBytes } from "./bytes.ts";
-import { verifyBytes as verifyEd25519Bytes } from "./ed25519.ts";
+import { signBytes as signEd25519, verifyBytes as verifyEd25519Bytes } from "./ed25519.ts";
 import { assertSignOptions, assertVerifyOptions } from "./options.ts";
 import { decodeKeyPrivate } from "./secp256k1/decode.ts";
 import { decodePublicKey, recoverEcdsaKey, verifyEcdsaDigest } from "./secp256k1/public.ts";
-import { signBytes, verifyBytes as verifySr25519 } from "./sr25519.ts";
+import { signEcdsaDigest } from "./secp256k1/secret.ts";
+import { signBytes as signSr25519, verifyBytes as verifySr25519 } from "./sr25519.ts";
 import type { SignMessageOptions, SigningOptions, VerifyMessageOptions } from "../types.ts";
 
 export type { SigningOptions } from "../types.ts";
@@ -76,29 +75,15 @@ export function hasRecoveryByte(signature: string): boolean {
 }
 
 /**
- * Sign a prepared digest with `prehash: false`, or noble v2 would hash it a second time.
- * noble puts the recovery byte first; Ethereum wants it last, as `v`.
+ * Sign a prepared digest, with the recovery byte last, as Ethereum's `v`.
  * @param messageHash - The digest to sign
  * @param options - The private key bytes, and `recovered` to append the recovery byte as 27 or 28
  * @returns {string} 64 bytes of `r||s`, or 65 bytes of `r||s||v`, as hex
  */
 function signSecp256k1(messageHash: Uint8Array, options: DigestSigning): string {
-  const { privateKey, recovered } = options;
-  if (!recovered) {
-    return secp256k1.sign(messageHash, privateKey, { prehash: false }).toHex();
-  }
-  const signature = secp256k1.sign(messageHash, privateKey, {
-    prehash: false,
-    format: "recovered",
-  });
-  const recoveryByte = signature[0];
-  if (recoveryByte === undefined) {
-    throw new Error("Missing recovery byte");
-  }
-  return concatBytes(
-    signature.subarray(1),
-    Uint8Array.of(RECOVERY_BYTE_OFFSET + recoveryByte),
-  ).toHex();
+  const { signature, recovery } = signEcdsaDigest(messageHash, options.privateKey);
+  if (!options.recovered) return signature.toHex();
+  return concatBytes(signature, Uint8Array.of(RECOVERY_BYTE_OFFSET + recovery)).toHex();
 }
 
 /**
@@ -209,8 +194,8 @@ export function signMessage(message: string | Uint8Array, options: SignMessageOp
     if (recovered) throw new Error("Recovered signatures are secp256k1 only");
     const bytes = messageBytes(message);
     return curve === "sr25519"
-      ? signBytes(bytes, options.privateKey)
-      : ed25519.sign(bytes, Uint8Array.fromHex(options.privateKey)).toHex();
+      ? signSr25519(bytes, options.privateKey)
+      : signEd25519(bytes, options.privateKey);
   }
   throw new Error(`Unsupported curve: ${curve}`);
 }

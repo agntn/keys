@@ -1,5 +1,4 @@
-import { verify } from "@agntn/curves/ed25519";
-import { ed25519 } from "@noble/curves/ed25519.js";
+import { getPublicKey, sign, verify } from "@agntn/curves/ed25519";
 
 /** What an Ed25519 signature is checked against. */
 interface Ed25519Check {
@@ -27,6 +26,17 @@ export function verifyBytes(signature: Uint8Array, check: Readonly<Ed25519Check>
 }
 
 /**
+ * Sign the raw bytes with plain Ed25519.
+ * @param message - Bytes to sign
+ * @param keyPrivate - 32 bytes as hex
+ * @returns {string} 64 bytes as hex, R then S
+ * @throws {RangeError} When the key is not 32 bytes of hex
+ */
+export function signBytes(message: Uint8Array, keyPrivate: string): string {
+  return sign(keyPrivate, { message: message.toHex() });
+}
+
+/**
  * Generates a public key from a private key using Ed25519 elliptic curve
  * Used by Solana, Aptos and other blockchains
  *
@@ -34,9 +44,7 @@ export function verifyBytes(signature: Uint8Array, check: Readonly<Ed25519Check>
  * @returns {string} The public key as a hex string
  */
 export function generateKeyPublic(keyPrivate: string): string {
-  const keyPrivateBytes = Uint8Array.fromHex(keyPrivate);
-  const keyPublic = ed25519.getPublicKey(keyPrivateBytes);
-  return keyPublic.toHex();
+  return getPublicKey(keyPrivate);
 }
 
 /**
