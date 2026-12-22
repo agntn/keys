@@ -25,7 +25,7 @@ const { hex, decimal, rows, pipeline, hd, ready, paused, tick, changedBytes, ste
       to="/keyspace"
       link="Open the keyspace"
       :checks="[
-        'Both curves from @noble, nothing else underneath',
+        'Both curves from our own @agntn/curves',
         'Legacy, SegWit, Taproot, EIP-55, base58check, bech32',
         `Same 32 bytes, ${spellOut(CHAINS.length).toLowerCase()} chains, derived in this tab`,
       ]"

@@ -1,10 +1,11 @@
-import { secp256k1 } from "@noble/curves/secp256k1.js";
+import { subtractScalars } from "@agntn/curves/secp256k1";
 import { HDKey } from "@scure/bip32";
 import { Sha512Hasher, hmac } from "@agntn/hashes";
 import { concatBytes, equalBytes } from "../bytes.ts";
 import { KEY_OFFSET, decodeExtendedKey, extendedKeyVersion } from "../extended-key.ts";
 import { HARDENED_OFFSET } from "../hd-index.ts";
 import { assertOptions } from "../options.ts";
+import { isSecretKey, publicKeyOf } from "../secp256k1/secret.ts";
 
 /** Private versions of the public prefixes SLIP-0132 lists for Bitcoin and Litecoin. */
 const PRIVATE_VERSIONS: ReadonlyMap<number, { readonly prefix: string; readonly version: number }> =
@@ -98,7 +99,7 @@ function assertNormalIndex(index: number): void {
  */
 function readBareChild(key: Uint8Array, index: number | undefined): ChildKey {
   if (index === undefined) throw new TypeError("A bare child key needs its index");
-  if (!secp256k1.utils.isValidSecretKey(key)) {
+  if (!isSecretKey(key)) {
     throw new Error("Child private key must be a valid 32 byte secp256k1 scalar");
   }
   return { key, index };
@@ -154,11 +155,10 @@ function subtractTweak(parent: HDKey, child: ChildKey): Uint8Array {
   const indexBytes = new Uint8Array(4);
   new DataView(indexBytes.buffer).setUint32(0, child.index, false);
   const digest = hmac(() => new Sha512Hasher(), chainCode, concatBytes(publicKey, indexBytes));
-  const { Fn } = secp256k1.Point;
-  const parentKey = Fn.sub(Fn.fromBytes(child.key), Fn.fromBytes(digest.subarray(0, 32)));
-  const keyMatches =
-    !Fn.is0(parentKey) &&
-    equalBytes(secp256k1.getPublicKey(Fn.toBytes(parentKey), true), publicKey);
+  const parentKey = Uint8Array.fromHex(
+    subtractScalars(child.key.toHex(), digest.subarray(0, 32).toHex()),
+  );
+  const keyMatches = isSecretKey(parentKey) && equalBytes(publicKeyOf(parentKey), publicKey);
   const chainMatches =
     child.chainCode === undefined || equalBytes(child.chainCode, digest.subarray(32));
   if (!keyMatches || !chainMatches) {
@@ -167,7 +167,7 @@ function subtractTweak(parent: HDKey, child: ChildKey): Uint8Array {
       child.index,
     );
   }
-  return Fn.toBytes(parentKey);
+  return parentKey;
 }
 
 /** The leaked child `recoverParent` works back from. */

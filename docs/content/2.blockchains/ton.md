@@ -117,4 +117,4 @@ On `chain: "ton"` the `privateKey` of `keys_wallet_derive` takes the 24 words as
 
 ## Where it lives
 
-`src/blockchains/ton.ts`, with the address in `src/utils/ton-address.ts` and the 24 words in `src/utils/ton-mnemonic.ts`. No BOC parser in here. The address only needs the depth and hash of each contract's code cell, so those two numbers are all keys keeps. SHA-256, HMAC, PBKDF2 and CRC16 come from `@agntn/hashes`, base64 from `@agntn/encodings`, ed25519 from `@noble/curves`.
+`src/blockchains/ton.ts`, with the address in `src/utils/ton-address.ts` and the 24 words in `src/utils/ton-mnemonic.ts`. No BOC parser in here. The address only needs the depth and hash of each contract's code cell, so those two numbers are all keys keeps. SHA-256, HMAC, PBKDF2 and CRC16 come from `@agntn/hashes`, base64 from `@agntn/encodings`, ed25519 from `@agntn/curves`.

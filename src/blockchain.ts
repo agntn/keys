@@ -1,6 +1,6 @@
-import { ed25519 } from "@noble/curves/ed25519.js";
-import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { getPath } from "./utils/bip44/index.ts";
+import { randomBytes } from "./utils/bytes.ts";
+import { randomSecretKey } from "./utils/secp256k1/secret.ts";
 import {
   deriveExtendedPublicChild,
   SLIP132_FORMATS,
@@ -57,9 +57,8 @@ export abstract class AbstractBlockchain implements Blockchain {
   abstract verifyMessage(message: string | Uint8Array, options: VerifyMessageOptions): boolean;
 
   generateKeyPrivate(): string {
-    const curve = this.curve.includes("secp256k1") ? secp256k1 : ed25519;
-
-    return curve.utils.randomSecretKey().toHex();
+    const key = this.curve.includes("secp256k1") ? randomSecretKey() : randomBytes(32);
+    return key.toHex();
   }
 
   generateKeys(options?: KeyOptions): Keys {

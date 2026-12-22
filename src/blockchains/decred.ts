@@ -1,4 +1,3 @@
-import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { blake256, ripemd160 } from "@agntn/hashes";
 import { concatBytes } from "../utils/bytes.ts";
 import { createBase58check } from "@agntn/encodings/base58";
@@ -14,6 +13,7 @@ import {
 } from "../utils/secp256k1/compact-signature.ts";
 import { decodeKeyPrivate } from "../utils/secp256k1/decode.ts";
 import { decodePublicKey, verifyEcdsaDigest } from "../utils/secp256k1/public.ts";
+import { signEcdsaDigest } from "../utils/secp256k1/secret.ts";
 import { generateKeyPublic } from "../utils/secp256k1/keys.ts";
 import { hasRecoveryByte, readRecoveredFlag } from "../utils/signing.ts";
 import type {
@@ -128,9 +128,7 @@ export class Decred extends AbstractBlockchain {
         compressed: signingOptions.compressed !== false,
       });
     }
-    return secp256k1
-      .sign(hashMessage(message), decodeKeyPrivate(privateKey), { prehash: false })
-      .toHex();
+    return signEcdsaDigest(hashMessage(message), decodeKeyPrivate(privateKey)).signature.toHex();
   }
 
   override verifyMessage(message: string | Uint8Array, options: VerifyMessageOptions): boolean {

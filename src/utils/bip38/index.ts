@@ -1,9 +1,10 @@
 import { ecb } from "@agntn/ciphers/aes";
+import { multiplyScalars, secp256k1 as curve } from "@agntn/curves/secp256k1";
 import { scrypt, sha256 } from "@agntn/hashes";
-import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { generateAddressLegacy } from "../address.ts";
-import { concatBytes, equalBytes } from "../bytes.ts";
+import { bytesToNumberBE, concatBytes, equalBytes } from "../bytes.ts";
 import { decodeBase58Check } from "../encoding.ts";
+import { isSecretKey, publicKeyOf } from "../secp256k1/secret.ts";
 import { encode as encodeWIF } from "../wif/index.ts";
 
 /** How the key was encrypted: from a private key, or from an owner's intermediate code. */
@@ -214,8 +215,8 @@ function decryptEcMultiply(payload: Uint8Array, secret: EcMultiplySecret): Uint8
   const passfactor = hasLotSequence
     ? sha256(sha256(concatBytes(prefactor, ownerEntropy)))
     : prefactor;
-  if (!secp256k1.utils.isValidSecretKey(passfactor)) throw new BIP38PassphraseError();
-  const passpoint = secp256k1.getPublicKey(passfactor, true);
+  if (!isSecretKey(passfactor)) throw new BIP38PassphraseError();
+  const passpoint = publicKeyOf(passfactor);
   const derived = scrypt(passpoint, payload.slice(3, 15), 1024, 1, 1, 64);
   const key = derived.slice(32);
   const part2 = xor(ecb(payload.slice(23, 39), key, "decrypt"), derived.slice(16, 32));
@@ -224,8 +225,9 @@ function decryptEcMultiply(payload: Uint8Array, secret: EcMultiplySecret): Uint8
     derived.slice(0, 16),
   );
   const factorb = sha256(sha256(concatBytes(part1, part2.slice(8))));
-  const { Fn } = secp256k1.Point;
-  return Fn.toBytes(Fn.mul(Fn.fromBytes(passfactor), Fn.create(Fn.fromBytes(factorb, true))));
+  return Uint8Array.fromHex(
+    multiplyScalars(passfactor.toHex(), bytesToNumberBE(factorb) % curve.n),
+  );
 }
 
 /**
@@ -247,8 +249,8 @@ export function decrypt(encrypted: string, passphrase: string): DecryptedBIP38 {
     mode === "non-ec"
       ? decryptNonEc(payload, password)
       : decryptEcMultiply(payload, { passphrase: password, hasLotSequence });
-  if (!secp256k1.utils.isValidSecretKey(privateKey)) throw new BIP38PassphraseError();
-  const publicKey = secp256k1.getPublicKey(privateKey, compressed).toHex();
+  if (!isSecretKey(privateKey)) throw new BIP38PassphraseError();
+  const publicKey = publicKeyOf(privateKey, { compressed }).toHex();
   const address = generateAddressLegacy(publicKey, { bytesVersion: 0x00 });
   if (!equalBytes(addressHashOf(address), payload.slice(3, 7))) throw new BIP38PassphraseError();
   return {

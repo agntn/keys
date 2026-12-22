@@ -1,4 +1,6 @@
+import { getPublicKey } from "@agntn/curves/bip340";
 import {
+  addScalars,
   invertScalar,
   multiplyGenerator,
   multiplyScalars,
@@ -6,13 +8,9 @@ import {
   subtractScalars,
 } from "@agntn/curves/secp256k1";
 import { sha256 } from "@agntn/hashes";
-import { schnorr, secp256k1 } from "@noble/curves/secp256k1.js";
-import { concatBytes } from "../bytes.ts";
+import { bytesToNumberBE, concatBytes, numberToBytesBE } from "../bytes.ts";
 import { assertOptions } from "../options.ts";
 import { decodePublicKey, verifyEcdsaDigest, verifySchnorr } from "./public.ts";
-
-const { Point } = secp256k1;
-const { Fn, Fp } = Point;
 
 /** One signature with the digest it signs, as `extractSignatures` gives it. */
 export interface NonceSignature {
@@ -78,12 +76,22 @@ function readHex(value: unknown, name: string): bigint {
 }
 
 /**
- * Writes a digest back as the 32 bytes it was, without reducing it.
- * @param digest - Digest as a number
- * @returns {Uint8Array} 32 bytes, big endian
+ * Tells whether a number is from 1 to the order or prime minus 1.
+ * @param value - The number
+ * @param modulus - The curve order or the field prime
+ * @returns {boolean} Whether it is in range
  */
-function digestBytes(digest: bigint): Uint8Array {
-  return Uint8Array.fromHex(digest.toString(16).padStart(64, "0"));
+function inRange(value: bigint, modulus: bigint): boolean {
+  return value > 0n && value < modulus;
+}
+
+/**
+ * Tells a zero scalar, which no key or nonce is.
+ * @param scalar - 64 hex digits
+ * @returns {boolean} Whether every digit is 0
+ */
+function isZero(scalar: string): boolean {
+  return /^0+$/u.test(scalar);
 }
 
 /**
@@ -98,10 +106,10 @@ function readPair(signatures: NonceSignaturePair, schnorr: boolean): Pair {
   const r = readHex(first.r, "r");
   const s: [bigint, bigint] = [readHex(first.s, "s"), readHex(second.s, "s")];
   const z: [bigint, bigint] = [readHex(first.z, "z"), readHex(second.z, "z")];
-  if (!s.every((value) => Fn.isValidNot0(value))) {
+  if (!s.every((value) => inRange(value, curve.n))) {
     throw new RangeError("s must run from 1 to the curve order minus 1");
   }
-  if (schnorr ? !Fp.isValidNot0(r) : !Fn.isValidNot0(r)) {
+  if (!inRange(r, schnorr ? curve.p : curve.n)) {
     throw new RangeError(
       schnorr
         ? "Schnorr r must run from 1 to the field prime minus 1"
@@ -123,8 +131,9 @@ function readPair(signatures: NonceSignaturePair, schnorr: boolean): Pair {
  */
 function verifiesEcdsa(key: Uint8Array, numbers: EcdsaSignature): boolean {
   const { r, s, z } = numbers;
-  const signature = concatBytes(Fn.toBytes(r), Fn.toBytes(s));
-  return verifyEcdsaDigest(signature, { digest: digestBytes(z), publicKey: key, lowS: false });
+  const signature = concatBytes(numberToBytesBE(r, 32), numberToBytesBE(s, 32));
+  const digest = numberToBytesBE(z, 32);
+  return verifyEcdsaDigest(signature, { digest, publicKey: key, lowS: false });
 }
 
 /**
@@ -170,23 +179,24 @@ function expectedKey(keys: readonly unknown[], xOnly: boolean): string | undefin
  */
 function recoverEcdsa(pair: Readonly<Pair>, expected: string | undefined): RecoveredNonceKey {
   const { r, s, z } = pair;
-  const difference = Fn.sub(z[0], z[1]);
-  if (Fn.is0(difference)) throw new RangeError(SAME_DIGEST);
-  for (const denominator of [Fn.sub(s[0], s[1]), Fn.add(s[0], s[1])]) {
-    if (Fn.is0(denominator)) continue;
-    const nonce = Fn.div(difference, denominator);
-    const privateKey = Fn.div(Fn.sub(Fn.mul(s[0], nonce), Fn.create(z[0])), Fn.create(r));
-    if (!Fn.isValidNot0(privateKey)) continue;
-    const key = Point.BASE.multiply(privateKey).toBytes(true);
+  const difference = subtractScalars(z[0] % curve.n, z[1] % curve.n);
+  if (isZero(difference)) throw new RangeError(SAME_DIGEST);
+  const inverse = invertScalar(r);
+  for (const denominator of [subtractScalars(s[0], s[1]), addScalars(s[0], s[1])]) {
+    if (isZero(denominator)) continue;
+    const nonce = multiplyScalars(difference, invertScalar(denominator));
+    const privateKey = multiplyScalars(
+      subtractScalars(multiplyScalars(s[0], nonce), z[0] % curve.n),
+      inverse,
+    );
+    if (isZero(privateKey)) continue;
+    const publicKey = multiplyGenerator(privateKey);
+    const key = Uint8Array.fromHex(publicKey);
     const verified = s.every((each, index) =>
       verifiesEcdsa(key, { r, s: each, z: z[index] ?? 0n }),
     );
-    if (verified && (expected === undefined || expected === key.toHex())) {
-      return {
-        privateKey: Fn.toBytes(privateKey).toHex(),
-        nonce: Fn.toBytes(nonce).toHex(),
-        publicKey: key.toHex(),
-      };
+    if (verified && (expected === undefined || expected === publicKey)) {
+      return { privateKey, nonce, publicKey };
     }
   }
   throw new RangeError(
@@ -206,28 +216,28 @@ function recoverEcdsa(pair: Readonly<Pair>, expected: string | undefined): Recov
 function recoverSchnorr(pair: Readonly<Pair>, publicKey: string): RecoveredNonceKey {
   const { r, s, z } = pair;
   const tag = sha256(new TextEncoder().encode("BIP0340/challenge"));
-  const prefix = concatBytes(tag, tag, Fn.toBytes(r), Uint8Array.fromHex(publicKey));
-  const [e1, e2] = z.map((message) =>
-    Fn.create(BigInt(`0x${sha256(concatBytes(prefix, digestBytes(message))).toHex()}`)),
+  const prefix = concatBytes(tag, tag, numberToBytesBE(r, 32), Uint8Array.fromHex(publicKey));
+  const [e1 = 0n, e2 = 0n] = z.map(
+    (message) =>
+      bytesToNumberBE(sha256(concatBytes(prefix, numberToBytesBE(message, 32)))) % curve.n,
   );
-  const privateKey = Fn.div(Fn.sub(s[0], s[1]), Fn.sub(e1 ?? 0n, e2 ?? 0n));
-  const nonce = Fn.sub(s[0], Fn.mul(e1 ?? 0n, privateKey));
-  const key = Fn.isValidNot0(privateKey) ? schnorr.getPublicKey(Fn.toBytes(privateKey)) : undefined;
-  const signatures = s.map((each) => concatBytes(Fn.toBytes(r), Fn.toBytes(each)));
+  const inverse = invertScalar(subtractScalars(e1, e2));
+  const privateKey = multiplyScalars(subtractScalars(s[0], s[1]), inverse);
+  const nonce = subtractScalars(s[0], multiplyScalars(e1, privateKey));
+  const key = isZero(privateKey) ? undefined : getPublicKey(privateKey);
+  const signatures = s.map((each) =>
+    concatBytes(numberToBytesBE(r, 32), numberToBytesBE(each, 32)),
+  );
   const verified = signatures.every((signature, index) =>
     verifySchnorr(signature, {
-      message: digestBytes(z[index] ?? 0n),
+      message: numberToBytesBE(z[index] ?? 0n, 32),
       publicKey: Uint8Array.fromHex(publicKey),
     }),
   );
-  if (key?.toHex() !== publicKey || !verified) {
+  if (key !== publicKey || !verified) {
     throw new RangeError("The key both signatures share does not match publicKey");
   }
-  return {
-    privateKey: Fn.toBytes(privateKey).toHex(),
-    nonce: Fn.toBytes(nonce).toHex(),
-    publicKey,
-  };
+  return { privateKey, nonce, publicKey };
 }
 
 /** Options for `recoverKnownNonce`. */
@@ -282,7 +292,7 @@ function readKnown(signature: Readonly<NonceSignature>, nonce: unknown): KnownNu
   const s = readHex(signature.s, "s");
   const z = readHex(signature.z, "z");
   const k = readHex(nonce, "nonce");
-  if (![r, s, k].every((value) => value > 0n && value < curve.n)) {
+  if (![r, s, k].every((value) => inRange(value, curve.n))) {
     throw new RangeError("r, s and nonce must run from 1 to the curve order minus 1");
   }
   if (BigInt(`0x${multiplyGenerator(k).slice(2)}`) % curve.n !== r) {
@@ -305,7 +315,7 @@ function knownNonceKeys(numbers: KnownNumbers): KnownNonceKey[] {
       subtractScalars(multiplyScalars(s, nonce), z % curve.n),
       inverse,
     );
-    if (/^0+$/u.test(privateKey)) return [];
+    if (isZero(privateKey)) return [];
     const publicKey = multiplyGenerator(privateKey);
     if (!verifiesEcdsa(Uint8Array.fromHex(publicKey), numbers)) return [];
     return [{ privateKey, nonce, publicKey, flipped }];

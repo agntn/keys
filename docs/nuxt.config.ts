@@ -11,7 +11,6 @@ const libraryDependencies = [
   "@agntn/encodings",
   "@agntn/hashes",
   "@agntn/tools",
-  "@noble/curves",
   "@scure/bip32",
   "@scure/bip39",
   "micro-key-producer",
@@ -19,6 +18,7 @@ const libraryDependencies = [
 
 /** Every subpath src/ imports, dynamic ones too, so dev bundles them up front, not on demand. */
 const libraryEntries = [
+  "@agntn/curves",
   "@agntn/curves/bip340",
   "@agntn/curves/brainpoolp256r1",
   "@agntn/curves/brainpoolp384r1",
@@ -38,8 +38,6 @@ const libraryEntries = [
   "@agntn/encodings/bech32",
   "@agntn/encodings/rlp",
   "@agntn/hashes",
-  "@noble/curves/ed25519.js",
-  "@noble/curves/secp256k1.js",
   "@scure/bip32",
   "@scure/bip39",
   "@scure/bip39/wordlists/czech.js",

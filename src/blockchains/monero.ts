@@ -1,3 +1,4 @@
+import { mod } from "@agntn/curves";
 import {
   addPoints,
   ed25519 as curve,
@@ -10,10 +11,15 @@ import {
 } from "@agntn/curves/ed25519";
 import { base58 } from "@agntn/encodings/base58";
 import { keccak256 } from "@agntn/hashes";
-import { ed25519 } from "@noble/curves/ed25519.js";
 import { AbstractBlockchain } from "../blockchain.ts";
 import { BIP44 } from "../utils/bip44/index.ts";
-import { bytesToNumberLE, concatBytes, equalBytes } from "../utils/bytes.ts";
+import {
+  bytesToNumberLE,
+  concatBytes,
+  equalBytes,
+  numberToBytesBE,
+  randomBytes,
+} from "../utils/bytes.ts";
 import { decodeMoneroSeed } from "../utils/monero-seed.ts";
 import { assertSignOptions, assertVerifyOptions } from "../utils/options.ts";
 import { assertNoRecoveryByte } from "../utils/signing.ts";
@@ -28,9 +34,6 @@ import type {
   Wallet,
   WalletOptions,
 } from "../types.ts";
-
-/** Scalars mod l only. Curves multiplies every point, spend key included. */
-const { Fn } = ed25519.Point;
 
 /** Network bytes of the three address kinds, one set per network Monero runs. */
 interface AddressPrefixes {
@@ -94,13 +97,22 @@ function reduceScalar(bytes: Uint8Array): bigint {
 }
 
 /**
+ * Writes a scalar the way Monero stores keys.
+ * @param scalar - From 0 to l minus 1
+ * @returns {Uint8Array} 32 little-endian bytes
+ */
+function scalarBytes(scalar: bigint): Uint8Array {
+  return numberToBytesBE(scalar, 32).toReversed();
+}
+
+/**
  * Draws a scalar like Monero's `random32_unbiased`: below 15l, reduced mod l, never zero.
  * @returns {bigint} The scalar
  */
 function randomScalar(): bigint {
   for (;;) {
-    const draw = bytesToNumberLE(ed25519.utils.randomSecretKey());
-    const scalar = Fn.create(draw);
+    const draw = bytesToNumberLE(randomBytes(32));
+    const scalar = mod(draw, curve.l);
     if (draw < DRAW_LIMIT && scalar !== 0n) return scalar;
   }
 }
@@ -134,7 +146,7 @@ function timesG(secret: bigint): Uint8Array {
  * @returns {bigint} The private view key
  */
 function viewScalar(spend: bigint): bigint {
-  return reduceScalar(keccak256(Fn.toBytes(spend)));
+  return reduceScalar(keccak256(scalarBytes(spend)));
 }
 
 /**
@@ -242,10 +254,10 @@ function subaddressScalar(viewKey: Uint8Array, at: SubaddressIndex): bigint {
  */
 function addressSecrets(spend: bigint, at: SubaddressIndex): readonly [bigint, bigint] {
   const view = viewScalar(spend);
-  const m = subaddressScalar(Fn.toBytes(view), at);
+  const m = subaddressScalar(scalarBytes(view), at);
   if (at.account === 0 && at.index === 0) return [spend, view];
-  const subSpend = Fn.add(spend, m);
-  return [subSpend, Fn.mul(view, subSpend)];
+  const subSpend = mod(spend + m, curve.l);
+  return [subSpend, mod(view * subSpend, curve.l)];
 }
 
 /**
@@ -345,8 +357,8 @@ function schnorrSign(
   for (;;) {
     const nonce = randomScalar();
     const c = challenge(hash, { key, commitment: timesG(nonce) });
-    const r = Fn.sub(nonce, Fn.mul(c, secret));
-    if (c !== 0n && r !== 0n) return concatBytes(Fn.toBytes(c), Fn.toBytes(r));
+    const r = mod(nonce - c * secret, curve.l);
+    if (c !== 0n && r !== 0n) return concatBytes(scalarBytes(c), scalarBytes(r));
   }
 }
 
@@ -443,7 +455,7 @@ export class Monero extends AbstractBlockchain {
    * @returns {string} The private spend key as hex
    */
   override generateKeyPrivate(): string {
-    return Fn.toBytes(randomScalar()).toHex();
+    return scalarBytes(randomScalar()).toHex();
   }
 
   /**
@@ -463,7 +475,7 @@ export class Monero extends AbstractBlockchain {
    * @returns {string} The private view key as hex
    */
   getViewKey(keyPrivate: string): string {
-    return Fn.toBytes(viewScalar(spendScalar(keyPrivate))).toHex();
+    return scalarBytes(viewScalar(spendScalar(keyPrivate))).toHex();
   }
 
   /**
@@ -475,7 +487,7 @@ export class Monero extends AbstractBlockchain {
   override deriveWallet(keyPrivate: string, options: WalletOptions = {}): Wallet {
     const { addressType, ...keyOptions } = options;
     refuseWalletAddressType(addressType);
-    const spend = Fn.toBytes(spendScalar(keyPrivate)).toHex();
+    const spend = scalarBytes(spendScalar(keyPrivate)).toHex();
     return super.deriveWallet(spend, keyOptions);
   }
 

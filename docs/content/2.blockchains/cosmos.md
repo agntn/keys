@@ -117,4 +117,4 @@ Every tool that writes, checks or signs for a chain takes `prefix` next to `chai
 
 ## Where it lives
 
-`src/blockchains/cosmos.ts`. The curve comes from `@noble/curves`, the hashes from `@agntn/hashes`, bech32 and base64 from `@agntn/encodings`.
+`src/blockchains/cosmos.ts`. The curve comes from `@agntn/curves`, the hashes from `@agntn/hashes`, bech32 and base64 from `@agntn/encodings`.

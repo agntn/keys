@@ -2,13 +2,13 @@ import { base64 } from "@agntn/encodings/base64";
 import { base85 } from "@agntn/encodings/base85";
 import { bech32 } from "@agntn/encodings/bech32";
 import { Sha512Hasher, hmac, shake256 } from "@agntn/hashes";
-import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { HDKey } from "@scure/bip32";
 import { entropyToMnemonic, loadWordlist } from "../bip39/index.ts";
 import { type BIP39Language, isBIP39Language } from "../bip39/languages.ts";
 import { KEY_OFFSET, decodeExtendedKey, extendedKeyVersion } from "../extended-key.ts";
 import { normalizeDerivationPath } from "../hd-index.ts";
 import { assertOptions } from "../options.ts";
+import { isSecretKey } from "../secp256k1/secret.ts";
 import { encode as encodeWIF } from "../wif/index.ts";
 import { type GPG_ROLES, GPG_SUBKEYS } from "./roles.ts";
 import { type RsaKey, generateRsa } from "./rsa.ts";
@@ -227,7 +227,7 @@ export async function deriveMnemonic(
  */
 function secretKey(entropy: Uint8Array, path: string): Uint8Array {
   const key = entropy.slice(0, 32);
-  if (!secp256k1.utils.isValidSecretKey(key)) {
+  if (!isSecretKey(key)) {
     throw new RangeError(`The entropy at ${path} is no secp256k1 key; take the next index`);
   }
   return key;

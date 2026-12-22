@@ -158,6 +158,6 @@ On `chain: "monero"` the `privateKey` of `keys_wallet_derive` takes the seed wor
 
 `src/blockchains/monero.ts`, with the seed words in `src/utils/monero-seed.ts`.
 
-Every Monero point multiplication runs through `@agntn/curves`, the spend key's included. Same steps for every scalar. Is that a timing guarantee? It isn't: JavaScript engines promise nothing about bigint timing. `@noble/curves` gets the small job: sums mod l and random bytes.
+Every Monero point multiplication runs through `@agntn/curves`, the spend key's included. Same steps for every scalar. Is that a timing guarantee? It isn't: JavaScript engines promise nothing about bigint timing. Random bytes come from `globalThis.crypto`.
 
 keccak256 and CRC-32 come from `@agntn/hashes`. base58 comes from `@agntn/encodings`, Monero's blocks of eleven characters and all.

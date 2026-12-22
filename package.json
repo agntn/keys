@@ -169,7 +169,6 @@
     "@agntn/hashes": "catalog:deps",
     "@agntn/tools": "catalog:deps",
     "@modelcontextprotocol/server": "catalog:deps",
-    "@noble/curves": "catalog:deps",
     "@scure/bip32": "catalog:deps",
     "@scure/bip39": "catalog:deps",
     "micro-key-producer": "catalog:deps"
@@ -180,6 +179,7 @@
     "@earendil-works/pi-tui": "catalog:dev",
     "@modelcontextprotocol/client": "catalog:dev",
     "@modelcontextprotocol/sdk": "catalog:deps",
+    "@noble/curves": "catalog:dev",
     "@oh-my-pi/pi-coding-agent": "catalog:dev",
     "@types/node": "catalog:dev",
     "@vitest/coverage-v8": "catalog:dev",

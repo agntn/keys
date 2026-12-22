@@ -96,4 +96,4 @@ Wallets that sign under NEP-413 won't match this. They wrap a nonce and a recipi
 
 ## Where it lives
 
-`src/blockchains/near.ts`, and it's short. The curve comes from `@noble/curves`, base58 from `@agntn/encodings`.
+`src/blockchains/near.ts`, and it's short. The curve comes from `@agntn/curves`, base58 from `@agntn/encodings`.

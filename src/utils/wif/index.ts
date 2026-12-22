@@ -1,4 +1,4 @@
-import { secp256k1 } from "@noble/curves/secp256k1.js";
+import { isSecretKey } from "../secp256k1/secret.ts";
 import { blake256 } from "@agntn/hashes";
 import { concatBytes, equalBytes } from "../bytes.ts";
 import { base58 } from "@agntn/encodings/base58";
@@ -67,7 +67,7 @@ function parsePrivateKey(privateKey: string): Uint8Array {
     throw new Error("WIF private key must be 32 bytes of hex without a prefix");
   }
   const key = Uint8Array.fromHex(privateKey);
-  if (!secp256k1.utils.isValidSecretKey(key)) {
+  if (!isSecretKey(key)) {
     throw new Error("Invalid WIF private key scalar");
   }
   return key;
@@ -169,7 +169,7 @@ export function decode(wif: string, options: WIFNetworkOptions): DecodedWIF {
   }
   const offset = chain === "decred" ? 3 : 1;
   const key = payload.slice(offset, offset + 32);
-  if (!secp256k1.utils.isValidSecretKey(key)) {
+  if (!isSecretKey(key)) {
     throw new Error("Invalid WIF private key scalar");
   }
   return { privateKey: key.toHex(), chain, network, compressed };

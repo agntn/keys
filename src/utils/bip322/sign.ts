@@ -1,9 +1,11 @@
-import { schnorr, secp256k1 } from "@noble/curves/secp256k1.js";
+import { addScalars, subtractScalars } from "@agntn/curves/secp256k1";
 import { Bitcoin } from "../../blockchains/bitcoin.ts";
 import { hash160, taggedHash } from "../address.ts";
 import { concatBytes } from "../bytes.ts";
 import { assertOptions } from "../options.ts";
 import { decodeKeyPrivate } from "../secp256k1/decode.ts";
+import { writeDer } from "../secp256k1/public.ts";
+import { publicKeyOf, signEcdsaDigest, signSchnorr } from "../secp256k1/secret.ts";
 import { challengeOf, p2pkhScript, toSign, toSpend, type ChallengeNetwork } from "./challenge.ts";
 import { push } from "./script.ts";
 import {
@@ -46,8 +48,8 @@ const SIGNING_TYPES: readonly string[] = ["legacy", "p2sh", "segwit", "taproot"]
  * @returns {Uint8Array} The signature a script pushes
  */
 function ecdsaSignature(digest: Uint8Array, key: Uint8Array): Uint8Array {
-  const der = secp256k1.sign(digest, key, { prehash: false, format: "der" });
-  return concatBytes(der, Uint8Array.of(SIGHASH_ALL));
+  const { signature } = signEcdsaDigest(digest, key);
+  return concatBytes(writeDer(signature), Uint8Array.of(SIGHASH_ALL));
 }
 
 /**
@@ -56,12 +58,11 @@ function ecdsaSignature(digest: Uint8Array, key: Uint8Array): Uint8Array {
  * @returns {Uint8Array} The key behind the Taproot output key
  */
 function tweakKey(key: Uint8Array): Uint8Array {
-  const { Fn } = secp256k1.Point;
-  const point = secp256k1.Point.BASE.multiply(Fn.fromBytes(key));
-  const even = point.toBytes(true)[0] === 2;
-  const secret = even ? Fn.fromBytes(key) : Fn.neg(Fn.fromBytes(key));
-  const tweak = Fn.fromBytes(taggedHash("TapTweak", point.toBytes(true).subarray(1)));
-  return Fn.toBytes(Fn.add(secret, tweak));
+  const point = publicKeyOf(key);
+  const even = point[0] === 2;
+  const secret = even ? key.toHex() : subtractScalars(0n, key.toHex());
+  const tweak = taggedHash("TapTweak", point.subarray(1)).toHex();
+  return Uint8Array.fromHex(addScalars(secret, tweak));
 }
 
 /**
@@ -114,7 +115,7 @@ function signSimple(
   if (context.type === "taproot") {
     const spent = [{ value: 0n, script: context.script }];
     const digest = taprootSighash(unsigned, { index: 0, spent, hashType: SIGHASH_DEFAULT });
-    return encodeWitness([schnorr.sign(digest, tweakKey(key))]);
+    return encodeWitness([signSchnorr(digest, tweakKey(key))]);
   }
   const digest = segwitSighash(unsigned, {
     index: 0,
@@ -142,7 +143,7 @@ export function sign(message: string | Uint8Array, options: Readonly<BIP322SignO
   const network = options.network ?? "mainnet";
   const key = decodeKeyPrivate(privateKey);
   const compressed = addressType !== "legacy" || options.compressed !== false;
-  const publicKey = secp256k1.getPublicKey(key, compressed);
+  const publicKey = publicKeyOf(key, { compressed });
   const address = new Bitcoin({ network }).getAddress(publicKey.toHex(), addressType);
   const challenge = challengeOf(address, network);
   const context = { spend: toSpend(message, challenge), publicKey, script: challenge.script };
