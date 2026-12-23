@@ -3359,6 +3359,20 @@ export const multisigVector = {
   },
 } as const;
 
+/** The 1-of-2 of the same keys from agntn/keys#480; libauth 3.0.0 writes these four addresses. */
+export const cashMultisigVector = {
+  script:
+    "51210279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f817982102c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee552ae",
+  mainnet: {
+    p2sh: "bitcoincash:ppx89yqmhlkuhphw797sa99ndk7re8eezgank404mj",
+    p2sh32: "bitcoincash:p0shr0yvmjma4d7wek3tkly46ctnzgvj2vpdjmdfspmkss8m50wf7szxuqgmq",
+  },
+  testnet: {
+    p2sh: "bchtest:ppx89yqmhlkuhphw797sa99ndk7re8eezgepjjdzuw",
+    p2sh32: "bchtest:p0shr0yvmjma4d7wek3tkly46ctnzgvj2vpdjmdfspmkss8m50wf7n9hzcmwj",
+  },
+} as const;
+
 /**
  * Monero seeds and the wallets behind them. The first two seed the wallets of Monero's own
  * `tests/functional_tests/transfer.py`, which asserts both addresses; monero-python 1.1.1 gives

@@ -40,7 +40,7 @@ Pi coding agent extension exposing the [`@agntn/keys`](../../README.md) library 
 | `keys_bip39_words_segment`            | Split glued BIP39 words every way and check each split's checksum        |
 | `keys_address_get`                    | Derive an address from a public key                                      |
 | `keys_address_validate`               | Check if an address is valid for a chain                                 |
-| `keys_script_address_get`             | P2SH, P2WSH and P2SH-P2WSH addresses of a script or a multisig           |
+| `keys_script_address_get`             | Bitcoin or Bitcoin Cash addresses of a script or a multisig              |
 | `keys_descriptor_derive`              | Addresses and checksum of a Bitcoin output descriptor                    |
 | `keys_solana_program_address_get`     | Get a Solana program address from seeds and a program ID                 |
 | `keys_solana_token_address_get`       | Get a Solana associated token address for an owner and mint              |

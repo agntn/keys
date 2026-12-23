@@ -63,6 +63,7 @@ import {
   transactionVectors,
   evmTransactionVectors,
   descriptorVectors,
+  cashMultisigVector,
   multisigVector,
   solanaProgramAddressVectors,
   solanaTestVectors,
@@ -2900,6 +2901,18 @@ describe("keys MCP server", () => {
       expect.stringMatching(/^P2WSH: tb1q/u),
       expect.stringMatching(/^P2SH-P2WSH: 2/u),
     ]);
+
+    const cash = await client.callTool({
+      name: "keys_script_address_get",
+      arguments: { threshold: 1, publicKeys: multisigVector.keys, chain: "bitcoincash" },
+    });
+    expect(text(cash.content)).toBe(
+      [
+        `Script: ${cashMultisigVector.script} (71 bytes)`,
+        `P2SH: ${cashMultisigVector.mainnet.p2sh}`,
+        `P2SH32: ${cashMultisigVector.mainnet.p2sh32}`,
+      ].join("\n"),
+    );
 
     for (const [args, error] of [
       [{ script: multisigVector.script, publicKeys: multisigVector.keys }, "Pass either script"],

@@ -355,6 +355,15 @@ describe("keys Pi extension", () => {
     await expect(
       skipSchema(script)("script", { script: "", threshold: 2, publicKeys: keys }),
     ).resolves.toMatchObject({ details: { addresses: { p2wsh: multisigVector.mainnet.p2wsh } } });
+    /* The public key of 1, uncompressed. */
+    const generator =
+      "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8";
+    const warned = { threshold: 1, publicKeys: [generator] };
+    await expect(skipSchema(script)("script", { ...warned, chain: " " })).resolves.toMatchObject({
+      details: { chain: "bitcoin", warnings: [expect.any(String)] },
+    });
+    const cash = await skipSchema(script)("script", { ...warned, chain: "bitcoincash" });
+    expect(cash.details).not.toHaveProperty("warnings");
     for (const [bad, message] of [
       [{ script: "0x51" }, "Script must be hex without 0x"],
       [{ script: "5".repeat(20_002) }, "at most 20000 digits"],
@@ -363,6 +372,7 @@ describe("keys Pi extension", () => {
       [{ threshold: 1.5, publicKeys: keys }, "threshold must be an integer from 1 to 2"],
       [{ threshold: 1, publicKeys: keys, sorted: "yes" }, "sorted must be a boolean"],
       [{ threshold: 1, publicKeys: keys, network: "regtest" }, "Unsupported network"],
+      [{ threshold: 1, publicKeys: keys, chain: "ecash" }, "must be one of bitcoin, bitcoincash"],
     ] as const) {
       await expect(skipSchema(script)("script", bad)).rejects.toThrow(message);
     }

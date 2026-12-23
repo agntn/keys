@@ -3,6 +3,7 @@ import { GPG_ROLES } from "./utils/bip85/roles.ts";
 import {
   MAX_TRANSACTION_JSON_LENGTH,
   TOOL_ADDRESS_TYPES,
+  SCRIPT_CHAINS,
   SUI_ADDRESS_TYPES,
   MONERO_SIGNING_KEYS,
   MAX_BIP39_LOOKUP_ITEMS,
@@ -1336,6 +1337,12 @@ export const GET_SCRIPT_ADDRESS_PARAMETERS = Type.Object(
     sorted: Type.Optional(
       Type.Boolean({
         description: "Sort publicKeys by their bytes, as BIP67 and sortedmulti do. Default: false",
+      }),
+    ),
+    chain: Type.Optional(
+      Type.String({
+        enum: SCRIPT_CHAINS,
+        description: "bitcoincash writes CashAddr. Default: bitcoin",
       }),
     ),
     network: networkArgument,

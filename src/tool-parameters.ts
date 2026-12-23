@@ -426,6 +426,9 @@ export const SEC1_PUBLIC_KEY_SCHEMA_PATTERN = "^(?:0[23][0-9A-Fa-f]{64}|04[0-9A-
 /** Longest script `keys_script_address_get` hashes, 10,000 bytes as hex, the most P2WSH can run. */
 export const MAX_SCRIPT_HEX_LENGTH = 20_000;
 
+/** Chains `keys_script_address_get` writes script addresses for, its default first. */
+export const SCRIPT_CHAINS = ["bitcoin", "bitcoincash"] as const;
+
 /** Longest descriptor `keys_descriptor_derive` reads, room for 20 xpubs with origins. */
 export const MAX_DESCRIPTOR_LENGTH = 16_384;
 
