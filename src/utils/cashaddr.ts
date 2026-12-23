@@ -5,6 +5,9 @@ const GENERATORS = [0x98f2bc8e61n, 0x79b76d99e2n, 0xf33e5fb3c4n, 0xae2eabe2a8n, 
 /** A version byte and the largest hash the spec defines, 64 bytes, fill 104 digits, the checksum 8 more. */
 const MAX_PAYLOAD_DIGITS = 112;
 
+/** Bitcoin Cash Node src/chainparams.cpp; testnet3, testnet4, scalenet and chipnet share one. */
+export const BITCOIN_CASH_PREFIXES = { mainnet: "bitcoincash", testnet: "bchtest" } as const;
+
 /** What a CashAddr payload carries once its checksum holds and its version byte agrees with it. */
 export interface CashAddrContent {
   /** Type field of the version byte: 0 pay-to-pubkey-hash, 1 pay-to-script-hash, and so on. */

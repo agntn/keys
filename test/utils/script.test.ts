@@ -1,7 +1,7 @@
 import { hex } from "@agntn/encodings/hex";
 import { describe, expect, it } from "vite-plus/test";
 import { address, multisig } from "../../src/utils/script/index.ts";
-import { multisigVector } from "../fixtures.ts";
+import { cashMultisigVector, multisigVector } from "../fixtures.ts";
 
 const [g, double] = multisigVector.keys;
 const types = ["p2sh", "p2wsh", "p2sh-p2wsh"] as const;
@@ -67,6 +67,38 @@ describe("Script addresses", () => {
     expect(address(large, { addressType: "p2wsh" })).toMatch(/^bc1q/u);
     expect(() => address(new Uint8Array(10_001), { addressType: "p2sh-p2wsh" })).toThrow(
       "at most 10000 bytes",
+    );
+  });
+
+  it.each(["mainnet", "testnet"] as const)("writes both Bitcoin Cash types on %s", (network) => {
+    const script = multisig([g, double], { threshold: 1 });
+    expect(hex.encode(script)).toBe(cashMultisigVector.script);
+    for (const addressType of ["p2sh", "p2sh32"] as const) {
+      expect(address(script, { chain: "bitcoincash", addressType, network })).toBe(
+        cashMultisigVector[network][addressType],
+      );
+    }
+  });
+
+  it.each(["p2sh", "p2sh32"] as const)("gives Bitcoin Cash %s 9,997 bytes", (addressType) => {
+    const options = { chain: "bitcoincash", addressType } as const;
+    expect(address(new Uint8Array(9997).fill(0x51), options)).toMatch(/^bitcoincash:p/u);
+    expect(() => address(new Uint8Array(9998).fill(0x51), options)).toThrow(
+      `${addressType.toUpperCase()} takes a script of at most 9997 bytes`,
+    );
+  });
+
+  it("keeps each chain to its own address types", () => {
+    const script = Uint8Array.of(0x51);
+    /* @ts-expect-error Bitcoin Cash has no SegWit. */
+    expect(() => address(script, { chain: "bitcoincash", addressType: "p2wsh" })).toThrow(
+      "Bitcoin Cash address type must be p2sh or p2sh32",
+    );
+    /* @ts-expect-error P2SH32 without the chain that has it. */
+    expect(() => address(script, { addressType: "p2sh32" })).toThrow("p2sh, p2wsh or p2sh-p2wsh");
+    /* @ts-expect-error A chain outside the union. */
+    expect(() => address(script, { chain: "ecash", addressType: "p2sh" })).toThrow(
+      "Chain must be bitcoin or bitcoincash",
     );
   });
 

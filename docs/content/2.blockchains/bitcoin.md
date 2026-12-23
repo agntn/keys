@@ -184,6 +184,8 @@ address(script, { addressType: "p2sh-p2wsh" }); // "3FN44kGaMLLdhxsFgedfBBzjwUtZ
 
 Order matters. Same keys, other order, other address. Add `sorted: true` next to the threshold and the keys line up by their bytes, as BIP67 and `sortedmulti` want. Any other script goes in as bytes. P2SH stops at 520 bytes, the witness types at 10,000. A bigger script throws. No address nobody can spend.
 
+Bitcoin Cash writes script addresses its own way, and that's [one option away](/blockchains/bitcoincash#multisig-and-other-scripts).
+
 ### Descriptors
 
 Wallets export something else these days. `wsh(sortedmulti(2,[d34db33f/48h/0h/0h/2h]xpub.../0/*,...))#...` says it all in one line. Keys, scripts, path, checksum. `@agntn/keys/descriptor` reads it:

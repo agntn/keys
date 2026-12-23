@@ -1,14 +1,11 @@
 import { BIP44 } from "../utils/bip44/index.ts";
 import { AbstractCashAddrBlockchain } from "../utils/bitcoin.ts";
+import { BITCOIN_CASH_PREFIXES } from "../utils/cashaddr.ts";
 import type { Options } from "../types.ts";
 
-/**
- * Bitcoin Cash Node src/chainparams.cpp for the prefixes; testnet3, testnet4, scalenet and
- * chipnet share one. Types 0 and 2 hash a key, 1 and 3 a script, and CashTokens let scripts
- * hash to 32 bytes as well.
- */
+/** Types 0 and 2 hash a key, 1 and 3 a script, which may hash to 32 bytes as well. */
 const CASHADDR_PARAMS = {
-  prefixes: { mainnet: "bitcoincash", testnet: "bchtest" },
+  prefixes: BITCOIN_CASH_PREFIXES,
   hashLengths: [[20], [20, 32], [20], [20, 32]],
 } as const;
 

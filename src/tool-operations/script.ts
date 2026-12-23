@@ -4,9 +4,13 @@ import {
   type ToolNetwork,
   MAX_DESCRIPTOR_ADDRESSES,
   MAX_DESCRIPTOR_LENGTH,
+  SCRIPT_CHAINS,
 } from "../tool-parameters.ts";
 import { parse as parseDescriptor, type DescriptorOutput } from "../utils/descriptor/index.ts";
 import {
+  type CashScriptAddressOptions,
+  type CashScriptAddressType,
+  type ScriptAddressOptions,
   type ScriptAddressType,
   MAX_MULTISIG_KEYS,
   multisig,
@@ -18,29 +22,35 @@ import {
   HEX_BYTES,
   stringArray,
   isUnset,
+  oneOf,
   optionalIndex,
 } from "./arguments.ts";
 import { parseNetwork } from "./blockchain.ts";
 import { type ToolResult, content } from "./results.ts";
 
+type ScriptChain = (typeof SCRIPT_CHAINS)[number];
+type WrapperType = ScriptAddressType | CashScriptAddressType;
+
 /** Addresses that pay to one script, with the reason a wrapper refuses it. */
 export interface ScriptAddressDetails {
-  chain: "bitcoin";
+  chain: ScriptChain;
   network: string;
   /** The script hashed, written out when the tool built it from keys. */
   script: string;
-  addresses: Partial<Record<ScriptAddressType, string>>;
-  refused?: Partial<Record<ScriptAddressType, string>>;
+  addresses: Partial<Record<WrapperType, string>>;
+  refused?: Partial<Record<WrapperType, string>>;
   warnings?: string[];
 }
 
-const SCRIPT_ADDRESS_TYPES = ["p2sh", "p2wsh", "p2sh-p2wsh"] as const;
-
-/** Labels of the wrappers in the tool text. */
-const SCRIPT_ADDRESS_LABELS: Readonly<Record<ScriptAddressType, string>> = {
-  p2sh: "P2SH",
-  p2wsh: "P2WSH",
-  "p2sh-p2wsh": "P2SH-P2WSH",
+/** Wrappers of each chain, in the order the tool lists them. */
+const SCRIPT_WRAPPERS: Readonly<
+  Record<ScriptChain, readonly (ScriptAddressOptions | CashScriptAddressOptions)[]>
+> = {
+  bitcoin: [{ addressType: "p2sh" }, { addressType: "p2wsh" }, { addressType: "p2sh-p2wsh" }],
+  bitcoincash: [
+    { chain: "bitcoincash", addressType: "p2sh" },
+    { chain: "bitcoincash", addressType: "p2sh32" },
+  ],
 };
 
 const SEC1_PUBLIC_KEY = new RegExp(SEC1_PUBLIC_KEY_SCHEMA_PATTERN, "u");
@@ -67,6 +77,7 @@ export interface ScriptAddressArguments {
   readonly publicKeys?: unknown;
   /** Whether to sort the keys. */
   readonly sorted?: unknown;
+  readonly chain?: unknown;
   readonly network?: unknown;
 }
 
@@ -110,40 +121,45 @@ function multisigArgument(options: ScriptAddressArguments): [readonly string[], 
 }
 
 /**
- * Writes the address of each wrapper, or the reason it refuses the script.
+ * Writes the address of each wrapper the chain has, or the reason it refuses the script.
  * @param script - Redeem or witness script
- * @param network - Network of the addresses
+ * @param target - Chain and network of the addresses
  * @returns {Pick<ScriptAddressDetails, "addresses" | "refused"> & { lines: string[] }} One per type
  */
 function wrapperAddresses(
   script: Uint8Array,
-  network: ToolNetwork,
+  target: { readonly chain: ScriptChain; readonly network: ToolNetwork },
 ): Pick<ScriptAddressDetails, "addresses" | "refused"> & { lines: string[] } {
-  const addresses: Partial<Record<ScriptAddressType, string>> = {};
-  const refused: Partial<Record<ScriptAddressType, string>> = {};
-  const lines = SCRIPT_ADDRESS_TYPES.map((type) => {
+  const { chain, network } = target;
+  const addresses: Partial<Record<WrapperType, string>> = {};
+  const refused: Partial<Record<WrapperType, string>> = {};
+  const lines = SCRIPT_WRAPPERS[chain].map((wrapper) => {
+    const type = wrapper.addressType;
     try {
-      addresses[type] = scriptAddress(script, { addressType: type, network });
-      return `${SCRIPT_ADDRESS_LABELS[type]}: ${addresses[type]}`;
+      addresses[type] = scriptAddress(script, { ...wrapper, network });
+      return `${type.toUpperCase()}: ${addresses[type]}`;
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       refused[type] = error.message;
-      return `${SCRIPT_ADDRESS_LABELS[type]}: none, ${error.message}`;
+      return `${type.toUpperCase()}: none, ${error.message}`;
     }
   });
   return { addresses, ...(Object.keys(refused).length === 0 ? {} : { refused }), lines };
 }
 
 /**
- * Get the P2SH, P2WSH and P2SH-P2WSH addresses of a script or of an m-of-n multisig.
+ * Get every address of a script or of an m-of-n multisig on Bitcoin or Bitcoin Cash.
  * @param scriptValue - Redeem or witness script as hex
- * @param options - Multisig threshold, keys and sorted flag, and an optional network name
+ * @param options - Multisig threshold, keys and sorted flag, and optional chain and network names
  * @returns {ToolResult<ScriptAddressDetails>} An address per wrapper, or why it refuses the script
  */
 export function getScriptAddress(
   scriptValue: unknown,
   options: ScriptAddressArguments,
 ): ToolResult<ScriptAddressDetails> {
+  const chain = isUnset(options.chain)
+    ? "bitcoin"
+    : oneOf(options.chain, { name: "chain", allowed: SCRIPT_CHAINS });
   const network = parseNetwork(options.network);
   const hasScript = !isUnset(scriptValue);
   const { publicKeys } = options;
@@ -153,15 +169,18 @@ export function getScriptAddress(
   const [keys, script] = hasScript
     ? [[], givenScript(scriptValue, options)]
     : multisigArgument(options);
-  const { lines, ...wrapped } = wrapperAddresses(script, network);
-  const warnings = keys.some((key) => key.length === 130)
-    ? ["Uncompressed keys make P2WSH and P2SH-P2WSH spends non-standard, so nodes don't relay them"]
-    : [];
+  const { lines, ...wrapped } = wrapperAddresses(script, { chain, network });
+  const warnings =
+    chain === "bitcoin" && keys.some((key) => key.length === 130)
+      ? [
+          "Uncompressed keys make P2WSH and P2SH-P2WSH spends non-standard, so nodes don't relay them",
+        ]
+      : [];
   const shownScript = hasKeys ? [`Script: ${script.toHex()} (${script.length} bytes)`] : [];
   return {
     content: content([...shownScript, ...lines, ...warnings].join("\n")),
     details: {
-      chain: "bitcoin",
+      chain,
       network,
       script: script.toHex(),
       ...wrapped,

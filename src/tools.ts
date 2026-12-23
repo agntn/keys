@@ -542,12 +542,12 @@ export const scriptAddressGetTool = defineTool({
   name: "keys_script_address_get",
   title: "Get Script Address",
   description:
-    "Get the Bitcoin addresses that pay to a script: P2SH, P2WSH and P2SH-P2WSH at once. Pass a redeem or witness script as hex, or build an m-of-n OP_CHECKMULTISIG from public keys, in the given order or sorted as BIP67 does. A script too large for a wrapper gets the reason in place of that address.",
+    "Get the addresses that pay to a script, all at once: P2SH, P2WSH and P2SH-P2WSH on Bitcoin, P2SH and P2SH32 on Bitcoin Cash. Pass a redeem or witness script as hex, or build an m-of-n OP_CHECKMULTISIG from public keys, in the given order or sorted as BIP67 does. A script too large for a wrapper gets the reason in place of that address.",
   snippet: "Use to check a multisig or a known redeemScript against a target address.",
   guidelines: [
     "Pass script, or publicKeys with threshold; sorted: true for BIP67 and sortedmulti",
-    "All three wrappers come back in one call, so compare the target against each",
-    "keys_descriptor_derive takes the same scripts written as sh(), wsh() or sh(wsh())",
+    "Every wrapper comes back in one call, so compare the target against each",
+    "keys_descriptor_derive takes the same Bitcoin scripts written as sh(), wsh() or sh(wsh())",
   ],
   effect: "read",
   input: GET_SCRIPT_ADDRESS_PARAMETERS,

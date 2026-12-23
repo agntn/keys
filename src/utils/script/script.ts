@@ -2,21 +2,38 @@ import { sha256 } from "@agntn/hashes";
 import { segwit } from "@agntn/encodings/bech32";
 import { hash160 } from "../address.ts";
 import { concatBytes } from "../bytes.ts";
+import { BITCOIN_CASH_PREFIXES, encodeCashAddr } from "../cashaddr.ts";
 import { encodeBase58Check } from "../encoding.ts";
 import { assertOptions } from "../options.ts";
 import { decodePublicKey } from "../secp256k1/public.ts";
 import { pushOf } from "../transaction/script.ts";
-import { MAX_MULTISIG_KEYS, MAX_P2SH_SCRIPT_SIZE, MAX_P2WSH_SCRIPT_SIZE } from "./limits.ts";
+import {
+  MAX_CASH_P2SH_SCRIPT_SIZE,
+  MAX_MULTISIG_KEYS,
+  MAX_P2SH_SCRIPT_SIZE,
+  MAX_P2WSH_SCRIPT_SIZE,
+} from "./limits.ts";
 
-/** Bitcoin network an address is written for. */
+/** Network an address is written for. */
 export type ScriptNetwork = "mainnet" | "testnet";
 
 /** How a script is paid to: hashed into P2SH, into P2WSH, or into P2WSH nested in P2SH. */
 export type ScriptAddressType = "p2sh" | "p2wsh" | "p2sh-p2wsh";
 
+/** How Bitcoin Cash pays to a script: by its HASH160, or by its double SHA-256 as P2SH32. */
+export type CashScriptAddressType = "p2sh" | "p2sh32";
+
 /** How the script is paid to and the network of the address. */
 export interface ScriptAddressOptions {
+  readonly chain?: "bitcoin";
   readonly addressType: ScriptAddressType;
+  readonly network?: ScriptNetwork;
+}
+
+/** The same for Bitcoin Cash, which has to be named and has no witness types. */
+export interface CashScriptAddressOptions {
+  readonly chain: "bitcoincash";
+  readonly addressType: CashScriptAddressType;
   readonly network?: ScriptNetwork;
 }
 
@@ -33,6 +50,9 @@ export const SCRIPT_NETWORKS = {
   mainnet: { p2pkh: 0x00, p2sh: 0x05, hrp: "bc" },
   testnet: { p2pkh: 0x6f, p2sh: 0xc4, hrp: "tb" },
 } as const;
+
+/** CashAddr type of a script hash, 20 or 32 bytes long. */
+const CASHADDR_SCRIPT_TYPE = 1;
 
 const OP_0 = 0x00;
 const OP_1 = 0x51;
@@ -155,14 +175,23 @@ export function p2shProgram(script: Uint8Array): Uint8Array {
   return concatBytes(Uint8Array.of(OP_HASH160), pushOf(hash160(script)), Uint8Array.of(OP_EQUAL));
 }
 
+/** An address type and network not yet checked against the chain. */
+interface ScriptDestination {
+  readonly addressType: ScriptAddressType | CashScriptAddressType;
+  readonly network: ScriptNetwork;
+}
+
 /**
  * Refuses a script larger than the wrapper can ever spend.
  * @param script - Redeem or witness script
- * @param type - How it is paid to
+ * @param wrapper - How it is paid to and the most bytes that takes
  * @returns {void} Nothing; it throws when the script is too large
  */
-function assertScriptSize(script: Uint8Array, type: ScriptAddressType): void {
-  const limit = type === "p2sh" ? MAX_P2SH_SCRIPT_SIZE : MAX_P2WSH_SCRIPT_SIZE;
+function assertScriptSize(
+  script: Uint8Array,
+  wrapper: { readonly type: string; readonly limit: number },
+): void {
+  const { type, limit } = wrapper;
   if (script.length > limit) {
     throw new RangeError(
       `${type.toUpperCase()} takes a script of at most ${limit} bytes, this one is ${script.length}`,
@@ -171,20 +200,68 @@ function assertScriptSize(script: Uint8Array, type: ScriptAddressType): void {
 }
 
 /**
- * Writes the address that pays to a script: P2SH, P2WSH, or P2WSH nested in P2SH.
- * @param script - Redeem or witness script: 520 bytes at most for P2SH, 10,000 for the others
- * @param options - How the script is paid to and the network of the address
- * @returns {string} The address
- * @throws {TypeError} When the options are not an object
+ * Writes the CashAddr that pays to a script on Bitcoin Cash.
+ * @param script - Redeem script
+ * @param destination - Address type, refused unless P2SH or P2SH32, and network
+ * @returns {string} The address, prefix written out
  */
-export function address(script: Uint8Array, options: ScriptAddressOptions): string {
-  assertOptions(options, "address(script, { addressType, network })");
-  const { addressType: type } = options;
-  const network = readNetwork(options.network);
-  if (script.length === 0) throw new RangeError("Script must not be empty");
-  assertScriptSize(script, type);
+function cashAddress(script: Uint8Array, destination: ScriptDestination): string {
+  const { addressType: type, network } = destination;
+  if (type !== "p2sh" && type !== "p2sh32") {
+    throw new RangeError("Bitcoin Cash address type must be p2sh or p2sh32");
+  }
+  assertScriptSize(script, { type, limit: MAX_CASH_P2SH_SCRIPT_SIZE });
+  return encodeCashAddr(type === "p2sh" ? hash160(script) : sha256(sha256(script)), {
+    prefix: BITCOIN_CASH_PREFIXES[network],
+    type: CASHADDR_SCRIPT_TYPE,
+  });
+}
+
+/**
+ * Writes the Bitcoin address that pays to a script.
+ * @param script - Redeem or witness script
+ * @param destination - Address type, refused unless Bitcoin has it, and network
+ * @returns {string} The address
+ */
+function bitcoinAddress(script: Uint8Array, destination: ScriptDestination): string {
+  const { addressType: type, network } = destination;
+  const limit = type === "p2sh" ? MAX_P2SH_SCRIPT_SIZE : MAX_P2WSH_SCRIPT_SIZE;
+  assertScriptSize(script, { type, limit });
   if (type === "p2sh") return p2shAddress(script, network);
   if (type === "p2wsh") return segwitAddress(sha256(script), { version: 0, network });
   if (type === "p2sh-p2wsh") return p2shAddress(p2wshProgram(script), network);
   throw new RangeError("Address type must be p2sh, p2wsh or p2sh-p2wsh");
+}
+
+/**
+ * Reads the chain option, Bitcoin unless Bitcoin Cash is named.
+ * @param chain - Option value
+ * @returns {"bitcoin" | "bitcoincash"} The chain
+ */
+function readChain(chain: unknown): "bitcoin" | "bitcoincash" {
+  if (chain === undefined) return "bitcoin";
+  if (chain === "bitcoin" || chain === "bitcoincash") return chain;
+  throw new RangeError("Chain must be bitcoin or bitcoincash");
+}
+
+/**
+ * Writes the address that pays to a script: P2SH, P2WSH or P2WSH nested in P2SH on Bitcoin,
+ * P2SH or P2SH32 on Bitcoin Cash.
+ * @param script - Redeem or witness script: on Bitcoin 520 bytes at most for P2SH and 10,000 for
+ *   the others, on Bitcoin Cash 9,997
+ * @param options - Chain, how the script is paid to and the network of the address
+ * @returns {string} The address
+ * @throws {TypeError} When the options are not an object
+ */
+export function address(
+  script: Uint8Array,
+  options: ScriptAddressOptions | CashScriptAddressOptions,
+): string {
+  assertOptions(options, "address(script, { chain, addressType, network })");
+  const chain = readChain(options.chain);
+  const destination = { addressType: options.addressType, network: readNetwork(options.network) };
+  if (script.length === 0) throw new RangeError("Script must not be empty");
+  return chain === "bitcoincash"
+    ? cashAddress(script, destination)
+    : bitcoinAddress(script, destination);
 }
