@@ -2,7 +2,7 @@ import { concatBytes } from "../utils/bytes.ts";
 import { bech32m, fromWordsUnsafe, type Bech32Words } from "@agntn/encodings/bech32";
 import { BIP44 } from "../utils/bip44/index.ts";
 import { hash160 } from "../utils/address.ts";
-import { AbstractBitcoinMessageBlockchain } from "../utils/bitcoin.ts";
+import { AbstractBitcoinKeyBlockchain } from "../utils/bitcoin.ts";
 import { decodePublicKey } from "../utils/secp256k1/public.ts";
 import { decodeBase58Check, encodeBase58Check } from "../utils/encoding.ts";
 import type { Options } from "../types.ts";
@@ -42,16 +42,14 @@ function hasTransparentPrefix(address: string, prefix: Uint8Array): boolean {
 }
 
 /**
- * Transparent Zcash wallets: P2PKH in base58 under a two byte version, and zcashd message
- * signatures, which hash the Bitcoin way under Zcash's own preamble. Sapling, Orchard and
+ * Transparent Zcash wallets: P2PKH in base58 under a two byte version. Sapling, Orchard and
  * unified addresses are shielded and out of scope, so `validateAddress` refuses them.
  * Zcash has no SegWit, and the library's `p2sh` type wraps P2WPKH, which anyone could spend
  * there, so `legacy` is the only type it writes.
  */
-export class Zcash extends AbstractBitcoinMessageBlockchain {
+export class Zcash extends AbstractBitcoinKeyBlockchain {
   override readonly name = "zcash";
   override readonly bip44 = BIP44.ZCASH;
-  protected override readonly messagePreamble = "\u0016Zcash Signed Message:\n";
 
   constructor(options?: Options) {
     super(options);

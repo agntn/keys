@@ -1,7 +1,7 @@
 ---
 title: Stellar
 icon: i-token-xlm
-description: ed25519 with the public key wrapped as a G StrKey, and message signing the way SEP-53 says.
+description: ed25519 with the public key wrapped as a G StrKey, base32 with a checksum.
 ---
 
 ::chain-facts{driver="stellar" curve="ed25519" formats="StrKey" coin="148"}
@@ -46,17 +46,3 @@ stellarChain.deriveHDWallet(mnemonic, { path: "m/44'/148'/0'" }).address; // GDR
 ```
 
 That is the path SEP-0005 wallets, Freighter among them, walk for the first account. `stellarChain.getDerivationPath({ account: x })` writes it for account `x`, and there's no change or index level to ask for. The SEP's own test vectors are in the test suite.
-
-## Signing
-
-`signMessage` signs what the Stellar SDK's `Keypair.signMessage` signs under SEP-53: SHA-256 over `"Stellar Signed Message:\n"` and the message bytes, then plain ed25519 over that digest. The same key gives the same 64 bytes here and there, and `verifyMessage` on either side accepts them.
-
-```js
-const signature = stellarChain.signMessage("hello", { privateKey });
-stellarChain.verifyMessage("hello", { signature, publicKey }); // true
-
-import { Keypair } from "@stellar/stellar-sdk";
-Keypair.fromPublicKey(address).verifyMessage("hello", hexToBytes(signature)); // true
-```
-
-A signature over the raw bytes, without the prefix, is what `Keypair.sign` produces for transaction hashes. It is not a message signature, and `verifyMessage` rejects it.

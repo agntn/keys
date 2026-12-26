@@ -1,4 +1,4 @@
-/** Pi extension exposing blockchain key, mnemonic, address, and signing tools. */
+/** Pi extension exposing blockchain key, mnemonic and address tools. */
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";

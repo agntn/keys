@@ -1,7 +1,7 @@
 ---
 title: Base
 icon: i-token-base
-description: Ethereum's driver under another name. Same key. Same address. Same signatures.
+description: Ethereum's driver under another name. Same key. Same address. Same checksum.
 ---
 
 ::chain-facts{driver="base" curve="secp256k1" formats="EIP-55 hex" coin="60"}
@@ -25,7 +25,7 @@ const privateKey = "000000000000000000000000000000000000000000000000000000000000
 baseChain.getAddress(baseChain.getKeyPublic(privateKey)); // 0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf
 ```
 
-Same address as Ethereum for the same key, same EIP-55 checksum, same `personal_sign` preamble on `signMessage`. Everything on the [Ethereum page](/blockchains/ethereum) applies verbatim.
+Same address as Ethereum for the same key, same EIP-55 checksum. Everything on the [Ethereum page](/blockchains/ethereum) applies verbatim.
 
 ## So why a separate driver
 

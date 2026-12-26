@@ -18,7 +18,7 @@ import {
 /** The hash type a 64-byte Taproot signature implies, committing like `SIGHASH_ALL`. */
 export const SIGHASH_DEFAULT = 0x00;
 
-/** Signs every input and output; the one type BIP322 takes from an ECDSA signature. */
+/** Signs every input and output. */
 export const SIGHASH_ALL = 0x01;
 
 /** Signs no output. */
@@ -175,14 +175,11 @@ export function legacySighash(
     return SINGLE_BUG_DIGEST.slice();
   }
   const code = withoutCodeSeparators(scriptCode);
-  const unsigned = serializeTransaction(
-    {
-      ...transaction,
-      inputs: legacyInputs(transaction, { index, scriptCode: code, parts }),
-      outputs: legacyOutputs(transaction, { index, base: parts.base }),
-    },
-    false,
-  );
+  const unsigned = serializeTransaction({
+    ...transaction,
+    inputs: legacyInputs(transaction, { index, scriptCode: code, parts }),
+    outputs: legacyOutputs(transaction, { index, base: parts.base }),
+  });
   return hash256(concatBytes(unsigned, uint32(hashType >>> 0)));
 }
 

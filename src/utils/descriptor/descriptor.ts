@@ -1,6 +1,5 @@
 import { sha256 } from "@agntn/hashes";
 import { hash160, taggedHash } from "../address.ts";
-import { tapBranch, tweakedKey } from "../bip322/taproot.ts";
 import { concatBytes } from "../bytes.ts";
 import { encodeBase58Check } from "../encoding.ts";
 import { HARDENED_OFFSET } from "../hd-index.ts";
@@ -26,6 +25,7 @@ import {
   splitChecksum,
 } from "./checksum.ts";
 import { parseKey, type DescriptorKey, type KeyScope } from "./keys.ts";
+import { tapBranch, tweakedKey } from "./taproot.ts";
 
 /** Network of the addresses. */
 export interface DescriptorOptions {

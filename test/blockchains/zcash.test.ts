@@ -1,33 +1,8 @@
-import { secp256k1 } from "@noble/curves/secp256k1.js";
-import { sha256 } from "@agntn/hashes";
-import { hex } from "@agntn/encodings/hex";
-import { concatBytes } from "../../src/utils/bytes.ts";
-import { base64 } from "@agntn/encodings/base64";
 import { describe, expect, it } from "vite-plus/test";
 import { blockchains, getBlockchainPath } from "../../src/index.ts";
 import { decode as decodeWIF } from "../../src/utils/wif/index.ts";
-import Bitcoin from "../../src/blockchains/bitcoin.ts";
 import Zcash, { Zcash as NamedZcash } from "../../src/blockchains/zcash.ts";
-import {
-  bip39TestVectors,
-  secp256k1TestVectors,
-  testMessages,
-  zcashTestVectors as vector,
-} from "../fixtures.ts";
-
-/**
- * The digest zcashd signs, written out here instead of borrowed from the driver: compact size
- * lengths and double SHA-256 over the magic string and the message.
- * @param message - Message text
- * @returns {Uint8Array} The 32 byte digest
- */
-function zcashdDigest(message: string): Uint8Array {
-  const magic = new TextEncoder().encode("Zcash Signed Message:\n");
-  const body = new TextEncoder().encode(message);
-  return sha256(
-    sha256(concatBytes(Uint8Array.of(magic.length), magic, Uint8Array.of(body.length), body)),
-  );
-}
+import { bip39TestVectors, secp256k1TestVectors, zcashTestVectors as vector } from "../fixtures.ts";
 
 describe("Zcash", () => {
   it("loads through the public registry with SLIP-0044 coin type 133", async () => {
@@ -109,62 +84,6 @@ describe("Zcash", () => {
       expect(chain.validateAddress(address)).toBe(false);
     }
     expect(chain.validateAddress("")).toBe(false);
-  });
-
-  it("verifies Zallet's signature under the key it recovers to", () => {
-    const chain = new Zcash();
-    const { address, message, signature } = vector.signed;
-    const compact = base64.decode(signature);
-    const recovery = (compact[0]! - 27) & 3;
-    const publicKey = hex.encode(
-      secp256k1.recoverPublicKey(
-        concatBytes(Uint8Array.of(recovery), compact.slice(1)),
-        zcashdDigest(message),
-        { prehash: false },
-      ),
-    );
-    expect(chain.getAddress(publicKey)).toBe(address);
-    const rs = hex.encode(compact.slice(1));
-    expect(chain.verifyMessage(message, { signature: rs, publicKey })).toBe(true);
-    expect(chain.verifyMessage(`${message}!`, { signature: rs, publicKey })).toBe(false);
-    expect(chain.verifyMessage(message, { signature, publicKey })).toBe(true);
-    expect(chain.recoverMessageSigner(message, signature)).toEqual({
-      publicKey,
-      addressType: "legacy",
-    });
-  });
-
-  it("signs the digest zcashd signs and round trips", () => {
-    const chain = new Zcash();
-    const { privateKey, publicKeyCompressed } = secp256k1TestVectors;
-    const signed = chain.signMessage(testMessages.simple, { privateKey });
-    const expected = secp256k1.sign(zcashdDigest(testMessages.simple), hex.decode(privateKey), {
-      prehash: false,
-    });
-    expect(signed).toBe(hex.encode(expected));
-    expect(
-      chain.verifyMessage(testMessages.simple, {
-        signature: signed,
-        publicKey: publicKeyCompressed,
-      }),
-    ).toBe(true);
-  });
-
-  it("uses its own preamble, so a Bitcoin signature does not carry over", () => {
-    const chain = new Zcash();
-    const bitcoin = new Bitcoin();
-    const { privateKey, publicKeyCompressed } = secp256k1TestVectors;
-    for (const message of Object.values(testMessages)) {
-      const signature = bitcoin.signMessage(message, { privateKey });
-      expect(chain.signMessage(message, { privateKey })).not.toBe(signature);
-      expect(chain.verifyMessage(message, { signature, publicKey: publicKeyCompressed })).toBe(
-        false,
-      );
-    }
-    const core = bitcoin.signMessage("hello", { privateKey, recovered: true });
-    expect(chain.verifyMessage("hello", { signature: core, publicKey: publicKeyCompressed })).toBe(
-      false,
-    );
   });
 
   it("derives the receive address Ledger Live gives for the public test mnemonic", () => {

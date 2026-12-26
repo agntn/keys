@@ -1,5 +1,4 @@
 import { sha256 } from "@agntn/hashes";
-import { encodeCompactSize } from "../bitcoin.ts";
 import { concatBytes } from "../bytes.ts";
 
 /** One transaction input; `txid` keeps the byte order of the hash, not the reversed hex. */
@@ -57,6 +56,30 @@ export function uint64(value: bigint): Uint8Array {
 }
 
 /**
+ * Writes a length as Bitcoin's CompactSize: one byte below 253, then 3 or 5 bytes.
+ * @param value - Unsigned 32-bit integer
+ * @returns {Uint8Array} The shortest form
+ */
+function encodeCompactSize(value: number): Uint8Array {
+  if (value < 0xfd) return new Uint8Array([value]);
+  if (value <= 0xffff) {
+    const buffer = new Uint8Array(3);
+    buffer[0] = 0xfd;
+    buffer[1] = value & 0xff;
+    buffer[2] = (value >> 8) & 0xff;
+    return buffer;
+  }
+
+  const buffer = new Uint8Array(5);
+  buffer[0] = 0xfe;
+  buffer[1] = value & 0xff;
+  buffer[2] = (value >> 8) & 0xff;
+  buffer[3] = (value >> 16) & 0xff;
+  buffer[4] = (value >> 24) & 0xff;
+  return buffer;
+}
+
+/**
  * Prefixes bytes with their length as a CompactSize.
  * @param bytes - Bytes to frame
  * @returns {Uint8Array} Length, then the bytes
@@ -84,47 +107,22 @@ export function serializeOutput(output: Readonly<TransactionOutput>): Uint8Array
 }
 
 /**
- * Serializes a witness stack: the item count, then each item with its length.
- * @param stack - Witness items
- * @returns {Uint8Array} The stack bytes, the form a BIP322 simple signature takes
- */
-export function encodeWitness(stack: readonly Uint8Array[]): Uint8Array {
-  return concatBytes(encodeCompactSize(stack.length), ...stack.map((item) => varBytes(item)));
-}
-
-/**
- * Serializes a transaction, with the BIP144 marker and witnesses when asked and any input has one.
+ * Serializes a transaction without its witnesses, the form a legacy sighash covers.
  * @param transaction - Transaction to write
- * @param withWitness - Whether to write witnesses; the txid leaves them out
  * @returns {Uint8Array} The transaction bytes
  */
-export function serializeTransaction(
-  transaction: Readonly<Transaction>,
-  withWitness: boolean,
-): Uint8Array {
-  const segwit = withWitness && transaction.inputs.some((input) => input.witness.length > 0);
+export function serializeTransaction(transaction: Readonly<Transaction>): Uint8Array {
   const inputs = transaction.inputs.map((input) =>
     concatBytes(outpoint(input), varBytes(input.scriptSig), uint32(input.sequence)),
   );
   return concatBytes(
     uint32(transaction.version),
-    segwit ? Uint8Array.of(0, 1) : new Uint8Array(0),
     encodeCompactSize(inputs.length),
     ...inputs,
     encodeCompactSize(transaction.outputs.length),
     ...transaction.outputs.map((output) => serializeOutput(output)),
-    ...(segwit ? transaction.inputs.map((input) => encodeWitness(input.witness)) : []),
     uint32(transaction.lockTime),
   );
-}
-
-/**
- * Hashes a transaction without its witnesses, the txid in the byte order an outpoint holds.
- * @param transaction - Transaction to hash
- * @returns {Uint8Array} 32 bytes, reversed against the hex an explorer prints
- */
-export function transactionId(transaction: Readonly<Transaction>): Uint8Array {
-  return hash256(serializeTransaction(transaction, false));
 }
 
 /** Reads consensus encoded bytes front to back, refusing a short read. */
@@ -326,17 +324,4 @@ export function decode(transaction: string): Transaction {
   } catch (error) {
     throw new RangeError(`Transaction ${error instanceof Error ? error.message : "is unreadable"}`);
   }
-}
-
-/**
- * Reads a serialized witness stack, the body of a BIP322 simple signature.
- * @param bytes - The stack bytes
- * @returns {Uint8Array[]} The items
- * @throws {RangeError} When the bytes end early or run past the stack
- */
-export function decodeWitness(bytes: Uint8Array): Uint8Array[] {
-  const reader = new ByteReader(bytes);
-  const stack = reader.witness();
-  if (!reader.done) throw new RangeError("has bytes past its end");
-  return stack;
 }

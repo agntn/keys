@@ -1,24 +1,13 @@
-import { base64 } from "@agntn/encodings/base64";
-import { hex } from "@agntn/encodings/hex";
 import { describe, expect, it } from "vite-plus/test";
 import { blockchains, getBlockchainPath } from "../../src/index.ts";
-import Bitcoin from "../../src/blockchains/bitcoin.ts";
 import BitcoinGold, { BitcoinGold as NamedBitcoinGold } from "../../src/blockchains/bitcoingold.ts";
 import { decode as decodeWIF } from "../../src/utils/wif/index.ts";
 import {
   bip39TestVectors,
   bitcoinGoldTestVectors as vector,
   secp256k1TestVectors,
-  testMessages,
 } from "../fixtures.ts";
-
-/**
- * The r||s half of a compact signature, whose first byte is the recovery header.
- * @param signature - Compact signature in base64
- * @returns {string} r||s as hex
- */
-const compactToRS = (signature: string): string => hex.encode(base64.decode(signature).slice(1));
-const signedKey = decodeWIF(vector.signed.wif, { chain: "bitcoin", network: "testnet" }).privateKey;
+const walletKey = decodeWIF(vector.wallet.wif, { chain: "bitcoin", network: "testnet" }).privateKey;
 
 describe("Bitcoin Gold", () => {
   it("loads through the public registry with SLIP-0044 coin type 156", async () => {
@@ -32,17 +21,17 @@ describe("Bitcoin Gold", () => {
     expect(() => new BitcoinGold({ network: "regtest" })).toThrow("mainnet and testnet only");
   });
 
-  it("writes the node's signing key in every format under Bitcoin Gold's prefixes", () => {
+  it("writes the node's test key in every format under Bitcoin Gold's prefixes", () => {
     const mainnet = new BitcoinGold();
     const testnet = new BitcoinGold({ network: "testnet" });
-    const publicKey = mainnet.getKeyPublic(signedKey);
-    expect(publicKey).toBe(vector.signed.publicKey);
-    expect(signedKey).toBe(vector.signed.privateKey);
-    expect(testnet.getAddress(publicKey)).toBe(vector.signed.address);
-    expect(testnet.getAddress(publicKey, "segwit")).toBe(vector.signed.segwitTestnetAddress);
-    expect(mainnet.getAddress(publicKey)).toBe(vector.signed.legacyAddress);
-    expect(mainnet.getAddress(publicKey, "p2sh")).toBe(vector.signed.p2shAddress);
-    expect(mainnet.getAddress(publicKey, "segwit")).toBe(vector.signed.segwitAddress);
+    const publicKey = mainnet.getKeyPublic(walletKey);
+    expect(publicKey).toBe(vector.wallet.publicKey);
+    expect(walletKey).toBe(vector.wallet.privateKey);
+    expect(testnet.getAddress(publicKey)).toBe(vector.wallet.address);
+    expect(testnet.getAddress(publicKey, "segwit")).toBe(vector.wallet.segwitTestnetAddress);
+    expect(mainnet.getAddress(publicKey)).toBe(vector.wallet.legacyAddress);
+    expect(mainnet.getAddress(publicKey, "p2sh")).toBe(vector.wallet.p2shAddress);
+    expect(mainnet.getAddress(publicKey, "segwit")).toBe(vector.wallet.segwitAddress);
     expect(mainnet.getAddress(publicKey, "p2wsh")).toMatch(/^btg1q.{58}$/u);
   });
 
@@ -88,42 +77,6 @@ describe("Bitcoin Gold", () => {
     expect(chain.validateAddress("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4")).toBe(false);
     expect(chain.validateAddress(vector.mainnet[0].replace(/G$/u, "H"))).toBe(false);
     expect(chain.validateAddress("")).toBe(false);
-  });
-
-  it("signs the node's signmessagewithprivkey vector byte for byte", () => {
-    const chain = new BitcoinGold({ network: "testnet" });
-    const { message, signature } = vector.signed;
-    const signed = chain.signMessage(message, { privateKey: signedKey });
-    expect(signed).toBe(compactToRS(signature));
-    expect(
-      chain.verifyMessage(message, { signature: signed, publicKey: chain.getKeyPublic(signedKey) }),
-    ).toBe(true);
-    expect(
-      chain.verifyMessage(`${message}!`, {
-        signature: signed,
-        publicKey: chain.getKeyPublic(signedKey),
-      }),
-    ).toBe(false);
-    expect(chain.signMessage(message, { privateKey: signedKey, recovered: true })).toBe(signature);
-    const signer = chain.recoverMessageSigner(message, signature);
-    expect(chain.getAddress(signer.publicKey, signer.addressType)).toBe(vector.signed.address);
-  });
-
-  it("uses its own preamble, so a Bitcoin signature does not carry over", () => {
-    const chain = new BitcoinGold();
-    const bitcoin = new Bitcoin();
-    const { privateKey, publicKeyCompressed } = secp256k1TestVectors;
-    for (const message of Object.values(testMessages)) {
-      const signature = bitcoin.signMessage(message, { privateKey });
-      expect(chain.signMessage(message, { privateKey })).not.toBe(signature);
-      expect(chain.verifyMessage(message, { signature, publicKey: publicKeyCompressed })).toBe(
-        false,
-      );
-    }
-    const core = bitcoin.signMessage("hello", { privateKey, recovered: true });
-    expect(chain.verifyMessage("hello", { signature: core, publicKey: publicKeyCompressed })).toBe(
-      false,
-    );
   });
 
   it.each([

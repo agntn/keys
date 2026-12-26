@@ -1,7 +1,7 @@
 ---
 title: Dash
 icon: i-token-dash
-description: Bitcoin's P2PKH recipe behind an X. One address type and a message preamble that still says DarkCoin.
+description: Bitcoin's P2PKH recipe behind an X. One address type, because Dash never adopted SegWit.
 ---
 
 ::chain-facts{driver="dash" curve="secp256k1" formats="legacy P2PKH" coin="5"}
@@ -72,10 +72,6 @@ decode("XK9kG3y8JeDgSNrXdomWiCiBMs7D2eNJSrux1rx7GuGLWpMxEH3w", { chain: "dash" }
 
 Version `0xcc` on mainnet, so compressed keys start with `X` and uncompressed ones with `7`. That's the string `dumpprivkey` gives you. Testnet is `0xef`, the Bitcoin one, so a Dash testnet key and a Bitcoin testnet key are the same string.
 
-## Signing
-
-Dash was DarkCoin until 2015, and the message preamble never got the rename. Dash Core signs under `"\x19DarkCoin Signed Message:\n"` to this day, then does what Bitcoin does: compact size lengths, double SHA-256, secp256k1. So a Bitcoin signature doesn't verify here, and the other way round. The `message_sign` case in Dash Core's `util_tests.cpp` matches byte for byte once you drop its header byte. Ask for `{ recovered: true }` and the header stays, so you get Dash Core's base64 exactly.
-
 ## Where it lives
 
-`src/blockchains/dash.ts` has the version bytes and the preamble. Looking for the code that writes the `X` address? That's `AbstractBitcoinP2PKHBlockchain` in `src/utils/bitcoin.ts`. Bitcoin SV, Dogecoin and Pepecoin share it with Dash.
+`src/blockchains/dash.ts` has the version bytes. Looking for the code that writes the `X` address? That's `AbstractBitcoinP2PKHBlockchain` in `src/utils/bitcoin.ts`. Bitcoin SV, Dogecoin and Pepecoin share it with Dash.

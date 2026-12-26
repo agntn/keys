@@ -36,7 +36,7 @@ const { copied, copy } = useCopied();
 
       <h1 class="hero-title">One key. <span>Every chain.</span></h1>
       <p class="hero-lead">
-        Key generation, address derivation and message signing for
+        Key generation and address derivation for
         {{ spellOut(CHAINS.length).toLowerCase() }} blockchains, typed and
         built on our own curves and hashes, with scure for HD. One interface in TypeScript, the same tools
         over MCP, Pi, OMP and the AI SDK, and nothing ever leaves the process.

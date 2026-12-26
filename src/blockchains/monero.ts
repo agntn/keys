@@ -21,19 +21,7 @@ import {
   randomBytes,
 } from "../utils/bytes.ts";
 import { decodeMoneroSeed } from "../utils/monero-seed.ts";
-import { assertSignOptions, assertVerifyOptions } from "../utils/options.ts";
-import { assertNoRecoveryByte } from "../utils/signing.ts";
-import type {
-  AddressType,
-  Curve,
-  KeyOptions,
-  MoneroSigningKey,
-  Options,
-  SignMessageOptions,
-  VerifyMessageOptions,
-  Wallet,
-  WalletOptions,
-} from "../types.ts";
+import type { AddressType, Curve, KeyOptions, Options, Wallet, WalletOptions } from "../types.ts";
 
 /** Network bytes of the three address kinds, one set per network Monero runs. */
 interface AddressPrefixes {
@@ -68,21 +56,6 @@ const MAX_SUBADDRESS_INDEX = 0xffffffff;
 
 /** Domain tag wallet2 hashes in front of the view key for every subaddress. */
 const SUBADDRESS_TAG = new TextEncoder().encode("SubAddr\0");
-
-/** Domain tag `get_message_hash` opens every SigV2 digest with, the NUL included. */
-const MESSAGE_TAG = new TextEncoder().encode("MoneroMessageSignature\0");
-
-/** The mode byte SigV2 hashes, so a signature by one key never passes as the other's. */
-const SIGNING_MODES: Readonly<Record<MoneroSigningKey, number>> = { spend: 0, view: 1 };
-
-/** Header of the signatures wallet2 writes today, bound to both keys and the mode. */
-const SIGNATURE_V2 = "SigV2";
-
-/** Header of the older signatures over the bare keccak256 of the message, still read by wallets. */
-const SIGNATURE_V1 = "SigV1";
-
-/** Bytes of a signature: the challenge `c`, then the response `r`. */
-const SIGNATURE_BYTES = 64;
 
 /** Monero's base58: every eight bytes as eleven characters, whatever their value. */
 const BLOCKS = { blocks: true } as const;
@@ -129,15 +102,6 @@ function spendScalar(keyPrivate: string): bigint {
   const scalar = reduceScalar(bytes);
   if (scalar === 0n) throw new RangeError("Monero private key reduces to zero mod l");
   return scalar;
-}
-
-/**
- * A secret times G as 32 bytes, in the same steps for any scalar.
- * @param secret - A scalar from 1 to l minus 1
- * @returns {Uint8Array} The public key
- */
-function timesG(secret: bigint): Uint8Array {
-  return Uint8Array.fromHex(multiplyGenerator(secret));
 }
 
 /**
@@ -246,21 +210,6 @@ function subaddressScalar(viewKey: Uint8Array, at: SubaddressIndex): bigint {
 }
 
 /**
- * The secrets `wallet2::sign` uses: the wallet's own at 0/0, else `b + m` and `a * (b + m)`.
- * @param spend - The wallet's private spend key `b`
- * @param at - The account and the address index
- * @returns {readonly [bigint, bigint]} The spend secret, then the view secret
- * @throws {RangeError} When an index falls outside 0 to 2^32 - 1
- */
-function addressSecrets(spend: bigint, at: SubaddressIndex): readonly [bigint, bigint] {
-  const view = viewScalar(spend);
-  const m = subaddressScalar(scalarBytes(view), at);
-  if (at.account === 0 && at.index === 0) return [spend, view];
-  const subSpend = mod(spend + m, curve.l);
-  return [subSpend, mod(view * subSpend, curve.l)];
-}
-
-/**
  * Appends four bytes of keccak256 and writes the result in Monero's block base58.
  * @param body - Network byte and everything the address carries before its checksum
  * @returns {string} The address
@@ -280,147 +229,6 @@ function refuseWalletAddressType(type: AddressType | undefined): void {
   throw new RangeError(
     `A Monero wallet writes its standard address, not ${JSON.stringify(type)}; pick a subaddress by its account and index instead`,
   );
-}
-
-/**
- * The bytes a wallet signs: a string as UTF-8, bytes as they are.
- * @param message - The message
- * @returns {Uint8Array} Its bytes
- */
-function messageBytes(message: string | Uint8Array): Uint8Array {
-  return typeof message === "string" ? new TextEncoder().encode(message) : message;
-}
-
-/**
- * Writes a length the way Monero's `write_varint` does: seven bits a byte, low bits first.
- * @param value - The length
- * @returns {Uint8Array} One byte below 128, more above it
- */
-function varint(value: number): Uint8Array {
-  const bytes: number[] = [];
-  let rest = value;
-  while (rest >= 0x80) {
-    bytes.push((rest % 0x80) | 0x80);
-    rest = Math.floor(rest / 0x80);
-  }
-  bytes.push(rest);
-  return Uint8Array.from(bytes);
-}
-
-/** The public keys of the address a SigV2 digest binds, and which of them signs. */
-interface SignedAddress {
-  /** The public spend key of the address. */
-  readonly spend: Uint8Array;
-  /** The public view key of the address. */
-  readonly view: Uint8Array;
-  /** 0 when the spend key signs, 1 when the view key does. */
-  readonly mode: number;
-}
-
-/**
- * The SigV2 digest of `get_message_hash`: the tag, both public keys, the mode and the message.
- * @param message - The message bytes
- * @param address - Both public keys and the mode
- * @returns {Uint8Array} 32 bytes of keccak256
- */
-function messageHash(message: Uint8Array, address: SignedAddress): Uint8Array {
-  const { spend, view, mode } = address;
-  return keccak256(
-    concatBytes(MESSAGE_TAG, spend, view, Uint8Array.of(mode), varint(message.length), message),
-  );
-}
-
-/**
- * The challenge of `generate_signature`: keccak256 of digest, key and commitment, mod l.
- * @param hash - The signed digest
- * @param signer - The public key that signs and the nonce point, both as 32 bytes
- * @returns {bigint} The scalar `c`
- */
-function challenge(
-  hash: Uint8Array,
-  signer: { readonly key: Uint8Array; readonly commitment: Uint8Array },
-): bigint {
-  return reduceScalar(keccak256(concatBytes(hash, signer.key, signer.commitment)));
-}
-
-/**
- * Monero's `generate_signature`: a fresh nonce k, then `c` over kG and `r = k - c * secret`.
- * @param hash - The digest to sign
- * @param signer - The private key and its public key
- * @returns {Uint8Array} 64 bytes, `c` then `r`, both little endian
- */
-function schnorrSign(
-  hash: Uint8Array,
-  signer: { readonly key: Uint8Array; readonly secret: bigint },
-): Uint8Array {
-  const { key, secret } = signer;
-  for (;;) {
-    const nonce = randomScalar();
-    const c = challenge(hash, { key, commitment: timesG(nonce) });
-    const r = mod(nonce - c * secret, curve.l);
-    if (c !== 0n && r !== 0n) return concatBytes(scalarBytes(c), scalarBytes(r));
-  }
-}
-
-/**
- * Monero's `check_signature`: canonical scalars, a commitment that isn't the identity, same `c`.
- * @param hash - The signed digest
- * @param signed - The public key, already checked to be a point, and 64 bytes of `c` then `r`
- * @returns {boolean} Whether `key` signed `hash`
- */
-function schnorrCheck(
-  hash: Uint8Array,
-  signed: { readonly key: Uint8Array; readonly signature: Uint8Array },
-): boolean {
-  const { key, signature } = signed;
-  const c = bytesToNumberLE(signature.subarray(0, 32));
-  const r = bytesToNumberLE(signature.subarray(32));
-  if (c === 0n || c >= curve.l || r >= curve.l) return false;
-  const commitment = addPoints(multiplyPoint(key.toHex(), c), multiplyGenerator(r));
-  return (
-    !isIdentity(commitment) &&
-    challenge(hash, { key, commitment: Uint8Array.fromHex(commitment) }) === c
-  );
-}
-
-/**
- * Reads the mode byte of the key the caller picked, refusing a name that is neither key.
- * @param signingKey - `spend`, `view` or left out for the spend key
- * @returns {number} The mode byte
- * @throws {RangeError} When the name is neither `spend` nor `view`
- */
-function signingMode(signingKey: MoneroSigningKey | undefined): number {
-  const name = signingKey ?? "spend";
-  if (!Object.hasOwn(SIGNING_MODES, name)) {
-    throw new RangeError(
-      `A Monero message is signed by the spend or the view key, not ${JSON.stringify(name)}`,
-    );
-  }
-  return SIGNING_MODES[name];
-}
-
-/**
- * Splits a signature into its version and bytes, refusing text no wallet would print.
- * @param signature - `SigV1` or `SigV2`, then 64 bytes in Monero's block base58
- * @returns {Readonly<{ v2: boolean; bytes: Uint8Array }>} Whether it is V2, and `c` then `r`
- * @throws {RangeError} On another header, text off the alphabet or a length other than 64 bytes
- */
-function readSignature(signature: string): Readonly<{ v2: boolean; bytes: Uint8Array }> {
-  const header = signature.slice(0, SIGNATURE_V2.length);
-  if (header !== SIGNATURE_V2 && header !== SIGNATURE_V1) {
-    throw new RangeError("A Monero signature starts with SigV2 or SigV1, as wallets print it");
-  }
-  let bytes: Uint8Array;
-  try {
-    bytes = base58.decode(signature.slice(header.length), BLOCKS);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new RangeError(`Monero signature after ${header}, ${reason}`, { cause: error });
-  }
-  if (bytes.length !== SIGNATURE_BYTES) {
-    throw new RangeError("A Monero signature holds 64 bytes after its header: c, then r");
-  }
-  return { v2: header === SIGNATURE_V2, bytes };
 }
 
 /** Monero standard, sub and integrated addresses; the private key is the spend key alone. */
@@ -633,57 +441,6 @@ export class Monero extends AbstractBlockchain {
     if (bytes.length === INTEGRATED_ADDRESS_BYTES) return prefix === this.integratedAddressPrefix;
     if (bytes.length !== ADDRESS_BYTES) return false;
     return prefix === this.addressPrefix || prefix === this.subaddressPrefix;
-  }
-
-  /**
-   * Signs a message like `monero-wallet-cli sign`: SigV2 for the standard address or a subaddress.
-   * @param message - The message, UTF-8 when it is a string
-   * @param options - The private spend key as hex, the view key comes from it;
-   * `signingKey: "view"` signs with the view key, as `sign --view` does;
-   * `account` and `addressIndex` sign as that subaddress, like `sign <account>,<index>`
-   * @returns {string} `SigV2` and 88 characters of block base58
-   * @throws {RangeError} When the key isn't 32 bytes or reduces to zero, `signingKey` names
-   * neither key, or an index falls outside 0 to 2^32 - 1
-   * @throws {SyntaxError} When the key isn't hex
-   * @throws {Error} When `recovered` is set, since SigV2 carries no recovery byte
-   */
-  override signMessage(message: string | Uint8Array, options: SignMessageOptions): string {
-    assertSignOptions(options);
-    const { privateKey, account = 0, addressIndex = 0, ...signingOptions } = options;
-    assertNoRecoveryByte(signingOptions, "Monero signs SigV2, with no recovery byte");
-    const mode = signingMode(signingOptions.signingKey);
-    const [spend, view] = addressSecrets(spendScalar(privateKey), { account, index: addressIndex });
-    const spendKey = timesG(spend);
-    const viewKey = timesG(view);
-    const hash = messageHash(messageBytes(message), { spend: spendKey, view: viewKey, mode });
-    const signature =
-      mode === SIGNING_MODES.view
-        ? schnorrSign(hash, { key: viewKey, secret: view })
-        : schnorrSign(hash, { key: spendKey, secret: spend });
-    return SIGNATURE_V2 + base58.encode(signature, BLOCKS);
-  }
-
-  /**
-   * Checks a SigV2 or SigV1 signature like `monero-wallet-cli verify`, under either key.
-   * @param message - The message, UTF-8 when it is a string
-   * @param options - The signature as the wallet printed it, and the public spend key then the
-   * public view key of the address, 64 bytes of hex; a subaddress signature checks against the
-   * pair of that subaddress
-   * @returns {boolean} Whether the spend or the view key of the address signed the message
-   * @throws {RangeError} When the signature or the key cannot be read, so it never reads as invalid
-   * @throws {SyntaxError} When the key isn't hex
-   */
-  override verifyMessage(message: string | Uint8Array, options: VerifyMessageOptions): boolean {
-    assertVerifyOptions(options);
-    const { v2, bytes } = readSignature(options.signature);
-    const [spend, view] = splitKeyPublic(options.publicKey);
-    const data = messageBytes(message);
-    const digest = (mode: number): Uint8Array =>
-      v2 ? messageHash(data, { spend, view, mode }) : keccak256(data);
-    return (
-      schnorrCheck(digest(SIGNING_MODES.spend), { key: spend, signature: bytes }) ||
-      schnorrCheck(digest(SIGNING_MODES.view), { key: view, signature: bytes })
-    );
   }
 }
 

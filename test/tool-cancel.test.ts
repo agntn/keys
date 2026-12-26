@@ -1,16 +1,11 @@
 import { invokeTool } from "@agntn/tools";
 import { describe, expect, it } from "vite-plus/test";
 import { keysTools } from "../src/tools.ts";
-import { secp256k1TestVectors } from "./fixtures.ts";
 
-const { privateKey } = secp256k1TestVectors;
-
-/** One valid call for each tool that mints or signs. */
+/** One valid call for each tool that mints a key. */
 const writes: readonly (readonly [string, Readonly<Record<string, unknown>>])[] = [
   ["keys_wallet_generate", { chain: "bitcoin" }],
   ["keys_bip39_generate", {}],
-  ["keys_message_sign", { chain: "bitcoin", message: "hi", privateKey }],
-  ["keys_bip322_sign", { message: "hi", privateKey, addressType: "segwit" }],
 ];
 
 describe("cancelled calls", () => {

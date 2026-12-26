@@ -6,7 +6,7 @@ export default defineAppConfig({
   seo: {
     title: "@agntn/keys",
     description:
-      "Cryptographic key generation, derivation, addresses, and message signing across blockchains.",
+      "Cryptographic key generation, derivation and addresses across blockchains.",
     schema: {
       type: "SoftwareApplication",
       applicationCategory: "DeveloperApplication",

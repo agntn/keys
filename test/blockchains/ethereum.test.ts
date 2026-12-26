@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { secp256k1 } from "@noble/curves/secp256k1.js";
-import { hex } from "@agntn/encodings/hex";
-import { bip39TestVectors, ethereumTestVectors, evmRecoverTestVectors } from "../fixtures";
-import { hashTypedData, useBlockchain } from "../../src";
+import { bip39TestVectors, ethereumTestVectors } from "../fixtures";
+import { useBlockchain } from "../../src";
 import Ethereum from "../../src/blockchains/ethereum";
 import type { Options } from "../../src/types";
 
@@ -206,7 +204,7 @@ describe("Ethereum blockchain", () => {
     });
   });
 
-  describe("Message signing", () => {
+  describe("ethers vectors", () => {
     const blockchain = useBlockchain(new Ethereum());
     const vector = ethereumTestVectors;
 
@@ -217,129 +215,6 @@ describe("Ethereum blockchain", () => {
       );
       expect(blockchain.getAddress(vector.publicKey)).toBe(vector.address);
       expect(blockchain.getAddress(vector.publicKeyUncompressed)).toBe(vector.address);
-    });
-
-    it.each(vector.messages)(
-      "signs ethers signMessage vector %# over the EIP-191 digest",
-      (message, digest, signatureWithV) => {
-        const signature = signatureWithV.slice(0, 128);
-        const recovery = Number.parseInt(signatureWithV.slice(128), 16) - 27;
-        const publicKey = hex.decode(vector.publicKey);
-        expect(blockchain.signMessage(message, { privateKey: vector.privateKey })).toBe(signature);
-        expect(
-          blockchain.signMessage(new TextEncoder().encode(message), {
-            privateKey: vector.privateKey,
-          }),
-        ).toBe(signature);
-        expect(
-          secp256k1.verify(hex.decode(signature), hex.decode(digest), publicKey, {
-            prehash: false,
-          }),
-        ).toBe(true);
-        const recovered = secp256k1.Signature.fromBytes(hex.decode(signature), "compact")
-          .addRecoveryBit(recovery)
-          .recoverPublicKey(hex.decode(digest));
-        expect(hex.encode(recovered.toBytes(true))).toBe(vector.publicKey);
-        expect(blockchain.verifyMessage(message, { signature, publicKey: vector.publicKey })).toBe(
-          true,
-        );
-        expect(
-          blockchain.verifyMessage(message + "!", { signature, publicKey: vector.publicKey }),
-        ).toBe(false);
-        expect(
-          blockchain.verifyMessage(message, { signature: "invalid", publicKey: vector.publicKey }),
-        ).toBe(false);
-      },
-    );
-
-    it.each(vector.messages)(
-      "matches the whole ethers signature %# when asked for the recovery byte",
-      (message, _digest, signatureWithV) => {
-        const recovered = blockchain.signMessage(message, {
-          privateKey: vector.privateKey,
-          recovered: true,
-        });
-        expect(recovered).toBe(signatureWithV);
-        expect(hex.decode(recovered).length).toBe(65);
-        expect(
-          blockchain.verifyMessage(message, { signature: recovered, publicKey: vector.publicKey }),
-        ).toBe(true);
-        expect(
-          blockchain.verifyMessage(message + "!", {
-            signature: recovered,
-            publicKey: vector.publicKey,
-          }),
-        ).toBe(false);
-      },
-    );
-
-    it("rejects a 65-byte signature carrying the other recovery byte", () => {
-      const [message, , signatureWithV] = vector.messages[1];
-      const flipped = signatureWithV.slice(0, 128) + (signatureWithV.endsWith("1c") ? "1b" : "1c");
-      expect(
-        blockchain.verifyMessage(message, {
-          signature: signatureWithV,
-          publicKey: vector.publicKey,
-        }),
-      ).toBe(true);
-      expect(
-        blockchain.verifyMessage(message, { signature: flipped, publicKey: vector.publicKey }),
-      ).toBe(false);
-    });
-
-    it.each(vector.messages)(
-      "recovers the signer of ethers signature %# from personal_sign",
-      (message, _digest, signatureWithV) => {
-        const signer = blockchain.recoverMessageSigner(message, signatureWithV);
-        expect(signer).toEqual({ publicKey: vector.publicKeyUncompressed });
-        expect(blockchain.getAddress(signer.publicKey)).toBe(vector.address);
-        expect(
-          blockchain.getAddress(
-            blockchain.recoverMessageSigner(`${message}!`, signatureWithV).publicKey,
-          ),
-        ).not.toBe(vector.address);
-      },
-    );
-
-    it("recovers the viem personal_sign signer from issue 195", () => {
-      const { message, signature, address } = evmRecoverTestVectors.personalSign;
-      expect(
-        blockchain.getAddress(blockchain.recoverMessageSigner(message, signature).publicKey),
-      ).toBe(address);
-    });
-
-    it.each([evmRecoverTestVectors.mail, evmRecoverTestVectors.hunt])(
-      "recovers the EIP-712 signer of vector %#, v as 27/28 or 0/1",
-      ({ typedData, digest, signature, address }) => {
-        const hash = hashTypedData(typedData);
-        expect(hex.encode(hash)).toBe(digest);
-        const bare = signature.slice(0, 128) + (signature.endsWith("1c") ? "01" : "00");
-        for (const form of [signature, bare]) {
-          expect(blockchain.getAddress(blockchain.recoverDigestSigner(hash, form).publicKey)).toBe(
-            address,
-          );
-        }
-      },
-    );
-
-    it("refuses a signature it cannot read instead of recovering some key", () => {
-      const { mail } = evmRecoverTestVectors;
-      const hash = hex.decode(mail.digest);
-      expect(() => blockchain.recoverDigestSigner(hash, mail.signature.slice(0, 128))).toThrow(
-        "65 bytes of r||s||v",
-      );
-      expect(() => blockchain.recoverDigestSigner(hash, `0x${mail.signature}`)).toThrow(
-        "65 bytes of r||s||v",
-      );
-      expect(() =>
-        blockchain.recoverDigestSigner(hash, mail.signature.slice(0, 128) + "1d"),
-      ).toThrow("v must be 27, 28, 0 or 1");
-      expect(() => blockchain.recoverDigestSigner(hash.subarray(1), mail.signature)).toThrow(
-        "Digest must be 32 bytes",
-      );
-      expect(() => blockchain.recoverDigestSigner(hash, "00".repeat(64) + "1b")).toThrow(
-        RangeError,
-      );
     });
   });
 });

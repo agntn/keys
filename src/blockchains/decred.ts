@@ -3,50 +3,17 @@ import { concatBytes } from "../utils/bytes.ts";
 import { createBase58check } from "@agntn/encodings/base58";
 import { AbstractBlockchain } from "../blockchain.ts";
 import { BIP44 } from "../utils/bip44/index.ts";
-import { encodeCompactSize } from "../utils/bitcoin.ts";
-import { assertSignOptions, assertVerifyOptions } from "../utils/options.ts";
-import {
-  isCompactSignature,
-  recoverCompact,
-  signCompact,
-  verifyCompact,
-} from "../utils/secp256k1/compact-signature.ts";
-import { decodeKeyPrivate } from "../utils/secp256k1/decode.ts";
-import { decodePublicKey, verifyEcdsaDigest } from "../utils/secp256k1/public.ts";
-import { signEcdsaDigest } from "../utils/secp256k1/secret.ts";
+import { decodePublicKey } from "../utils/secp256k1/public.ts";
 import { generateKeyPublic } from "../utils/secp256k1/keys.ts";
-import { hasRecoveryByte, readRecoveredFlag } from "../utils/signing.ts";
-import type {
-  Curve,
-  KeyOptions,
-  MessageSigner,
-  Options,
-  SignMessageOptions,
-  VerifyMessageOptions,
-  Wallet,
-  XpubWallet,
-} from "../types.ts";
+import type { Curve, KeyOptions, Options, Wallet, XpubWallet } from "../types.ts";
 
 const codec = createBase58check(blake256);
-const messagePreamble = new TextEncoder().encode("Decred Signed Message:\n");
 
 /** ECDSA P2PKH prefixes from dcrd chaincfg, mainnet and testnet3. */
 const NETWORK_PREFIXES = {
   mainnet: new Uint8Array([0x07, 0x3f]),
   testnet: new Uint8Array([0x0f, 0x21]),
 };
-
-function hashMessage(message: string | Uint8Array): Uint8Array {
-  const bytes = typeof message === "string" ? new TextEncoder().encode(message) : message;
-  return blake256(
-    concatBytes(
-      encodeCompactSize(messagePreamble.length),
-      messagePreamble,
-      encodeCompactSize(bytes.length),
-      bytes,
-    ),
-  );
-}
 
 /** Decred ECDSA P2PKH wallets. Other address and signature schemes are not supported. */
 export class Decred extends AbstractBlockchain {
@@ -110,59 +77,6 @@ export class Decred extends AbstractBlockchain {
     } catch {
       return false;
     }
-  }
-
-  /**
-   * Sign as 64 bytes of `r||s` hex, or with `recovered` as the base64 dcrd's `signmessage` prints.
-   * @param message - The message to sign
-   * @param options - The private key as hex; `recovered` for dcrd's base64 form, `compressed`
-   * for its header
-   * @returns {string} The signature
-   */
-  override signMessage(message: string | Uint8Array, options: SignMessageOptions): string {
-    assertSignOptions(options);
-    const { privateKey, ...signingOptions } = options;
-    if (readRecoveredFlag(signingOptions)) {
-      return signCompact(hashMessage(message), {
-        privateKey,
-        compressed: signingOptions.compressed !== false,
-      });
-    }
-    return signEcdsaDigest(hashMessage(message), decodeKeyPrivate(privateKey)).signature.toHex();
-  }
-
-  override verifyMessage(message: string | Uint8Array, options: VerifyMessageOptions): boolean {
-    assertVerifyOptions(options);
-    const { signature, publicKey: keyPublic } = options;
-    if (hasRecoveryByte(signature)) {
-      return false;
-    }
-    if (isCompactSignature(signature)) {
-      return verifyCompact(hashMessage(message), { signature, publicKey: keyPublic });
-    }
-    try {
-      return verifyEcdsaDigest(Uint8Array.fromHex(signature), {
-        digest: hashMessage(message),
-        publicKey: Uint8Array.fromHex(keyPublic),
-        lowS: true,
-      });
-    } catch {
-      return false;
-    }
-  }
-
-  /**
-   * Recover the signer of a dcrd base64 signature; dcrd reads headers 27 to 34 only.
-   * @param message - The signed message
-   * @param signature - Base64 of the header byte, then `r` and `s`
-   * @returns {MessageSigner} The recovered key, always for a `legacy` P2PKH address
-   */
-  override recoverMessageSigner(message: string | Uint8Array, signature: string): MessageSigner {
-    const signer = recoverCompact(hashMessage(message), signature);
-    if (signer.addressType !== "legacy") {
-      throw new TypeError("Decred message signature header must be 27 to 34, as dcrd writes it");
-    }
-    return signer;
   }
 }
 

@@ -97,21 +97,9 @@ Same middle as the Hub's `cosmos19rl4...` up there. Of course it is, it's the Hu
 
 Don't know which account the phrase used? `keys_hd_wallet_scan` walks accounts and indices under the chain's coin type, `prefix` and all.
 
-## Signing
-
-`signMessage` signs like Keplr's `signArbitrary`, ADR-036. The message goes into a sign doc as base64, next to the signer's address. Fee and sequence stay zero. The SHA-256 of that JSON is what gets signed. You get 64 bytes of `r||s` in hex, no recovery byte. Keplr hands over the same bytes in base64.
-
-```js
-const signature = cosmosChain.signMessage("Hello, Cosmos!", { privateKey });
-cosmosChain.verifyMessage("Hello, Cosmos!", { signature, publicKey }); // true
-osmosis.verifyMessage("Hello, Cosmos!", { signature, publicKey }); // false
-```
-
-That last `false` is correct. The signer's address sits inside the signed bytes, prefix included, so a signature for `cosmos1...` says nothing about `osmo1...`.
-
 ## Agents
 
-Every tool that writes, checks or signs for a chain takes `prefix` next to `chain: "cosmos"`. On any other chain it refuses the prefix instead of quietly ignoring it.
+Every tool that writes or checks an address takes `prefix` next to `chain: "cosmos"`. On any other chain it refuses the prefix instead of quietly ignoring it.
 
 `keys_bip44_generate` and `keys_hd_wallet_scan` take `coinType` too, for when the table guessed wrong. Hand it to `bitcoin` and you get an error, not a path nobody walks.
 

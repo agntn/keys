@@ -80,52 +80,13 @@ decode("KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn", { chain: "bitcoin
 
 Version `0x80` on mainnet, `0xef` on testnet, a trailing `0x01` when the public key is compressed. `decode` checks the prefix against the chain and network you name, so a testnet WIF on a mainnet call throws instead of handing you a key for the wrong network.
 
-## Signing
-
-`signMessage` hashes with the `"\x18Bitcoin Signed Message:\n"` preamble, the one Bitcoin Core uses, and signs with secp256k1. By default you get 64 bytes of `r||s` hex. `verifyMessage` checks it against the public key.
-
-`bitcoin-cli signmessage` prints something else. Base64, with a header byte in front of `r||s` that says how to get the key back. Ask for that one with `recovered`:
-
-```js
-const signature = bitcoinChain.signMessage("hello", { privateKey, recovered: true });
-// base64, byte for byte what signmessagewithprivkey prints for the same key
-bitcoinChain.verifyMessage("hello", { signature, publicKey }); // true
-
-const signer = bitcoinChain.recoverMessageSigner("hello", signature);
-// { publicKey: "02...", addressType: "legacy" }
-bitcoinChain.getAddress(signer.publicKey, signer.addressType); // 1...
-```
-
-Got a signature and an address, but no key? That's what `recoverMessageSigner` is for. The header sets the key's encoding and, under BIP137, its address type. 27 to 34 is P2PKH, 35 to 38 P2SH-P2WPKH, 39 to 42 P2WPKH. Electrum ignores that and signs SegWit under a P2PKH header, so `keys_message_recover` matches a compressed key from such a header against all three. One catch. Any well formed signature recovers some key for any message. Wrong message, different key, no error. The address match is the real check.
-
-## Proving a bc1 address with BIP322
-
-`signmessage` stops at P2PKH. So how does the owner of a `bc1q` or `bc1p` address prove it? BIP322. The wallet signs a fake transaction that spends from the address. The witness of that spend is the signature. `@agntn/keys/bip322` checks it:
-
-```js
-import { sign, verify } from "@agntn/keys/bip322";
-
-verify("bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l", {
-  message: "Hello World",
-  signature: "smpAkcwRAIg...",
-});
-// { state: "valid", format: "simple", addressType: "segwit", publicKey: "02c7f1...", lockTime: 0, sequence: 0 }
-
-sign("Hello World", { privateKey, addressType: "taproot" }); // "smp..."
-```
-
-Three answers, not two. `valid`, `invalid`, or `inconclusive` when only a script interpreter could tell. P2WPKH, Taproot key path, P2SH-P2WPKH and P2PKH get the full check. Multisig, P2WSH and Taproot script paths get their hashes checked. A script that doesn't match the address is `invalid`. One that matches still needs running, so `inconclusive`, reason included. Same for proof of funds. Never `valid` on a guess.
-
-The prefix names the format. `smp` is just the witness, `ful` the whole signed transaction. No prefix? It reads as simple, the way signers wrote it before the BIP was final. A P2PKH address also takes the old `signmessage` base64. `sign` writes `smp` for segwit and taproot, `ful` for p2sh and legacy. MCP and Pi call them `keys_bip322_verify` and `keys_bip322_sign`.
-
-## Recovering a key from a reused nonce
+## Reading r, s and z out of a transaction
 
 ECDSA has one rule. Every signature gets a fresh nonce. Reuse it once and the key is gone. Two signatures with the same `r` over different digests, a bit of algebra, done. Sounds rare? Transaction `9ec4bc49...` from 2012 signs both of its inputs with one `r`.
 
 The algebra is the easy part. The real work is `z`, the sighash each signature signs. `@agntn/keys/transaction` reads it out of the raw transaction:
 
 ```js
-import { recoverReusedNonce } from "@agntn/keys/secp256k1";
 import { extractSignatures } from "@agntn/keys/transaction";
 
 const p2pkh = "76a91470792fb74a5df745bac07df6fe020f871cbb293b88ac";
@@ -133,38 +94,11 @@ const spent = [{ script: p2pkh, value: 130000 }, { script: p2pkh, value: 20000 }
 const [first] = extractSignatures(rawTx, { index: 0, spent });
 const [second] = extractSignatures(rawTx, { index: 1, spent });
 // both: { type: "ecdsa", r: "d47ce4c0...", s, z, hashType: 1, publicKey: "04dbd0c6..." }
-
-recoverReusedNonce([first, second]); // { privateKey, nonce, publicKey: "03dbd0c6..." }
 ```
 
 `spent` is what each input spends. Grab the script and the value from any explorer. Legacy, SegWit v0 and Taproot key path all work, with every hash type. That 2012 transaction even has DER from before BIP66, and it reads fine. Taproot wants every spent output, unless it signs with `ANYONECANPAY`. Script paths and `OP_CODESEPARATOR` get refused, not guessed.
 
-Schnorr leaks the same way. Pass `type: "schnorr"` and the x-only key. The key comes back only after both signatures verify under it, so no lucky false positives. Agents get `keys_transaction_signatures_extract` and `keys_secp256k1_nonce_recover`. The second one names the public key and keeps the private one to itself.
-
-## Recovering a key from a known nonce
-
-One ECDSA signature and its nonce reveal the private key. Unlike nonce reuse above, you don't need two signatures. But which key signed it? Without the public key, you'll get two valid candidates. Pass it whenever you have it.
-
-```js
-import { recoverKnownNonce } from "@agntn/keys/secp256k1";
-
-const signature = {
-  r: "934b1ea10a4b3c1757e2b0c017d0b6143ce3c9a7e6a4a49860d7a6ab210ee3d8",
-  s: "2442ce9d2b916064108014783e923ec36b49743e2ffa1c4496f01a512aafd9e5",
-  z: "a0dc65ffca799873cbea0ac274015b9526505daaaed385155425f7337704883e", // SHA-256 of "Satoshi Nakamoto"
-};
-const nonce = "8f8a276c19f4149656b280621e358cce24f5f52542772691ee69063b74f15d15";
-
-recoverKnownNonce(signature, { nonce });
-// [{ publicKey: "0354d588...", flipped: false }, { publicKey: "0279be66...", flipped: true }], private keys included
-
-const publicKey = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
-recoverKnownNonce(signature, { nonce, publicKey }); // one entry, privateKey "00...01"
-```
-
-This is btcd's published RFC 6979 test vector. Key 1 signed as "Satoshi Nakamoto" and btcd lowered `s`. So key 1 is the `flipped: true` entry. The other key fits too, but never signed anything. No alibi, though.
-
-`extractSignatures` returns the signature in the right format. Pass k as hex, big endian. A wrong nonce is refused before any algebra, and one with its bytes reversed never gets a second try. This covers ECDSA, not Schnorr. Agents get `keys_secp256k1_known_nonce_recover`. It names public keys without exposing private keys.
+Same `r` twice? Hand both objects to `recoverReusedNonce` from `@agntn/signatures/secp256k1` as they are. It does the algebra. Agents read a transaction with `keys_transaction_signatures_extract`. The next step is `signatures_secp256k1_nonce_recover` in [@agntn/signatures](https://github.com/agntn/signatures).
 
 ## Multisig and other scripts
 
@@ -207,8 +141,8 @@ Some things it won't do. Hardened steps after an xpub need the xprv. Multipath `
 
 ## Where it lives
 
-`src/blockchains/bitcoin.ts` holds the network table and the preamble. Looking for the five address formats? They're in `AbstractBitcoinBlockchain` in `src/utils/bitcoin.ts`. Litecoin and Bitcoin Gold share that code. It validates addresses and reads the purpose from HD paths too.
+`src/blockchains/bitcoin.ts` holds the network table. Looking for the five address formats? They're in `AbstractBitcoinBlockchain` in `src/utils/bitcoin.ts`. Litecoin and Bitcoin Gold share that code. It validates addresses and reads the purpose from HD paths too.
 
-One level down, `AbstractBitcoinMessageBlockchain` handles keys and message hashing. Zcash uses it directly. Bitcoin SV, Dash, Dogecoin and Pepecoin get it through `AbstractBitcoinP2PKHBlockchain`. Bitcoin Cash and eCash go through `AbstractCashAddrBlockchain`.
+One level down, `AbstractBitcoinKeyBlockchain` handles the keys. Zcash uses it directly. Bitcoin SV, Dash, Dogecoin and Pepecoin get it through `AbstractBitcoinP2PKHBlockchain`. Bitcoin Cash and eCash go through `AbstractCashAddrBlockchain`.
 
 Even TRON borrows the hashing and encoding helpers in `src/utils/address.ts` and `src/utils/encoding.ts`. So does the custom chain example. Multisig and script addresses live in `src/utils/script/`, descriptors in `src/utils/descriptor/`.

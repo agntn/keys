@@ -23,14 +23,13 @@ const NETWORK_PARAMS = {
 const ADDRESS_TYPES: ReadonlySet<string> = new Set(["legacy", "p2sh", "segwit", "p2wsh"]);
 
 /**
- * Bitcoin Gold transparent addresses and message signatures. The chain kept SegWit from before
- * the fork, but its Taproot deployment timed out in August 2021, before any Bitcoin Gold release
- * could signal it, so a witness v1 output there is spendable by anyone and `taproot` is refused.
+ * Bitcoin Gold transparent addresses. The chain kept SegWit from before the fork, but its Taproot
+ * deployment timed out in August 2021, before any Bitcoin Gold release could signal it, so a
+ * witness v1 output there is spendable by anyone and `taproot` is refused.
  */
 export class BitcoinGold extends AbstractBitcoinBlockchain {
   override readonly name = "bitcoingold";
   override readonly bip44 = BIP44.BITCOIN_GOLD;
-  protected override readonly messagePreamble = "\u001DBitcoin Gold Signed Message:\n";
 
   constructor(options?: Options) {
     super(options);

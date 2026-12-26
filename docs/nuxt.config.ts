@@ -20,17 +20,9 @@ const libraryDependencies = [
 const libraryEntries = [
   "@agntn/curves",
   "@agntn/curves/bip340",
-  "@agntn/curves/brainpoolp256r1",
-  "@agntn/curves/brainpoolp384r1",
-  "@agntn/curves/brainpoolp512r1",
   "@agntn/curves/ed25519",
-  "@agntn/curves/ed448",
-  "@agntn/curves/p256",
-  "@agntn/curves/p384",
-  "@agntn/curves/p521",
   "@agntn/curves/secp256k1",
   "@agntn/curves/sr25519",
-  "@agntn/encodings/armor",
   "@agntn/encodings/base32",
   "@agntn/encodings/base64",
   "@agntn/encodings/base58",
@@ -85,7 +77,7 @@ export default defineNuxtConfig({
     domain: "https://keys.agntn.dev",
     title: "@agntn/keys",
     description:
-      "Keys to addresses to signatures on a whole pile of chains from a mnemonic or from nothing at all",
+      "Keys to addresses on a whole pile of chains from a mnemonic or from nothing at all",
     sections: [
       {
         title: "MCP Server",
@@ -221,7 +213,7 @@ export default defineNuxtConfig({
   },
   ogImage: {
     defaults: {
-      alt: "@agntn/keys. Keys to addresses to signatures on a whole pile of chains",
+      alt: "@agntn/keys. Keys to addresses on a whole pile of chains",
     },
   },
   nitro: {

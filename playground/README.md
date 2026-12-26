@@ -5,7 +5,6 @@ This folder contains example code and experiments demonstrating the usage of @ag
 ## Contents
 
 - `lazy-class-demo.ts` - Lazy-loads and constructs concrete blockchain classes
-- `signing-demo.ts` - Signs and verifies messages with EVM and Ed25519 classes
 - `bip44-demo.ts` - Uses concrete classes to compare BIP44 paths across all supported chains
 - `bip32-demo.ts` - Demonstrates BIP32 hierarchical deterministic key derivation
 - `bip39-demo.ts` - Generates mnemonics and derives multi-chain seed material

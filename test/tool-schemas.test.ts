@@ -5,7 +5,7 @@ import { Value } from "typebox/value";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import keysExtension from "../extensions/pi/keys.ts";
 import { createMcpServer } from "../src/mcp.ts";
-import { ed25519TestVectors, ethereumTestVectors, secp256k1TestVectors } from "./fixtures.ts";
+import { ed25519TestVectors, secp256k1TestVectors } from "./fixtures.ts";
 
 const piSchemas = new Map<string, TSchema>();
 await keysExtension({
@@ -31,8 +31,6 @@ afterAll(async () => {
 
 const { privateKey, publicKeyCompressed: publicKey } = secp256k1TestVectors;
 const ed25519Key = ed25519TestVectors.publicKey;
-const signatureWithV = ethereumTestVectors.messages[1][2];
-const signature = signatureWithV.slice(0, 128);
 
 describe("MCP and Pi tool parameters", () => {
   it("advertises the same tools on both transports", () => {
@@ -53,19 +51,7 @@ describe("MCP and Pi tool parameters", () => {
       `0x${ed25519Key}`,
     ],
     ["keys_address_validate", { chain: "bitcoin", address: "a" }, "address", "a".repeat(1024)],
-    ["keys_message_sign", { chain: "bitcoin", message: "", privateKey }, "chain", ""],
-    [
-      "keys_message_verify",
-      { chain: "bitcoin", message: "", signature, publicKey },
-      "signature",
-      `0x${signature}`,
-    ],
-    [
-      "keys_message_verify",
-      { chain: "ethereum", message: "", signature: signatureWithV, publicKey },
-      "publicKey",
-      `0x${publicKey}`,
-    ],
+    ["keys_address_validate", { chain: "bitcoin", address: "a" }, "chain", ""],
   ] as const)("enforces shared boundaries for %s", (...[name, valid, field, invalid]) => {
     const schema = piSchemas.get(name)!;
     expect(Value.Check(schema, valid)).toBe(true);

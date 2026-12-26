@@ -32,7 +32,7 @@ const SNIPPET = LINES.map((line) =>
 const NOTES = [
   { tag: "Pin", text: "Pre-1.0, so pin exact versions." },
   { tag: "Funds", text: "Keep real funds on a hardware wallet, not in a script." },
-  { tag: "Local", text: "Derivation and signing run in the process. Nothing goes out." },
+  { tag: "Local", text: "Derivation runs in the process. Nothing goes out." },
 ] as const;
 </script>
 

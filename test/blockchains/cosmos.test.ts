@@ -106,41 +106,6 @@ describe("Cosmos", () => {
     });
   });
 
-  describe("Message signing", () => {
-    it("signs ADR-036 like Keplr's signArbitrary", () => {
-      expect(blockchain.signMessage(vector.message, { privateKey })).toBe(vector.signature);
-    });
-
-    it("verifies against the key, with the signer address under its own prefix", () => {
-      expect(
-        blockchain.verifyMessage(vector.message, { signature: vector.signature, publicKey }),
-      ).toBe(true);
-      expect(
-        blockchain.verifyMessage(`${vector.message}!`, { signature: vector.signature, publicKey }),
-      ).toBe(false);
-      expect(
-        osmosis.verifyMessage(vector.message, { signature: vector.signature, publicKey }),
-      ).toBe(false);
-      expect(
-        blockchain.verifyMessage(vector.message, { signature: `${vector.signature}1b`, publicKey }),
-      ).toBe(false);
-      expect(
-        blockchain.verifyMessage(vector.message, { signature: vector.signature, publicKey: "02" }),
-      ).toBe(false);
-    });
-
-    it("signs bytes the same as their text", () => {
-      const bytes = new TextEncoder().encode(vector.message);
-      expect(blockchain.signMessage(bytes, { privateKey })).toBe(vector.signature);
-    });
-
-    it("refuses a recovery byte", () => {
-      expect(() => blockchain.signMessage(vector.message, { privateKey, recovered: true })).toThrow(
-        /no recovery byte/,
-      );
-    });
-  });
-
   describe("HD derivation", () => {
     it.each(vector.wallets)("derives %s like cosmjs", (...[path, key, , account, osmo]) => {
       expect(blockchain.deriveHDWallet(bip39TestVectors.mnemonic, { path }).keys.private).toBe(key);

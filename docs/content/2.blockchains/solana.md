@@ -82,7 +82,3 @@ solanaChain.getAssociatedTokenAddress("9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJ
 `getAssociatedTokenAddress` gives you a wallet's associated token account (ATA) for a mint. It uses SPL Token by default. For a Token-2022 mint, pass `tokenProgram: TOKEN_2022_PROGRAM`. A PDA can own the account too. Check the program carefully: the wrong one gives you a valid address that never holds a token, with no warning.
 
 Agents get `keys_solana_program_address_get` and `keys_solana_token_address_get`. Each program address seed is an object with one of `text`, `hex`, `address` or `u64`. Every address here comes from `@solana/web3.js` 1.99.0 and `@solana/spl-token` 0.4.15, and the tests hold the library to them.
-
-## Signing
-
-`signMessage` is a plain ed25519 signature over the message bytes, hex encoded, and `verifyMessage` checks it against the public key. That is the format `nacl.sign.detached` produces, minus the base58 wrapper some wallets add on top.

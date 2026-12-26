@@ -15,13 +15,11 @@ import {
   bip32ParentVector,
   bip85Vectors,
   bip38Vectors,
-  bip322Vectors,
   brainwalletInput,
   brainwalletVectors,
   storeVectors,
   arweaveVectors,
   bitcoinTestVectors,
-  openpgpVectors,
   electrumVectors,
   wifTestVectors,
   localizedMnemonicVectors,
@@ -33,7 +31,6 @@ import {
   bip39WordSegmentVectors,
   publicKeyEncodingVector,
   secp256k1MathVectors,
-  secp256k1TestVectors,
   transactionVectors,
   evmTransactionVectors,
   multisigVector,
@@ -47,7 +44,6 @@ const EXPORTS = [
   ["@agntn/keys/ai", "/dist/ai.mjs"],
   ["@agntn/keys/arweave", "/dist/utils/arweave/index.mjs"],
   ["@agntn/keys/bip32", "/dist/utils/bip32/index.mjs"],
-  ["@agntn/keys/bip322", "/dist/utils/bip322/index.mjs"],
   ["@agntn/keys/bip38", "/dist/utils/bip38/index.mjs"],
   ["@agntn/keys/bip85", "/dist/utils/bip85/index.mjs"],
   ["@agntn/keys/bip39", "/dist/utils/bip39/index.mjs"],
@@ -56,7 +52,6 @@ const EXPORTS = [
   ["@agntn/keys/descriptor", "/dist/utils/descriptor/index.mjs"],
   ["@agntn/keys/bip44", "/dist/utils/bip44/index.mjs"],
   ["@agntn/keys/electrum", "/dist/utils/electrum/index.mjs"],
-  ["@agntn/keys/openpgp", "/dist/utils/openpgp/index.mjs"],
   ["@agntn/keys/script", "/dist/utils/script/index.mjs"],
   ["@agntn/keys/secp256k1", "/dist/utils/secp256k1/index.mjs"],
   ["@agntn/keys/transaction", "/dist/utils/transaction/index.mjs"],
@@ -157,8 +152,6 @@ describe("Public secp256k1 exports", () => {
         "invertScalar",
         "liftX",
         "isOnCurve",
-        "recoverReusedNonce",
-        "recoverKnownNonce",
       ]),
     );
   });
@@ -224,21 +217,6 @@ describe("Public BIP38 exports", () => {
   }, 20_000);
 });
 
-describe("Public BIP322 exports", () => {
-  it("verifies and signs from the built package, outside the root", async () => {
-    const bip322 = await import("@agntn/keys/bip322");
-    const { address, message, signature } = bip322Vectors.unprefixed;
-    expect(bip322.verify(address, { message, signature }).state).toBe("valid");
-    const signed = bip322.sign(message, {
-      privateKey: secp256k1TestVectors.privateKey,
-      addressType: "taproot",
-    });
-    expect(signed.startsWith("smp")).toBe(true);
-    expect(new Set(Object.keys(bip322))).toEqual(new Set(["sign", "verify"]));
-    expect(await import("@agntn/keys")).not.toHaveProperty("verify");
-  });
-});
-
 describe("Public script and descriptor exports", () => {
   it("builds the 2-of-2 of #192 both ways from the built package, outside the root", async () => {
     const script = await import("@agntn/keys/script");
@@ -265,9 +243,8 @@ describe("Public script and descriptor exports", () => {
 });
 
 describe("Public transaction exports", () => {
-  it("reads the reused r of 2012 and recovers its key from the built package", async () => {
+  it("reads the reused r of 2012 from the built package", async () => {
     const transaction = await import("@agntn/keys/transaction");
-    const { recoverReusedNonce } = await import("@agntn/keys/secp256k1");
     const { spent, r } = transactionVectors.reusedNonce2012;
     const [a, b] = [0, 1].flatMap((index) =>
       transaction.extractSignatures(transactionVectors.reusedNonce2012.transaction, {
@@ -276,8 +253,7 @@ describe("Public transaction exports", () => {
       }),
     );
     expect([a?.r, b?.r]).toEqual([r, r]);
-    if (a === undefined || b === undefined) throw new Error("missing signature");
-    expect(recoverReusedNonce([a, b]).publicKey).toMatch(/^0[23]dbd0c615/u);
+    expect(a?.z).not.toBe(b?.z);
     expect(new Set(Object.keys(transaction))).toEqual(
       new Set([
         "SIGHASH_ALL",
@@ -453,19 +429,6 @@ describe("Public AI SDK exports", () => {
     );
     expect((output as { text: string }).text).toContain("is a valid bitcoin address");
     expect(Object.keys(ai)).toEqual(["keysAiTools"]);
-  });
-});
-
-describe("Public OpenPGP exports", () => {
-  it("verifies a cleartext signature from the built package, and exports nothing else", async () => {
-    const openpgp = await import("@agntn/keys/openpgp");
-    const { signed, publicKey, fingerprint } = openpgpVectors.rsa;
-    expect(openpgp.verify(signed, { publicKey, fingerprint })).toMatchObject({
-      state: "valid",
-      identity: "match",
-    });
-    expect(openpgp.inspect(publicKey)).toMatchObject({ primary: { fingerprint } });
-    expect(new Set(Object.keys(openpgp))).toEqual(new Set(["inspect", "verify"]));
   });
 });
 
@@ -717,10 +680,8 @@ describe("Consumer bundles", () => {
     ["derive", "@agntn/keys/brainwallet"],
     ["decrypt", "@agntn/keys/store"],
     ["getAddress", "@agntn/keys/arweave"],
-    ["verify", "@agntn/keys/openpgp"],
     ["decrypt", "@agntn/keys/bip38"],
     ["deriveWif", "@agntn/keys/bip85"],
-    ["verify", "@agntn/keys/bip322"],
     ["decode", "@agntn/keys/transaction"],
     ["extractSignatures", "@agntn/keys/transaction"],
     ["recoverSigner", "@agntn/keys/transaction"],

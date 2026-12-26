@@ -4,12 +4,8 @@ import { defineTool, lazy, type ToolDefinition } from "@agntn/tools";
 import {
   BIP44_GENERATE_PARAMETERS,
   BIP44_PARSE_PARAMETERS,
-  BIP322_SIGN_PARAMETERS,
-  BIP322_VERIFY_PARAMETERS,
   CONVERT_PUBLIC_KEY_PARAMETERS,
   DERIVE_BIP85_PARAMETERS,
-  INSPECT_OPENPGP_PARAMETERS,
-  VERIFY_OPENPGP_PARAMETERS,
   DECRYPT_STORE_PARAMETERS,
   GET_ARWEAVE_ADDRESS_PARAMETERS,
   DERIVE_BIP39_SEED_PARAMETERS,
@@ -39,13 +35,8 @@ import {
   REPAIR_BIP39_WORDS_PARAMETERS,
   SCAN_BIP39_TEXT_PARAMETERS,
   SEGMENT_BIP39_WORDS_PARAMETERS,
-  RECOVER_MESSAGE_PARAMETERS,
   RECOVER_MNEMONIC_WORD_PARAMETERS,
-  RECOVER_SECP256K1_KNOWN_NONCE_PARAMETERS,
-  RECOVER_SECP256K1_NONCE_PARAMETERS,
-  SIGN_MESSAGE_PARAMETERS,
   VALIDATE_ADDRESS_PARAMETERS,
-  VERIFY_MESSAGE_PARAMETERS,
   WIF_DECODE_PARAMETERS,
   WIF_ENCODE_PARAMETERS,
 } from "./tool-schemas.ts";
@@ -98,34 +89,6 @@ export const secp256k1PublicKeyConvertTool = defineTool({
   input: CONVERT_PUBLIC_KEY_PARAMETERS,
   execute: async (params, { signal }) =>
     (await loadOperations(signal)).convertPublicKey(params.publicKey, params.compressed),
-});
-
-export const secp256k1NonceRecoverTool = defineTool({
-  name: "keys_secp256k1_nonce_recover",
-  title: "Recover Reused Nonce Key",
-  description:
-    "Recover the private key behind two secp256k1 signatures that reused a nonce: the same r over two different digests. ECDSA takes s low or high; schnorr is BIP340, as Taproot signs, and needs the x-only key. The answer names the public key both signatures verify under and whether it matches publicKey. Same r over the same z leaks nothing and is refused. The private key stays out of the answer; recoverReusedNonce from @agntn/keys/secp256k1 returns it.",
-  snippet:
-    "Use when two signatures from one key share r, to learn whether the key falls out and which key it is.",
-  guidelines: ["keys_transaction_signatures_extract reads r, s and z from a Bitcoin transaction"],
-  effect: "read",
-  input: RECOVER_SECP256K1_NONCE_PARAMETERS,
-  execute: async ({ signatures, ...options }, { signal }) =>
-    (await loadOperations(signal)).recoverSecp256k1Nonce(signatures, options),
-});
-
-export const secp256k1KnownNonceRecoverTool = defineTool({
-  name: "keys_secp256k1_known_nonce_recover",
-  title: "Recover Known Nonce Key",
-  description:
-    "Recover the private key behind one secp256k1 ECDSA signature whose nonce k is known: a leaked, guessed or weak k. Checks that k gives r first and refuses it otherwise, never retrying k with its bytes reversed. The signature alone fits two keys, one if k signed s as given and one if s was flipped to the other half afterwards, so the answer lists both public keys unless publicKey picks one. The private key stays out of the answer; recoverKnownNonce from @agntn/keys/secp256k1 returns it.",
-  snippet:
-    "Use when the nonce of a signature is known or guessable, to learn which key falls out of it.",
-  guidelines: ["keys_transaction_signatures_extract reads r, s and z from a Bitcoin transaction"],
-  effect: "read",
-  input: RECOVER_SECP256K1_KNOWN_NONCE_PARAMETERS,
-  execute: async ({ signature, ...options }, { signal }) =>
-    (await loadOperations(signal)).recoverSecp256k1KnownNonce(signature, options),
 });
 
 export const wifEncodeTool = defineTool({
@@ -603,108 +566,6 @@ export const solanaTokenAddressGetTool = defineTool({
     (await loadOperations(signal)).getSolanaTokenAddress(owner, options),
 });
 
-export const messageSignTool = defineTool({
-  name: "keys_message_sign",
-  title: "Sign Message",
-  description:
-    "Sign a message with a blockchain private key. Ask for recovered on Ethereum, base or tron when the signature goes to ethers, viem or TronWeb, which need v to recover the signer, and on the Bitcoin family or decred for the base64 signmessage prints. The key, message, and signature enter the transcript, so use only public or disposable material.",
-  snippet: "Use to sign a message with a private key for any supported blockchain.",
-  guidelines: [
-    "Returns the signature as hex, as base64 with recovered on the Bitcoin family and decred, and as SigV2 on monero",
-    "Bitcoin, Bitcoin Gold, Dash, Dogecoin, Pepecoin, eCash, Litecoin and Zcash each use their own message preamble; Bitcoin Cash and Bitcoin SV sign with Bitcoin's",
-    "Ethereum/Base use EIP-191 prefix",
-    "xrpl signs like ripple-keypairs: DER over SHA-512Half of the message",
-    "near signs the raw bytes; a NEP-413 wallet signature wraps a nonce and recipient first and won't match",
-    "cosmos signs like Keplr's signArbitrary (ADR-036), with the signer's address under prefix inside the signed doc",
-    "polkadot signs the message wrapped in <Bytes>, as the polkadot.js extension does in signRaw: sr25519 by default, with a random nonce so no two signatures match, ed25519 given addressType ed25519",
-    "monero signs SigV2 like monero-wallet-cli sign, with the spend key or, given signingKey view, the view key",
-    "On monero account and addressIndex sign as that subaddress, like sign <account>,<index>; verify it against the subaddress pair",
-  ],
-  effect: "write",
-  idempotent: true,
-  input: SIGN_MESSAGE_PARAMETERS,
-  execute: async ({ chain, ...options }, { signal }) =>
-    (await loadOperations(signal)).signMessage(chain, options),
-});
-
-export const messageVerifyTool = defineTool({
-  name: "keys_message_verify",
-  title: "Verify Message",
-  description:
-    "Verify a message signature against a blockchain public key. To check a signature against an address instead, use keys_message_recover.",
-  snippet: "Use to verify that a signature is valid for a given message and public key.",
-  guidelines: [
-    "On monero either key of the address passes, as monero-wallet-cli verify accepts both",
-    "On xrpl the key picks the curve: ED... or 32 bytes is ed25519, SEC1 is secp256k1 with a DER signature",
-    "On polkadot a signature over the <Bytes> wrapped message passes, and so does one over the raw message, sr25519 or ed25519",
-  ],
-  effect: "read",
-  input: VERIFY_MESSAGE_PARAMETERS,
-  execute: async ({ chain, ...options }, { signal }) =>
-    (await loadOperations(signal)).verifyMessage(chain, options),
-});
-
-export const messageRecoverTool = defineTool({
-  name: "keys_message_recover",
-  title: "Recover Message Signer",
-  description:
-    "Recover the public key and address behind a message signature: signmessage's base64 on the Bitcoin family and decred, 65-byte r||s||v hex on ethereum, base and tron over a personal_sign message, EIP-712 typed data or a raw digest. Any well formed signature recovers some key for any input, so pass the address the signer should hold and read the match.",
-  snippet:
-    "Use to check a signmessage, personal_sign or EIP-712 signature against an address, or to learn the public key behind it.",
-  guidelines: [
-    "Under a P2PKH header a compressed key matches its legacy, p2sh and segwit addresses, since Electrum signs SegWit that way; a BIP137 header names one type",
-  ],
-  effect: "read",
-  input: RECOVER_MESSAGE_PARAMETERS,
-  execute: async ({ chain, ...options }, { signal }) =>
-    (await loadOperations(signal)).recoverMessageSigner(chain, options),
-});
-
-export const bip322SignTool = defineTool({
-  name: "keys_bip322_sign",
-  title: "Sign BIP322",
-  description:
-    "Sign a message by BIP322 for the Bitcoin address of a private key: a simple smp signature for segwit (P2WPKH) and taproot, a full ful one for p2sh (P2SH-P2WPKH) and legacy (P2PKH). SegWit and Taproot wallets read these where signmessage stops at P2PKH. The key, message and signature enter the transcript, so use only public or disposable material.",
-  effect: "write",
-  idempotent: true,
-  input: BIP322_SIGN_PARAMETERS,
-  execute: async ({ message, ...options }, { signal }) =>
-    (await loadOperations(signal)).signBip322(message, options),
-});
-
-export const bip322VerifyTool = defineTool({
-  name: "keys_bip322_verify",
-  title: "Verify BIP322",
-  description:
-    "Verify a BIP322 signature of a message by a Bitcoin address, the proof SegWit and Taproot wallets give: simple (smp) and full (ful) for P2WPKH, P2TR key path, P2SH-P2WPKH and P2PKH, and signmessage's legacy base64 for P2PKH. Answers valid, invalid or inconclusive with the reason; P2WSH, Taproot script paths and other P2SH scripts get their hash commitments checked, then come back inconclusive, as does proof of funds. A valid one names the key it checked against.",
-  effect: "read",
-  input: BIP322_VERIFY_PARAMETERS,
-  execute: async ({ address, ...options }, { signal }) =>
-    (await loadOperations(signal)).verifyBip322(address, options),
-});
-
-export const openpgpInspectTool = defineTool({
-  name: "keys_openpgp_inspect",
-  title: "Inspect OpenPGP",
-  description:
-    "Read an ASCII-armored OpenPGP public key block or cleartext signed message, versions 4 and 6, without a keyring or keyserver. A key block gives full fingerprints, algorithms, flags, expiry, revocation, the user IDs the key certifies and its subkeys with their bindings checked. A signed message gives the exact text the signature covers and who each signature claims to be from, unverified: use keys_openpgp_verify for the verdict.",
-  effect: "read",
-  input: INSPECT_OPENPGP_PARAMETERS,
-  execute: async (params, { signal }) =>
-    (await loadOperations(signal)).inspectOpenpgp(params.armor),
-});
-
-export const openpgpVerifyTool = defineTool({
-  name: "keys_openpgp_verify",
-  title: "Verify OpenPGP",
-  description:
-    "Verify an OpenPGP cleartext signed message (-----BEGIN PGP SIGNED MESSAGE-----) against the signer's armored public key block: RSA, Ed25519 (v4 legacy and v6), Ed448 and ECDSA on secp256k1, P-256, P-384, P-521 and brainpoolP256r1, P384r1 and P512r1, over SHA-224, SHA-256, SHA-384, SHA-512, SHA3-256 or SHA3-512. Answers valid, invalid with the reason, or inconclusive when the math holds over MD5, SHA-1 or RIPEMD-160, or on DSA or RSA under 2048 bits, all retired by RFC 9580. A signing subkey counts only with a valid binding and back signature. Identity is a separate answer: pass the full fingerprint you trust to get match or mismatch. Revocation, expiry and text outside the signed block come back as warnings. Nothing gets fetched or imported.",
-  effect: "read",
-  input: VERIFY_OPENPGP_PARAMETERS,
-  execute: async ({ message, ...options }, { signal }) =>
-    (await loadOperations(signal)).verifyOpenpgp(message, options),
-});
-
 export const transactionSignaturesExtractTool = defineTool({
   name: "keys_transaction_signatures_extract",
   title: "Extract Transaction Signatures",
@@ -715,7 +576,7 @@ export const transactionSignaturesExtractTool = defineTool({
   guidelines: [
     "Pass the raw signed transaction hex, the input index and the output it spends; an explorer gives the scriptPubKey and value",
     "Signatures from before BIP66 with loose DER are read too",
-    "Two signatures with the same r go to keys_secp256k1_nonce_recover",
+    "Two signatures with the same r go to signatures_secp256k1_nonce_recover of @agntn/signatures",
   ],
   effect: "read",
   input: EXTRACT_TRANSACTION_SIGNATURES_PARAMETERS,
@@ -733,7 +594,7 @@ export const transactionSignerRecoverTool = defineTool({
   guidelines: [
     "Pass the hex or the JSON as it comes from the node. Extra fields such as blockHash are ignored",
     "Any EVM chain works: the chain id, when there is one, comes from the transaction itself",
-    "Two transactions with the same r go to keys_secp256k1_nonce_recover with their r, s and z",
+    "Two transactions with the same r go to signatures_secp256k1_nonce_recover of @agntn/signatures with their r, s and z",
   ],
   effect: "read",
   input: RECOVER_TRANSACTION_SIGNER_PARAMETERS,
@@ -777,8 +638,6 @@ export const keysTools = [
   brainwalletDeriveTool,
   bip39SeedDeriveTool,
   secp256k1PublicKeyConvertTool,
-  secp256k1NonceRecoverTool,
-  secp256k1KnownNonceRecoverTool,
   wifEncodeTool,
   wifDecodeTool,
   bip38InspectTool,
@@ -808,34 +667,16 @@ export const keysTools = [
   descriptorDeriveTool,
   solanaProgramAddressGetTool,
   solanaTokenAddressGetTool,
-  messageSignTool,
-  messageVerifyTool,
-  messageRecoverTool,
-  bip322SignTool,
-  bip322VerifyTool,
-  openpgpInspectTool,
-  openpgpVerifyTool,
   transactionSignaturesExtractTool,
   transactionSignerRecoverTool,
   bip44ParseTool,
   bip44GenerateTool,
 ] as const satisfies readonly ToolDefinition[];
 
-/**
- * Shortens a message for a status line.
- * @param value - The message argument.
- * @returns {string} The message quoted, cut to 30 characters.
- */
-function preview(value: unknown): string {
-  const text = String(value);
-  return text.length > 30 ? `"${text.slice(0, 30)}…"` : `"${text}"`;
-}
-
 /** What the Pi and OMP status lines show after a tool's title; a secret argument never appears. */
 export const callSummaries: Readonly<
   Record<string, (args: Readonly<Record<string, unknown>>) => string>
 > = {
-  keys_secp256k1_nonce_recover: (args) => (args.type === "schnorr" ? "schnorr" : "ecdsa"),
   keys_wallet_generate: (args) => String(args.chain),
   keys_wallet_derive: (args) => String(args.chain),
   keys_hd_wallet_derive: (args) => `${String(args.chain)} ${String(args.path)}`,
@@ -860,22 +701,6 @@ export const callSummaries: Readonly<
     "descriptor",
   keys_solana_program_address_get: (args) =>
     `${Array.isArray(args.seeds) ? args.seeds.length : 0} seeds`,
-  keys_message_sign: (args) => preview(args.message),
-  keys_message_verify: (args) => preview(args.message),
-  keys_message_recover: (args) =>
-    args.message === undefined
-      ? `${String(args.chain)} ${args.typedData === undefined ? "digest" : "typed data"}`
-      : preview(args.message),
-  keys_bip322_sign: (args) => `${String(args.addressType)} ${preview(args.message)}`,
-  keys_bip322_verify: (args) => preview(args.message),
-  keys_openpgp_inspect: (args) =>
-    typeof args.armor === "string" && args.armor.includes("BEGIN PGP SIGNED MESSAGE")
-      ? "signed message"
-      : "key block",
-  keys_openpgp_verify: (args) =>
-    typeof args.fingerprint === "string" && args.fingerprint.trim() !== ""
-      ? "against a fingerprint"
-      : "no fingerprint",
   keys_transaction_signatures_extract: (args) =>
     typeof args.index === "number" ? `input ${args.index}` : "input",
   keys_transaction_signer_recover: (args) =>

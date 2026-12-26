@@ -1,15 +1,6 @@
-import { sign as signBip340 } from "@agntn/curves/bip340";
-import { multiplyGenerator, secp256k1 as curve, sign } from "@agntn/curves/secp256k1";
+import { multiplyGenerator, secp256k1 as curve } from "@agntn/curves/secp256k1";
 import { bytesToNumberBE, numberToBytesBE, randomBytes } from "../bytes.ts";
-import { type PointEncoding, digestHex } from "./public.ts";
-
-/** An ECDSA signature with low s, and the id that recovers its key. */
-interface RecoverableSignature {
-  /** 64 bytes, r then s. */
-  readonly signature: Uint8Array;
-  /** 0 to 3, as Core and Ethereum carry it. */
-  readonly recovery: number;
-}
+import type { PointEncoding } from "./public.ts";
 
 /**
  * Check that bytes are a private key.
@@ -40,27 +31,4 @@ export function randomSecretKey(): Uint8Array {
  */
 export function publicKeyOf(secret: Uint8Array, encoding: PointEncoding = {}): Uint8Array {
   return Uint8Array.fromHex(multiplyGenerator(secret.toHex(), encoding));
-}
-
-/**
- * Sign a digest that's already hashed, with k from RFC 6979.
- * @param digest - The digest, read up to 32 bytes
- * @param secret - 32 bytes
- * @returns {RecoverableSignature} The signature and its recovery id
- * @throws {RangeError} When the secret is out of range
- */
-export function signEcdsaDigest(digest: Uint8Array, secret: Uint8Array): RecoverableSignature {
-  const { signature, recovery } = sign(secret.toHex(), { digest: digestHex(digest) });
-  return { signature: Uint8Array.fromHex(signature), recovery };
-}
-
-/**
- * Sign by BIP340 with fresh randomness.
- * @param message - Any bytes, a sighash for Taproot
- * @param secret - 32 bytes
- * @returns {Uint8Array} 64 bytes, x of R then s
- * @throws {RangeError} When the secret is out of range
- */
-export function signSchnorr(message: Uint8Array, secret: Uint8Array): Uint8Array {
-  return Uint8Array.fromHex(signBip340(secret.toHex(), { message: message.toHex() }));
 }

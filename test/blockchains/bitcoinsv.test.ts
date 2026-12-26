@@ -1,22 +1,9 @@
-import { base64 } from "@agntn/encodings/base64";
-import { hex } from "@agntn/encodings/hex";
 import { describe, expect, it } from "vite-plus/test";
 import { blockchains, getBlockchainPath } from "../../src/index.ts";
 import Bitcoin from "../../src/blockchains/bitcoin.ts";
 import BitcoinSV, { BitcoinSV as NamedBitcoinSV } from "../../src/blockchains/bitcoinsv.ts";
 import { decode as decodeWIF } from "../../src/utils/wif/index.ts";
-import {
-  bitcoinCashTestVectors,
-  bitcoinSVTestVectors as vector,
-  testMessages,
-} from "../fixtures.ts";
-
-/**
- * The r||s half of a compact signature, whose first byte is the recovery header.
- * @param signature - Compact signature in base64
- * @returns {string} r||s as hex
- */
-const compactToRS = (signature: string): string => hex.encode(base64.decode(signature).slice(1));
+import { bitcoinCashTestVectors, bitcoinSVTestVectors as vector } from "../fixtures.ts";
 const privateKeyOf = (wif: string): string => decodeWIF(wif, { chain: "bitcoin" }).privateKey;
 
 describe("Bitcoin SV", () => {
@@ -65,52 +52,6 @@ describe("Bitcoin SV", () => {
     expect(chain.validateAddress(bitcoinCashTestVectors.keyOne.address)).toBe(false);
     expect(chain.validateAddress(vector.keyOne.address.replace(/H$/u, "J"))).toBe(false);
     expect(chain.validateAddress("")).toBe(false);
-  });
-
-  it("signs the BSV SDK message vector byte for byte", () => {
-    const chain = new BitcoinSV();
-    const privateKey = privateKeyOf(vector.signed.wif);
-    const signature = chain.signMessage(vector.signed.message, { privateKey });
-    expect(signature).toBe(compactToRS(vector.signed.signature));
-    expect(
-      chain.verifyMessage(vector.signed.message, {
-        signature,
-        publicKey: chain.getKeyPublic(privateKey),
-      }),
-    ).toBe(true);
-    expect(chain.signMessage(vector.signed.message, { privateKey, recovered: true })).toBe(
-      vector.signed.signature,
-    );
-  });
-
-  it("verifies the BSV SDK signature and rejects another message", () => {
-    const chain = new BitcoinSV();
-    const { publicKey, message, signature } = vector.verified;
-    expect(chain.verifyMessage(message, { signature: compactToRS(signature), publicKey })).toBe(
-      true,
-    );
-    expect(
-      chain.verifyMessage(`${message}!`, { signature: compactToRS(signature), publicKey }),
-    ).toBe(false);
-    expect(chain.verifyMessage(message, { signature, publicKey })).toBe(true);
-    expect(chain.recoverMessageSigner(message, signature)).toEqual({
-      publicKey,
-      addressType: "legacy",
-    });
-  });
-
-  it("signs with Bitcoin's preamble, so both chains give one signature", () => {
-    const chain = new BitcoinSV();
-    const bitcoin = new Bitcoin();
-    for (const message of Object.values(testMessages)) {
-      const signature = chain.signMessage(message, { privateKey: vector.keyOne.privateKey });
-      expect(signature).toBe(
-        bitcoin.signMessage(message, { privateKey: vector.keyOne.privateKey }),
-      );
-    }
-    expect(
-      chain.signMessage("hello", { privateKey: vector.keyOne.privateKey, recovered: true }),
-    ).toBe(bitcoin.signMessage("hello", { privateKey: vector.keyOne.privateKey, recovered: true }));
   });
 
   it.each(vector.hd.wifs)("derives %s to the key the BSV SDK gives", (path, wif) => {

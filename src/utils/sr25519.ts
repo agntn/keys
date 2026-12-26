@@ -1,4 +1,4 @@
-import { expandSeed, getPublicKey, sign, verify } from "@agntn/curves/sr25519";
+import { expandSeed, getPublicKey } from "@agntn/curves/sr25519";
 
 /** Hex digits of a mini secret, the 32 bytes Substrate expands into a key. */
 const MINI_SECRET_DIGITS = 64;
@@ -27,33 +27,4 @@ export function readSecret(keyPrivate: string): string {
  */
 export function generateKeyPublic(keyPrivate: string): string {
   return getPublicKey(readSecret(keyPrivate));
-}
-
-/**
- * Signs the bytes under schnorrkel's `substrate` context, with a random nonce every time.
- * @param message - The bytes to sign
- * @param keyPrivate - 32-byte mini secret or 64-byte schnorrkel secret, as hex
- * @returns {string} The 64-byte signature as hex
- */
-export function signBytes(message: Uint8Array, keyPrivate: string): string {
-  return sign(readSecret(keyPrivate), message);
-}
-
-/**
- * Checks an sr25519 signature under the `substrate` context, where bad hex is a failed check.
- * @param signature - Signature as hex
- * @param check - The signed bytes and the public key as hex
- * @param check.message - The signed bytes
- * @param check.publicKey - The 32-byte public key as hex
- * @returns {boolean} Whether the signature matches the key
- */
-export function verifyBytes(
-  signature: string,
-  check: { readonly message: Uint8Array; readonly publicKey: string },
-): boolean {
-  try {
-    return verify(signature, check.message, check.publicKey);
-  } catch {
-    return false;
-  }
 }

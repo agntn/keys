@@ -3,16 +3,13 @@ import { blockchains } from "../../src/_blockchains.ts";
 import { getBlockchainPath } from "../../src/blockchain.ts";
 import { recoverParent } from "../../src/utils/bip32/index.ts";
 import * as bip39 from "../../src/utils/bip39/index.ts";
-import * as bip322 from "../../src/utils/bip322/index.ts";
 import { getPath } from "../../src/utils/bip44/index.ts";
 import { deriveOldMasterPublicKey, deriveOldPublicKey } from "../../src/utils/electrum/index.ts";
 import * as script from "../../src/utils/script/index.ts";
-import { recoverReusedNonce } from "../../src/utils/secp256k1/index.ts";
-import { signMessage, verifyMessage } from "../../src/utils/signing.ts";
 import { deriveHDKey, getMasterKeyFromSeed } from "../../src/utils/slip10/index.ts";
 import { encrypt } from "../../src/utils/store/index.ts";
 import { extractSignatures } from "../../src/utils/transaction/index.ts";
-import { multisigVector, secp256k1TestVectors, transactionVectors } from "../fixtures.ts";
+import { multisigVector, transactionVectors } from "../fixtures.ts";
 
 const mnemonic =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
@@ -37,40 +34,12 @@ const positionalCalls: [string, (...args: readonly never[]) => unknown, unknown[
   ["recoverParent", recoverParent, [xpub, new Uint8Array(32).fill(1), 0]],
   ["multisig", script.multisig, [2, multisigVector.keys]],
   ["script address", script.address, [Uint8Array.of(0x51), "p2wsh"]],
-  ["bip322 sign", bip322.sign, ["hi", secp256k1TestVectors.privateKey, "taproot"]],
-  ["bip322 verify", bip322.verify, [multisigVector.mainnet.p2wsh, "hi", "smpAA=="]],
   ["extractSignatures", extractSignatures, [transactionVectors.reusedNonce2012.transaction, 0, []]],
 ];
 
 const names = Object.keys(blockchains) as (keyof typeof blockchains)[];
 
 describe("calls still written with positional arguments", () => {
-  it.each(names)("%s refuses a signature verified positionally", async (name) => {
-    const chain = await blockchains[name]()();
-    const wallet = chain.generateWallet();
-    const signature = chain.signMessage("hi", { privateKey: wallet.keys.private });
-    expect(chain.verifyMessage("hi", { signature, publicKey: wallet.keys.public })).toBe(true);
-    expect(() => {
-      Reflect.apply(chain.verifyMessage.bind(chain), undefined, [
-        "hi",
-        signature,
-        wallet.keys.public,
-      ]);
-    }).toThrow(
-      new TypeError(
-        "verifyMessage takes the signature and the key in its options: verifyMessage(message, { signature, publicKey })",
-      ),
-    );
-  });
-
-  it.each(names)("%s refuses a key handed over positionally", async (name) => {
-    const chain = await blockchains[name]()();
-    const wallet = chain.generateWallet();
-    expect(() => {
-      Reflect.apply(chain.signMessage.bind(chain), undefined, ["hi", wallet.keys.private]);
-    }).toThrow("signMessage takes the private key in its options");
-  });
-
   /* Monero and Polkadot have no BIP44 path and throw for any arguments. */
   it.each(names.filter((name) => name !== "monero" && name !== "polkadot"))(
     "%s refuses an account number in place of the path options",
@@ -103,29 +72,7 @@ describe("calls still written with positional arguments", () => {
     }).toThrow(/^Pass the options as an object: \w+\(/u);
   });
 
-  it("root signing, nonce recovery and keystore encryption refuse their old shape", () => {
-    const { privateKey, publicKeyCompressed: publicKey } = secp256k1TestVectors;
-    const signature = signMessage("hi", { privateKey });
-    expect(verifyMessage("hi", { signature, publicKey })).toBe(true);
-    expect(() => {
-      Reflect.apply(signMessage, undefined, ["hi", privateKey]);
-    }).toThrow(
-      "signMessage takes the private key in its options: signMessage(message, { privateKey })",
-    );
-    expect(() => {
-      Reflect.apply(verifyMessage, undefined, ["hi", signature, publicKey]);
-    }).toThrow("verifyMessage takes the signature and the key in its options");
-    const signatures = [0, 1].map((z) => ({ r: "1", s: "1", z: String(z) }));
-    expect(() => {
-      Reflect.apply(recoverReusedNonce, undefined, signatures);
-    }).toThrow(
-      new TypeError(
-        "Pass the two signatures as a pair: recoverReusedNonce([first, second], { publicKey })",
-      ),
-    );
-    expect(() => {
-      Reflect.apply(recoverReusedNonce, undefined, [signatures, "02aa"]);
-    }).toThrow(/^Pass the options as an object: recoverReusedNonce\(/u);
+  it("keystore encryption refuses its old shape", () => {
     expect(() => {
       Reflect.apply(encrypt, undefined, [new Uint8Array(32).fill(1), "password"]);
     }).toThrow("encrypt takes the password in its options: encrypt(privateKey, { password })");

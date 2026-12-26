@@ -85,17 +85,12 @@ describe("@agntn/keys/ai", () => {
     expect(Object.keys(keysAiTools)).toEqual(keysTools.map((tool) => tool.name));
   });
 
-  it("asks before exactly the tools that mint or sign", () => {
+  it("asks before exactly the tools that mint a key", () => {
     const asking = Object.entries(keysAiTools)
       .filter(([, tool]) => tool.needsApproval === true)
       .map(([name]) => name)
       .sort();
-    expect(asking).toEqual([
-      "keys_bip322_sign",
-      "keys_bip39_generate",
-      "keys_message_sign",
-      "keys_wallet_generate",
-    ]);
+    expect(asking).toEqual(["keys_bip39_generate", "keys_wallet_generate"]);
   });
 
   it("gives the model the text the MCP server answers with", async () => {

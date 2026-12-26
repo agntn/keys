@@ -1,27 +1,12 @@
-import { base64 } from "@agntn/encodings/base64";
 import { bech32 } from "@agntn/encodings/bech32";
 import { AbstractBlockchain } from "../blockchain.ts";
 import { hash160 } from "../utils/address.ts";
 import { BIP44 } from "../utils/bip44/index.ts";
 import { COSMOS_PREFIX_PATTERN } from "../utils/cosmos-prefix.ts";
 import { HARDENED_OFFSET } from "../utils/hd-index.ts";
-import { assertSignOptions, assertVerifyOptions } from "../utils/options.ts";
 import { decodePublicKey } from "../utils/secp256k1/public.ts";
 import { generateKeyPublic } from "../utils/secp256k1/keys.ts";
-import {
-  assertNoRecoveryByte,
-  hasRecoveryByte,
-  signMessage,
-  verifyMessage,
-} from "../utils/signing.ts";
-import type {
-  AddressType,
-  Curve,
-  KeyOptions,
-  Options,
-  SignMessageOptions,
-  VerifyMessageOptions,
-} from "../types.ts";
+import type { AddressType, Curve, KeyOptions, Options } from "../types.ts";
 
 /** Prefix of the Cosmos Hub, used when the options name no other chain. */
 const DEFAULT_PREFIX = "cosmos";
@@ -75,27 +60,6 @@ const MAX_BECH32_LENGTH = 1023;
  */
 function knownCoinType(prefix: string): number {
   return Object.hasOwn(COIN_TYPES, prefix) ? (COIN_TYPES[prefix] ?? BIP44.COSMOS) : BIP44.COSMOS;
-}
-
-/**
- * The ADR-036 sign doc Keplr's `signArbitrary` signs: amino JSON with sorted keys and zeroed fields.
- * @param signer - Bech32 address of the signing key
- * @param message - The message, carried as base64 in `data`
- * @returns {Uint8Array} The JSON bytes whose SHA-256 gets signed
- */
-function signDoc(signer: string, message: string | Uint8Array): Uint8Array {
-  const data = base64.encode(
-    typeof message === "string" ? new TextEncoder().encode(message) : message,
-  );
-  const doc = {
-    account_number: "0",
-    chain_id: "",
-    fee: { amount: [], gas: "0" },
-    memo: "",
-    msgs: [{ type: "sign/MsgSignData", value: { data, signer } }],
-    sequence: "0",
-  };
-  return new TextEncoder().encode(JSON.stringify(doc));
 }
 
 /** Cosmos SDK chains in one class: same keys, the prefix moves and the coin type follows it. */
@@ -164,46 +128,6 @@ export class Cosmos extends AbstractBlockchain {
     try {
       const { prefix, bytes } = bech32.decode(address, MAX_BECH32_LENGTH);
       return prefix === this.prefix && bytes.length > 0 && bytes.length <= MAX_ADDRESS_BYTES;
-    } catch {
-      return false;
-    }
-  }
-
-  /**
-   * Signs like Keplr's `signArbitrary`: ADR-036 sign doc, SHA-256, 64 bytes of `r||s`.
-   * @param message - The message to sign
-   * @param options - The private key as hex
-   * @returns {string} The 64-byte signature as hex
-   */
-  override signMessage(message: string | Uint8Array, options: SignMessageOptions): string {
-    assertSignOptions(options);
-    assertNoRecoveryByte(
-      options,
-      "Cosmos signs ADR-036 as 64 bytes of r||s, with no recovery byte",
-    );
-    const signer = this.getAddress(generateKeyPublic(options.privateKey));
-    return signMessage(signDoc(signer, message), {
-      ...options,
-      curve: "secp256k1",
-      hash: true,
-    });
-  }
-
-  /**
-   * Checks an ADR-036 signature, with the signer address taken from the key and this prefix.
-   * @param message - The signed message
-   * @param options - The signature as hex and the public key as SEC1 hex
-   * @returns {boolean} Whether the signature is valid, false for a malformed key too
-   */
-  override verifyMessage(message: string | Uint8Array, options: VerifyMessageOptions): boolean {
-    assertVerifyOptions(options);
-    if (hasRecoveryByte(options.signature)) return false;
-    try {
-      return verifyMessage(signDoc(this.getAddress(options.publicKey), message), {
-        ...options,
-        curve: "secp256k1",
-        hash: true,
-      });
     } catch {
       return false;
     }

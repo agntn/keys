@@ -4,25 +4,15 @@ import { sha512 } from "@agntn/hashes";
 import { hash160 } from "../utils/address.ts";
 import { concatBytes } from "../utils/bytes.ts";
 import { AbstractDualCurveBlockchain } from "../utils/dual-curve.ts";
-import {
-  generateKeyPublic as getEd25519KeyPublic,
-  signBytes as signEd25519,
-  verifyBytes as verifyEd25519,
-} from "../utils/ed25519.ts";
-import { assertSignOptions, assertVerifyOptions, readPathOptions } from "../utils/options.ts";
+import { generateKeyPublic as getEd25519KeyPublic } from "../utils/ed25519.ts";
+import { readPathOptions } from "../utils/options.ts";
 import { convertPublicKey } from "../utils/secp256k1/index.ts";
-import { decodeKeyPrivate } from "../utils/secp256k1/decode.ts";
-import { readStrictDer, verifyEcdsaDigest, writeDer } from "../utils/secp256k1/public.ts";
 import { generateKeyPublic as getSecp256k1KeyPublic } from "../utils/secp256k1/keys.ts";
-import { signEcdsaDigest } from "../utils/secp256k1/secret.ts";
-import { assertNoRecoveryByte } from "../utils/signing.ts";
 import type {
   AddressType,
   DerivationPathOptions,
   HDWalletOptions,
   KeyOptions,
-  SignMessageOptions,
-  VerifyMessageOptions,
   Wallet,
   WalletOptions,
 } from "../types.ts";
@@ -148,15 +138,6 @@ function keyCurve(keyPublic: string): XrplCurve {
 }
 
 /**
- * Turns a message into bytes, UTF-8 for text.
- * @param message - Text or bytes
- * @returns {Uint8Array} The message bytes
- */
-function messageBytes(message: string | Uint8Array): Uint8Array {
-  return typeof message === "string" ? new TextEncoder().encode(message) : message;
-}
-
-/**
  * XRP Ledger implementation. secp256k1 by default and ed25519 on request, the scheme riding in
  * the address type as on Sui. Mainnet, testnet and devnet share one address format.
  */
@@ -256,57 +237,6 @@ export class XRPL extends AbstractDualCurveBlockchain {
     try {
       const bytes = base58.decode(address, { alphabet: "ripple", check: true });
       return bytes.length === 21 && bytes[0] === ACCOUNT_VERSION;
-    } catch {
-      return false;
-    }
-  }
-
-  /**
-   * Signs like `sign` in ripple-keypairs: secp256k1 as DER over the SHA-512Half of the message,
-   * ed25519 over the message itself.
-   * @param message - The message to sign
-   * @param options - The private key as hex; `scheme` picks the curve, secp256k1 by default
-   * @returns {string} A DER signature on secp256k1, 64 bytes on ed25519, as hex
-   */
-  override signMessage(message: string | Uint8Array, options: SignMessageOptions): string {
-    assertSignOptions(options);
-    const { privateKey, ...signingOptions } = options;
-    assertNoRecoveryByte(signingOptions, "XRPL signs secp256k1 as DER, with no recovery byte");
-    const bytes = messageBytes(message);
-    if (this.resolveCurve(signingOptions) === "ed25519") {
-      return signEd25519(bytes, privateKey);
-    }
-    const { signature } = signEcdsaDigest(sha512Half(bytes), decodeKeyPrivate(privateKey));
-    return writeDer(signature).toHex();
-  }
-
-  /**
-   * Checks a signature the way `verify` in ripple-keypairs does, with the curve read from the key
-   * unless the options name it.
-   * @param message - The signed message
-   * @param options - The signature, DER on secp256k1 or 64 bytes on ed25519 as hex, and the key,
-   * SEC1 or ed25519 with or without its `ED` byte; the scheme may be named too
-   * @returns {boolean} Whether the signature matches
-   */
-  override verifyMessage(
-    message: string | Uint8Array,
-    options: VerifyMessageOptions<KeyOptions>,
-  ): boolean {
-    assertVerifyOptions(options);
-    const { signature, publicKey: keyPublic, ...keyOptions } = options;
-    const curve =
-      keyOptions.scheme === undefined ? keyCurve(keyPublic) : this.resolveCurve(keyOptions);
-    const bytes = messageBytes(message);
-    try {
-      const signatureBytes = Uint8Array.fromHex(signature);
-      if (curve === "ed25519") {
-        const publicKey = decodeEd25519Key(keyPublic).subarray(1);
-        return verifyEd25519(signatureBytes, { message: bytes, publicKey });
-      }
-      const compact = readStrictDer(signatureBytes);
-      if (compact === undefined) return false;
-      const publicKey = Uint8Array.fromHex(convertPublicKey(keyPublic));
-      return verifyEcdsaDigest(compact, { digest: sha512Half(bytes), publicKey, lowS: true });
     } catch {
       return false;
     }

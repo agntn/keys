@@ -1,22 +1,11 @@
 import { BIP44 } from "../utils/bip44/index.ts";
-import { concatBytes } from "../utils/bytes.ts";
 import { AbstractDualCurveBlockchain, withScheme } from "../utils/dual-curve.ts";
 import { decodeKeyPublic, generateKeyPublic as getEd25519KeyPublic } from "../utils/ed25519.ts";
 import { deriveMnemonicEntropy } from "../utils/hd.ts";
-import { assertSignOptions, assertVerifyOptions } from "../utils/options.ts";
-import { signMessage, verifyMessage } from "../utils/signing.ts";
 import { generateKeyPublic as getSr25519KeyPublic } from "../utils/sr25519.ts";
 import { decodeSS58, encodeSS58, isSS58Prefix, MAX_SS58_PREFIX } from "../utils/ss58.ts";
 import { deriveEd25519, deriveSr25519, miniSecret, parseJunctions } from "../utils/substrate.ts";
-import type {
-  AddressType,
-  HDWalletOptions,
-  KeyOptions,
-  Options,
-  SignMessageOptions,
-  VerifyMessageOptions,
-  Wallet,
-} from "../types.ts";
+import type { AddressType, HDWalletOptions, KeyOptions, Options, Wallet } from "../types.ts";
 
 /** sr25519 first: subkey and the wallets start new accounts on it. */
 const SCHEMES = ["sr25519", "ed25519"] as const;
@@ -26,34 +15,6 @@ const POLKADOT_PREFIX = 0;
 
 /** The generic Substrate prefix, which Westend and Paseo addresses carry. */
 const SUBSTRATE_PREFIX = 42;
-
-/** What the polkadot.js extension wraps around a message before `signRaw` signs it. */
-const WRAP_OPEN = new TextEncoder().encode("<Bytes>");
-const WRAP_CLOSE = new TextEncoder().encode("</Bytes>");
-
-/**
- * Checks whether bytes already start with `<Bytes>` and end with `</Bytes>`.
- * @param bytes - The bytes to check
- * @returns {boolean} Whether both markers are in place
- */
-function isWrapped(bytes: Uint8Array): boolean {
-  if (bytes.length < WRAP_OPEN.length + WRAP_CLOSE.length) return false;
-  const tail = bytes.subarray(bytes.length - WRAP_CLOSE.length);
-  return (
-    WRAP_OPEN.every((byte, at) => bytes[at] === byte) &&
-    WRAP_CLOSE.every((byte, at) => tail[at] === byte)
-  );
-}
-
-/**
- * Wraps a message in `<Bytes>` the way polkadot.js `u8aWrapBytes` does, once and no more.
- * @param message - The message as text or bytes
- * @returns {Uint8Array} The wrapped bytes a wallet signs
- */
-function wrapBytes(message: string | Uint8Array): Uint8Array {
-  const bytes = typeof message === "string" ? new TextEncoder().encode(message) : message;
-  return isWrapped(bytes) ? bytes : concatBytes(WRAP_OPEN, bytes, WRAP_CLOSE);
-}
 
 /**
  * Refuses the 64-byte sr25519 secret where an ed25519 seed belongs, before curves names a length.
@@ -174,33 +135,6 @@ export class Polkadot extends AbstractDualCurveBlockchain {
    */
   override validateAddress(address: string): boolean {
     return decodeSS58(address)?.prefix === this.ss58Prefix;
-  }
-
-  /**
-   * Signs the message wrapped in `<Bytes>`, as the polkadot.js extension does in `signRaw`.
-   * @param message - The message to sign
-   * @param options - The private key as hex and the scheme, sr25519 by default
-   * @returns {string} The 64-byte signature as hex; random on sr25519, so it differs every time
-   */
-  override signMessage(message: string | Uint8Array, options: SignMessageOptions): string {
-    assertSignOptions(options);
-    const curve = this.resolveCurve(options);
-    if (curve === "ed25519") assertEd25519Seed(options.privateKey);
-    return signMessage(wrapBytes(message), { ...options, curve });
-  }
-
-  /**
-   * Checks the wrapped or raw message like polkadot.js `signatureVerify`, on either scheme.
-   * @param message - The signed message
-   * @param options - The signature, the public key as hex, and the scheme if it is known
-   * @returns {boolean} Whether the signature is valid, false for a malformed key too
-   */
-  override verifyMessage(message: string | Uint8Array, options: VerifyMessageOptions): boolean {
-    assertVerifyOptions(options);
-    const curves = options.scheme === undefined ? this.curve : [this.resolveCurve(options)];
-    return curves.some((curve) =>
-      [wrapBytes(message), message].some((signed) => verifyMessage(signed, { ...options, curve })),
-    );
   }
 }
 

@@ -102,18 +102,6 @@ ed25519 throws. xrpl.js never derives an ed25519 key from BIP39 words, so there'
 
 Phrase should reach an address, but you don't know where? `keys_hd_wallet_scan` walks `bip44` over accounts and indices.
 
-## Signing
-
-`signMessage` signs like `sign` in ripple-keypairs. secp256k1 signs the SHA-512Half of the message and writes DER, ed25519 signs the message itself.
-
-```js
-const signature = xrpChain.signMessage("Hello, XRPL!", { privateKey });
-// '3044...', DER, the bytes ripple-keypairs gives for this key
-xrpChain.verifyMessage("Hello, XRPL!", { signature, publicKey }); // true
-```
-
-Yes, DER. Every other secp256k1 driver here hands back 64 bytes of `r||s`. But ripple-keypairs only reads DER, and a signature it can't read isn't much of a signature. `verifyMessage` reads the curve from the key, `ED` or 32 bytes means ed25519. `{ recovered: true }` throws, XRPL never recovers a key from a `v`.
-
 ## Where it lives
 
-`src/blockchains/xrpl.ts` has the seed decoding, the rippled key steps and the signing. The scheme handling is `AbstractDualCurveBlockchain` in `src/utils/dual-curve.ts`, which it shares with Sui. Base58 comes from `@agntn/encodings`, SHA-512 and hash160 from `@agntn/hashes`.
+`src/blockchains/xrpl.ts` has the seed decoding and the rippled key steps. The scheme handling is `AbstractDualCurveBlockchain` in `src/utils/dual-curve.ts`, which it shares with Sui. Base58 comes from `@agntn/encodings`, SHA-512 and hash160 from `@agntn/hashes`.

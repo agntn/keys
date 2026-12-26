@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { blockchains, getBlockchainPath } from "../../src/index.ts";
 import Bitcoin from "../../src/blockchains/bitcoin.ts";
 import BitcoinCash, { BitcoinCash as NamedBitcoinCash } from "../../src/blockchains/bitcoincash.ts";
-import { bitcoinCashTestVectors as vector, testMessages } from "../fixtures.ts";
+import { bitcoinCashTestVectors as vector } from "../fixtures.ts";
 
 describe("Bitcoin Cash", () => {
   it("loads through the public registry with SLIP-0044 coin type 145", async () => {
@@ -71,32 +71,6 @@ describe("Bitcoin Cash", () => {
     expect(chain.validateAddress(vector.prize.bitcoinAddress)).toBe(false);
     expect(chain.validateAddress(vector.prize.address.replace(/z$/u, "q"))).toBe(false);
     expect(chain.validateAddress("")).toBe(false);
-  });
-
-  it("signs with Bitcoin's preamble, so both chains give one signature", () => {
-    const chain = new BitcoinCash();
-    const bitcoin = new Bitcoin();
-    for (const message of Object.values(testMessages)) {
-      const signature = chain.signMessage(message, { privateKey: vector.keyOne.privateKey });
-      expect(signature).toBe(
-        bitcoin.signMessage(message, { privateKey: vector.keyOne.privateKey }),
-      );
-      expect(chain.verifyMessage(message, { signature, publicKey: vector.keyOne.publicKey })).toBe(
-        true,
-      );
-      expect(
-        chain.verifyMessage(`${message}!`, { signature, publicKey: vector.keyOne.publicKey }),
-      ).toBe(false);
-    }
-    const core = chain.signMessage("hello", {
-      privateKey: vector.keyOne.privateKey,
-      recovered: true,
-    });
-    expect(core).toBe(
-      bitcoin.signMessage("hello", { privateKey: vector.keyOne.privateKey, recovered: true }),
-    );
-    const signer = chain.recoverMessageSigner("hello", core);
-    expect(chain.getAddress(signer.publicKey, signer.addressType)).toBe(vector.keyOne.address);
   });
 
   it.each(vector.hd.addresses)("derives %s to the address Trezor shows", (path, address) => {

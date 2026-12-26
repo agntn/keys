@@ -1,7 +1,7 @@
 ---
 title: Bitcoin Gold
 icon: i-token-btg
-description: Bitcoin's driver with Bitcoin Gold's prefixes and preamble. Four address formats on mainnet and testnet and no taproot at all.
+description: Bitcoin's driver with Bitcoin Gold's prefixes. Four address formats on mainnet and testnet and no taproot at all.
 ---
 
 ::chain-facts{driver="bitcoingold" curve="secp256k1" formats="legacy, p2sh, segwit, p2wsh" coin="156"}
@@ -72,12 +72,6 @@ btgChain.deriveHDWallet(mnemonic, { path: "m/84'/156'/0'/0/0" }).address; // btg
 
 WIF is Bitcoin's, prefix `0x80` on mainnet and `0xef` on testnet. `encode(privateKey, { chain: "bitcoin" })` from `@agntn/keys/wif` gives a string a Bitcoin Gold wallet imports.
 
-## Signing
-
-The node signs with `"\x1dBitcoin Gold Signed Message:\n"`, so a Bitcoin signature doesn't verify here and the other way round. The rest is Core's recipe: compact size lengths, double SHA-256, secp256k1. What comes back is 64 bytes of `r||s` hex. The node's own `rpc_signmessage.py` vector matches byte for byte once you drop the header byte from its base64. Or keep it. `{ recovered: true }` gives the whole base64, header and all, exactly what the node prints.
-
-The replay protection Bitcoin Gold added at the fork, `SIGHASH_FORKID`, is about transactions. Signed messages never had it, and this library doesn't sign transactions anyway.
-
 ## Where it lives
 
-`src/blockchains/bitcoingold.ts` has the network table, the preamble and the taproot refusal. Everything else comes from `AbstractBitcoinBlockchain` in `src/utils/bitcoin.ts`, shared with Bitcoin and Litecoin.
+`src/blockchains/bitcoingold.ts` has the network table and the taproot refusal. Everything else comes from `AbstractBitcoinBlockchain` in `src/utils/bitcoin.ts`, shared with Bitcoin and Litecoin.

@@ -1,25 +1,12 @@
 import { blake2b } from "@agntn/hashes";
-import { concatBytes } from "../utils/bytes.ts";
 import { addSchemeByte, createPrefixedAddress, validateAddressHex } from "../utils/address.ts";
 import { BIP44Change, getBIP32Path, getHardenedPath } from "../utils/bip44/paths.ts";
 import { AbstractDualCurveBlockchain } from "../utils/dual-curve.ts";
 import { decodeKeyPublic, generateKeyPublic as getEd25519KeyPublic } from "../utils/ed25519.ts";
-import { assertSignOptions, assertVerifyOptions, readPathOptions } from "../utils/options.ts";
+import { readPathOptions } from "../utils/options.ts";
 import { convertPublicKey } from "../utils/secp256k1/index.ts";
 import { generateKeyPublic as getSecp256k1KeyPublic } from "../utils/secp256k1/keys.ts";
-import {
-  assertNoRecoveryByte,
-  hasRecoveryByte,
-  signMessage,
-  verifyMessage,
-} from "../utils/signing.ts";
-import type {
-  AddressType,
-  DerivationPathOptions,
-  KeyOptions,
-  SignMessageOptions,
-  VerifyMessageOptions,
-} from "../types.ts";
+import type { AddressType, DerivationPathOptions, KeyOptions } from "../types.ts";
 
 const CURVES = ["ed25519", "secp256k1"] as const;
 const SIGNATURE_SCHEME_FLAGS = {
@@ -31,36 +18,6 @@ const SIGNATURE_SCHEME_FLAGS = {
 
 /** Purpose level of the BIP32 path the Sui SDK walks for secp256k1 keys. */
 const SECP256K1_PURPOSE = 54;
-
-/** BCS intent of a personal message: scope `PersonalMessage`, version `V0`, app id `Sui`. */
-const PERSONAL_MESSAGE_INTENT = new Uint8Array([0x03, 0x00, 0x00]);
-
-/**
- * Encodes a length as unsigned LEB128, the prefix BCS puts in front of a vector.
- * @param value - The length to encode
- * @returns {Uint8Array} The ULEB128 bytes
- */
-function encodeUleb128(value: number): Uint8Array {
-  const bytes: number[] = [];
-  let remaining = value;
-  while (remaining >= 0x80) {
-    bytes.push((remaining & 0x7f) | 0x80);
-    remaining >>>= 7;
-  }
-  bytes.push(remaining);
-  return Uint8Array.from(bytes);
-}
-
-/**
- * Digests a message the way `signPersonalMessage` does in the Sui SDK: the intent, the message as a
- * BCS byte vector, blake2b-256 over both. Every Sui signer signs this digest, not the message.
- * @param message - The message to digest
- * @returns {Uint8Array} The 32-byte personal message digest
- */
-function hashPersonalMessage(message: string | Uint8Array): Uint8Array {
-  const bytes = typeof message === "string" ? new TextEncoder().encode(message) : message;
-  return blake2b(concatBytes(PERSONAL_MESSAGE_INTENT, encodeUleb128(bytes.length), bytes), 32);
-}
 
 /** Sui blockchain implementation. */
 export class Sui extends AbstractDualCurveBlockchain {
@@ -139,43 +96,6 @@ export class Sui extends AbstractDualCurveBlockchain {
       prefix: "0x",
       length: 64,
       caseSensitive: false,
-    });
-  }
-
-  /**
-   * Signs the personal message digest: ed25519 takes it raw, secp256k1 signs its sha256 like the SDK.
-   * @param message - The message to sign
-   * @param options - The private key as hex; `scheme` picks the curve, ed25519 by default
-   * @returns {string} The 64-byte signature as hex, without the scheme flag
-   */
-  override signMessage(
-    message: string | Uint8Array,
-    options: SignMessageOptions<KeyOptions>,
-  ): string {
-    assertSignOptions(options);
-    assertNoRecoveryByte(
-      options,
-      "Sui serializes a signature as flag||signature||publicKey, with no recovery byte",
-    );
-    return signMessage(hashPersonalMessage(message), {
-      ...options,
-      curve: this.resolveCurve(options),
-      hash: true,
-    });
-  }
-
-  override verifyMessage(
-    message: string | Uint8Array,
-    options: VerifyMessageOptions<KeyOptions>,
-  ): boolean {
-    assertVerifyOptions(options);
-    if (hasRecoveryByte(options.signature)) {
-      return false;
-    }
-    return verifyMessage(hashPersonalMessage(message), {
-      ...options,
-      curve: this.resolveCurve(options),
-      hash: true,
     });
   }
 }

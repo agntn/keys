@@ -11,13 +11,11 @@ const CASHADDR_PARAMS = {
 
 /**
  * Bitcoin Cash P2PKH wallets in CashAddr, such as
- * `bitcoincash:qz3yjg59ypg6jqpwhaxgvjj44jm4hdx0w5wsxw2qez`. Keys and signed messages are
- * Bitcoin's, preamble included, since Bitcoin Cash Node kept it.
+ * `bitcoincash:qz3yjg59ypg6jqpwhaxgvjj44jm4hdx0w5wsxw2qez`. Keys are Bitcoin's.
  */
 export class BitcoinCash extends AbstractCashAddrBlockchain {
   override readonly name = "bitcoincash";
   override readonly bip44 = BIP44.BITCOIN_CASH;
-  protected override readonly messagePreamble = "\u0018Bitcoin Signed Message:\n";
 
   constructor(options?: Options) {
     super(options, { ...CASHADDR_PARAMS, label: "Bitcoin Cash" });

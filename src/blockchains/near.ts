@@ -3,13 +3,8 @@ import { BIP44 } from "../utils/bip44/index.ts";
 import { getHardenedPath } from "../utils/bip44/paths.ts";
 import { decodeKeyPublic } from "../utils/ed25519.ts";
 import { AbstractEd25519Blockchain } from "../utils/ed25519-chains.ts";
-import { assertVerifyOptions, readPathOptions } from "../utils/options.ts";
-import type {
-  AddressType,
-  DerivationPathOptions,
-  KeyOptions,
-  VerifyMessageOptions,
-} from "../types.ts";
+import { readPathOptions } from "../utils/options.ts";
+import type { AddressType, DerivationPathOptions } from "../types.ts";
 
 /** Prefix NEAR writes in front of a base58 ed25519 key, as in `ed25519:6j4b6z...`. */
 const KEY_PREFIX = "ed25519:";
@@ -30,10 +25,7 @@ function readKeyPublic(keyPublic: string): Uint8Array {
   return bytes;
 }
 
-/**
- * NEAR, where the address is the implicit account: the public key itself, in hex.
- * Messages get raw ed25519 over their bytes, not the NEP-413 payload wallets sign.
- */
+/** NEAR, where the address is the implicit account: the public key itself, in hex. */
 export class Near extends AbstractEd25519Blockchain {
   override readonly name = "near";
   override readonly bip44 = BIP44.NEAR;
@@ -69,27 +61,6 @@ export class Near extends AbstractEd25519Blockchain {
    */
   override validateAddress(address: string): boolean {
     return IMPLICIT_ACCOUNT.test(address);
-  }
-
-  /**
-   * Checks a raw ed25519 signature over the message bytes.
-   * @param message - The signed message
-   * @param options - The signature as hex, and the public key as hex or as `ed25519:` and base58
-   * @returns {boolean} Whether the signature is valid, false for a malformed key too
-   */
-  override verifyMessage(
-    message: string | Uint8Array,
-    options: VerifyMessageOptions<KeyOptions>,
-  ): boolean {
-    assertVerifyOptions(options);
-    try {
-      return super.verifyMessage(message, {
-        ...options,
-        publicKey: readKeyPublic(options.publicKey).toHex(),
-      });
-    } catch {
-      return false;
-    }
   }
 }
 

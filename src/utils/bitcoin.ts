@@ -1,4 +1,3 @@
-import { sha256 } from "@agntn/hashes";
 import { AbstractBlockchain } from "../blockchain.ts";
 import { BIP44 } from "./bip44/index.ts";
 import {
@@ -13,31 +12,15 @@ import {
 import { decodeCashAddr, encodeCashAddr } from "./cashaddr.ts";
 import { SLIP132_FORMATS, type ExtendedKeyFormats } from "./extended-key.ts";
 import { normalizeDerivationPath } from "./hd-index.ts";
-import { assertSignOptions, assertVerifyOptions } from "./options.ts";
-import {
-  isCompactSignature,
-  recoverCompact,
-  signCompact,
-  verifyCompact,
-} from "./secp256k1/compact-signature.ts";
 import { decodePublicKey } from "./secp256k1/public.ts";
 import { generateKeyPublic } from "./secp256k1/keys.ts";
-import {
-  hasRecoveryByte,
-  readRecoveredFlag,
-  signMessage as genericSignMessage,
-  verifyMessage as genericVerifyMessage,
-} from "./signing.ts";
 import type {
   AddressType,
   BitcoinAddressType,
   Curve,
   HDWalletOptions,
   KeyOptions,
-  MessageSigner,
   Options,
-  SignMessageOptions,
-  VerifyMessageOptions,
   Wallet,
 } from "../types.ts";
 
@@ -144,29 +127,9 @@ function validateAddressBase58Testnet(address: string, params: NetworkParams): b
   return false;
 }
 
-export function encodeCompactSize(value: number): Uint8Array {
-  if (value < 0xfd) return new Uint8Array([value]);
-  if (value <= 0xffff) {
-    const buffer = new Uint8Array(3);
-    buffer[0] = 0xfd;
-    buffer[1] = value & 0xff;
-    buffer[2] = (value >> 8) & 0xff;
-    return buffer;
-  }
-
-  const buffer = new Uint8Array(5);
-  buffer[0] = 0xfe;
-  buffer[1] = value & 0xff;
-  buffer[2] = (value >> 8) & 0xff;
-  buffer[3] = (value >> 16) & 0xff;
-  buffer[4] = (value >> 24) & 0xff;
-  return buffer;
-}
-
-/** Keys and signed messages the Bitcoin way, for chains whose address formats differ from it. */
-export abstract class AbstractBitcoinMessageBlockchain extends AbstractBlockchain {
+/** Keys the Bitcoin way, for chains whose address formats differ from it. */
+export abstract class AbstractBitcoinKeyBlockchain extends AbstractBlockchain {
   override readonly curve: Curve = "secp256k1";
-  protected abstract readonly messagePreamble: string;
 
   /**
    * Coin type 1 on testnet, as Bitcoin Core and the other UTXO nodes write it.
@@ -179,69 +142,10 @@ export abstract class AbstractBitcoinMessageBlockchain extends AbstractBlockchai
   override getKeyPublic(keyPrivate: string, options?: KeyOptions): string {
     return generateKeyPublic(keyPrivate, options);
   }
-
-  protected hashWithMessagePreamble(message: string | Uint8Array): Uint8Array {
-    const preambleBytes = new TextEncoder().encode(this.messagePreamble);
-    const messageBytes = typeof message === "string" ? new TextEncoder().encode(message) : message;
-    const messageLength = encodeCompactSize(messageBytes.length);
-    const fullMessage = new Uint8Array(
-      preambleBytes.length + messageLength.length + messageBytes.length,
-    );
-    fullMessage.set(preambleBytes);
-    fullMessage.set(messageLength, preambleBytes.length);
-    fullMessage.set(messageBytes, preambleBytes.length + messageLength.length);
-    return sha256(sha256(fullMessage));
-  }
-
-  /**
-   * Sign as 64 bytes of `r||s` hex, or with `recovered` as the base64 Core's `signmessage` prints.
-   * @param message - The message to sign
-   * @param options - The private key as hex; `recovered` for Core's base64 form, `compressed`
-   * for its header
-   * @returns {string} The signature
-   */
-  override signMessage(message: string | Uint8Array, options: SignMessageOptions): string {
-    assertSignOptions(options);
-    const { privateKey } = options;
-    const hash = this.hashWithMessagePreamble(message);
-    if (readRecoveredFlag(options)) {
-      return signCompact(hash, { privateKey, compressed: options.compressed !== false });
-    }
-    return genericSignMessage(hash, {
-      ...options,
-      curve: "secp256k1",
-      hash: false,
-    });
-  }
-
-  override verifyMessage(message: string | Uint8Array, options: VerifyMessageOptions): boolean {
-    assertVerifyOptions(options);
-    const { signature } = options;
-    if (hasRecoveryByte(signature)) {
-      return false;
-    }
-    const hash = this.hashWithMessagePreamble(message);
-    if (isCompactSignature(signature)) {
-      return verifyCompact(hash, options);
-    }
-    try {
-      return genericVerifyMessage(hash, {
-        ...options,
-        curve: "secp256k1",
-        hash: false,
-      });
-    } catch {
-      return false;
-    }
-  }
-
-  override recoverMessageSigner(message: string | Uint8Array, signature: string): MessageSigner {
-    return recoverCompact(this.hashWithMessagePreamble(message), signature);
-  }
 }
 
 /** Shared transparent address and HD behavior for Bitcoin, Litecoin and Bitcoin Gold. */
-export abstract class AbstractBitcoinBlockchain extends AbstractBitcoinMessageBlockchain {
+export abstract class AbstractBitcoinBlockchain extends AbstractBitcoinKeyBlockchain {
   protected abstract get params(): NetworkParams;
 
   /**
@@ -333,7 +237,7 @@ export abstract class AbstractBitcoinBlockchain extends AbstractBitcoinMessageBl
  * spend on such a chain, so `legacy` is the only type written.
  * Validation accepts P2SH when the network table gives its version byte, since multisig pays there.
  */
-export abstract class AbstractBitcoinP2PKHBlockchain extends AbstractBitcoinMessageBlockchain {
+export abstract class AbstractBitcoinP2PKHBlockchain extends AbstractBitcoinKeyBlockchain {
   private readonly label: string;
   private readonly params: P2PKHNetworkParams;
 
@@ -383,7 +287,7 @@ export abstract class AbstractBitcoinP2PKHBlockchain extends AbstractBitcoinMess
  * and the shared `p2sh` type would nest one, so `legacy` is the only type written. The base58
  * form of the same hash is Bitcoin's legacy address, so it is neither written nor accepted.
  */
-export abstract class AbstractCashAddrBlockchain extends AbstractBitcoinMessageBlockchain {
+export abstract class AbstractCashAddrBlockchain extends AbstractBitcoinKeyBlockchain {
   private readonly label: string;
   private readonly prefix: string;
   private readonly hashLengths: readonly (readonly number[])[];

@@ -68,36 +68,6 @@ describe("NEAR", () => {
     });
   });
 
-  describe("Message signing", () => {
-    it("signs the raw bytes like tweetnacl", () => {
-      expect(blockchain.signMessage(vector.message, { privateKey })).toBe(vector.signature);
-    });
-
-    it("verifies against either key form", () => {
-      expect(
-        blockchain.verifyMessage(vector.message, { signature: vector.signature, publicKey }),
-      ).toBe(true);
-      expect(
-        blockchain.verifyMessage(vector.message, {
-          signature: vector.signature,
-          publicKey: nearKey,
-        }),
-      ).toBe(true);
-      expect(
-        blockchain.verifyMessage(`${vector.message}!`, {
-          signature: vector.signature,
-          publicKey: nearKey,
-        }),
-      ).toBe(false);
-      expect(
-        blockchain.verifyMessage(vector.message, {
-          signature: vector.signature,
-          publicKey: "ed25519:0OIl",
-        }),
-      ).toBe(false);
-    });
-  });
-
   describe("HD derivation", () => {
     it.each(vector.wallets)("derives %s like near-seed-phrase", (path, key, account) => {
       const wallet = blockchain.deriveHDWallet(bip39TestVectors.mnemonic, { path });

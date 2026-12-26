@@ -1,7 +1,7 @@
 ---
 title: Litecoin
 icon: i-token-ltc
-description: Bitcoin's driver with Litecoin's prefixes. Five address formats on mainnet and testnet and its own signed message preamble.
+description: Bitcoin's driver with Litecoin's prefixes. Five address formats on mainnet and testnet.
 ---
 
 ::chain-facts{driver="litecoin" curve="secp256k1" formats="legacy, p2sh, segwit, p2wsh, taproot" coin="2"}
@@ -74,10 +74,6 @@ encode(privateKey, { chain: "litecoin" }); // T33ydQRKp4FCW5LCLLUB7deioUMoveiwek
 
 Version `0xb0` on mainnet, so compressed keys start with `T` and uncompressed ones with `6`. Testnet is `0xef`, the Bitcoin one.
 
-## Signing
-
-Same construction as Bitcoin with `"\x19Litecoin Signed Message:\n"` in front: double SHA-256, secp256k1, 64 bytes of `r||s` in hex. A Bitcoin signature over the same key and message is a different string because the preamble differs, so verify with the chain that signed. `{ recovered: true }` gives Litecoin Core's base64, byte for byte its `signmessagewithprivkey` vector.
-
 ## Where it lives
 
-`src/blockchains/litecoin.ts` is the network table, the preamble and the validation extra. Everything else, signing included, comes from `AbstractBitcoinBlockchain` in `src/utils/bitcoin.ts`, shared with Bitcoin and Bitcoin Gold.
+`src/blockchains/litecoin.ts` is the network table and the validation extra. Everything else comes from `AbstractBitcoinBlockchain` in `src/utils/bitcoin.ts`, shared with Bitcoin and Bitcoin Gold.

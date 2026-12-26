@@ -12,7 +12,7 @@ const { title, description, headline } = defineProps<{
 
 const { name: siteName } = useSiteConfig();
 
-const TOOLS = ["keys_wallet_generate", "keys_hd_wallet_derive", "keys_address_get", "keys_message_sign"];
+const TOOLS = ["keys_wallet_generate", "keys_hd_wallet_derive", "keys_address_get", "keys_bip38_decrypt"];
 
 const LINE = "#262c35";
 const CORNER = "#5b636d";

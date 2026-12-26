@@ -19,15 +19,10 @@ import {
   storeVectors,
   arweaveVectors,
   bip85Vectors,
-  openpgpVectors,
-  evmRecoverTestVectors,
   bip39WordOrderVector,
   bip39WordRepairVectors,
   bip39TextScanVectors,
   bip39WordSegmentVectors,
-  bip322Vectors,
-  reusedNonceVector,
-  knownNonceVectors,
   transactionVectors,
   evmTransactionVectors,
   descriptorVectors,
@@ -113,31 +108,6 @@ try {
   );
 
   await call(
-    "keys_secp256k1_nonce_recover",
-    {
-      signatures: [
-        { r: reusedNonceVector.r, ...reusedNonceVector.first },
-        { r: reusedNonceVector.r, ...reusedNonceVector.second },
-      ],
-    },
-    /^Recovered the private key of 03f973a0b8\S+: both signatures verify under it\.\nThe key stays out/,
-  );
-
-  await call(
-    "keys_secp256k1_known_nonce_recover",
-    {
-      signature: {
-        r: knownNonceVectors.flipped.r,
-        s: knownNonceVectors.flipped.s,
-        z: knownNonceVectors.flipped.z,
-      },
-      nonce: knownNonceVectors.flipped.nonce,
-      publicKey: knownNonceVectors.flipped.publicKey,
-    },
-    /^Recovered the private key of 0279be667e\S+, which matches publicKey: the nonce signed n - s/,
-  );
-
-  await call(
     "keys_brainwallet_derive",
     {
       passphrase: brainwalletInput.passphrase,
@@ -166,24 +136,6 @@ try {
     "keys_arweave_address_get",
     { key: arweaveVectors[0].n, target: arweaveVectors[0].address },
     new RegExp(`^Address: ${arweaveVectors[0].address}\nTarget: match$`),
-  );
-
-  await call(
-    "keys_openpgp_verify",
-    {
-      message: openpgpVectors.rsa.signed,
-      publicKey: openpgpVectors.rsa.publicKey,
-      fingerprint: openpgpVectors.rsa.fingerprint,
-    },
-    /^Signature is valid \(v4 RSA 3072, SHA512\)\nIdentity: match, /,
-  );
-
-  await call(
-    "keys_openpgp_inspect",
-    { armor: openpgpVectors.ed25519.publicKey },
-    new RegExp(
-      `^Primary key: ${openpgpVectors.ed25519.fingerprint} .+\nUser ID: "Ed Tester <ed@example.org>"\nSubkey: ${openpgpVectors.ed25519.subkey} `,
-    ),
   );
 
   await call(
@@ -381,62 +333,6 @@ try {
     "keys_address_validate",
     { chain: "bitcoin", address: "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu" },
     /is a valid bitcoin address/,
-  );
-  const signed = await call(
-    "keys_message_sign",
-    { chain: "ethereum", message: "disposable MCP test", privateKey },
-    /Signature: [0-9a-f]+/,
-  );
-  const signature = /Signature: ([0-9a-f]+)/.exec(signed)?.[1];
-  if (!signature) throw new Error("keys_message_sign returned no signature");
-  await call(
-    "keys_message_verify",
-    { chain: "ethereum", message: "disposable MCP test", signature, publicKey },
-    /Signature is valid/,
-  );
-  const coreSigned = await call(
-    "keys_message_sign",
-    { chain: "bitcoin", message: "disposable MCP test", privateKey, recovered: true },
-    /Signature: [A-Za-z0-9+/]{87}=/,
-  );
-  await call(
-    "keys_message_recover",
-    {
-      chain: "bitcoin",
-      message: "disposable MCP test",
-      signature: /Signature: (\S+)/.exec(coreSigned)?.[1],
-      address: "1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH",
-    },
-    /Given address: match \(legacy\)/,
-  );
-  await call(
-    "keys_message_recover",
-    {
-      chain: "ethereum",
-      typedData: JSON.stringify(evmRecoverTestVectors.mail.typedData),
-      signature: evmRecoverTestVectors.mail.signature,
-      address: evmRecoverTestVectors.mail.address,
-    },
-    /EIP-712 digest: be609aee[\s\S]*Given address: match$/,
-  );
-  const bip322Signed = await call(
-    "keys_bip322_sign",
-    { message: "disposable MCP test", privateKey, addressType: "taproot" },
-    /^Signature: smp\S+\nAddress: bc1p\S+ \(taproot, simple\)$/,
-  );
-  await call(
-    "keys_bip322_verify",
-    {
-      address: /Address: (\S+)/.exec(bip322Signed)?.[1],
-      message: "disposable MCP test",
-      signature: /Signature: (\S+)/.exec(bip322Signed)?.[1],
-    },
-    /^Signature is valid \(simple, taproot\)/,
-  );
-  await call(
-    "keys_bip322_verify",
-    bip322Vectors.unprefixed,
-    /^Signature is valid \(simple, segwit\)/,
   );
   await call(
     "keys_transaction_signatures_extract",

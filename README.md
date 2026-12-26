@@ -5,7 +5,7 @@
 [![license](https://npmx.dev/api/registry/badge/license/@agntn/keys)](https://npmx.dev/package/@agntn/keys)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/agntn/keys)
 
-🔑 Keys, addresses and signatures from Bitcoin to the XRP Ledger, from a mnemonic or from nothing at all. Bitcoin gets its five address types, Solana gets ed25519, your agent gets them as MCP tools, and none of it should ever meet real money.
+🔑 Keys and addresses from Bitcoin to the XRP Ledger, from a mnemonic or from nothing at all. Bitcoin gets its five address types, Solana gets ed25519, your agent gets them as MCP tools, and none of it should ever meet real money.
 
 > [!WARNING]
 > **@agntn/keys is experimental.** The public API and the tool surfaces can still move before the first stable release. Pin exact versions if you build on it now.
@@ -27,7 +27,6 @@ The docs live at [keys.agntn.dev](https://keys.agntn.dev), keyspace explorer inc
 - 🌱 **Mnemonic in, wallet out.** BIP39 into BIP32 or SLIP-10, passphrase optional, all ten word lists.
 - 👀 **An xpub is enough to watch.** Addresses from an xpub, ypub or zpub, no secret anywhere in the call.
 - 🧩 **Puzzle mnemonics are welcome.** Bad checksum, missing word, wrong order, a typo. There's a function for each.
-- ✍️ **Signatures the way wallets write them.** Core's `signmessage`, ethers, Keplr, polkadot.js, `monero-wallet-cli` and more, each on the chain it belongs to.
 - 🔌 **One chain at a time.** `blockchains.solana()()` imports Solana and nothing else. A Bitcoin tool never pays for Cardano.
 - 🤖 **Tools for your agent.** MCP over stdio or HTTP, Pi, OMP and the AI SDK. Same keyring behind all four.
 
@@ -111,8 +110,6 @@ import { encode } from "@agntn/keys/wif";
 
 const sol = useBlockchain(await blockchains.solana()());
 const wallet = sol.deriveHDWallet(mnemonic, { path: "m/44'/501'/0'/0'", passphrase: "TREZOR" });
-const signature = sol.signMessage("hello", { privateKey: wallet.keys.private });
-sol.verifyMessage("hello", { signature, publicKey: wallet.keys.public }); // true
 sol.validateAddress(wallet.address); // true
 
 const btc = useBlockchain(await blockchains.bitcoin()());
@@ -121,7 +118,7 @@ encode(keys.private, { chain: "bitcoin" }); // WIF, K... or L..., compressed
 convertPublicKey(keys.public, { compressed: false }); // 04..., 130 hex chars
 ```
 
-There isn't much more to it. Every chain has `generateKeyPrivate`, `getKeyPublic`, `getAddress`, `validateAddress`, `signMessage` and `verifyMessage`. One trap: a legacy address hashes the public key bytes. Compressed and uncompressed give two addresses from one key, so keep the `compressed` flag next to it. Checking an Ethereum signature with ethers? Sign with `{ recovered: true }`. Skip it and ethers reads your 64 bytes as EIP-2098 compact, then answers with the wrong address instead of an error. Everything else: [Keys](https://keys.agntn.dev/guide/keys), [Addresses](https://keys.agntn.dev/guide/addresses), [Wallets](https://keys.agntn.dev/guide/wallets), [EVM chains](https://keys.agntn.dev/guide/evm).
+There isn't much more to it. Every chain has `generateKeyPrivate`, `getKeyPublic`, `getAddress` and `validateAddress`. One trap: a legacy address hashes the public key bytes. Compressed and uncompressed give two addresses from one key, so keep the `compressed` flag next to it. Want to sign with a key you made here? Hand its raw bytes to [@agntn/signatures](https://github.com/agntn/signatures). Everything else: [Keys](https://keys.agntn.dev/guide/keys), [Addresses](https://keys.agntn.dev/guide/addresses), [Wallets](https://keys.agntn.dev/guide/wallets), [EVM chains](https://keys.agntn.dev/guide/evm).
 
 ## 🧩 Puzzles
 
@@ -164,32 +161,28 @@ Without the flag `deriveHDWallet` throws. With it you get the wallet, a warning 
 
 Holding something else? Here's what to reach for. Every module below lives under `@agntn/keys/`.
 
-| You've got                                  | Library                                                    | Agent tool                                                               | More                                                                                       |
-| ------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| A clue with seed words buried in it         | `scanText` in `bip39`                                      | `keys_bip39_text_scan`                                                   | [Wallets](https://keys.agntn.dev/guide/wallets#words-buried-in-a-sentence)                 |
-| A mnemonic with no spaces                   | `splitWords` in `bip39`                                    | `keys_bip39_words_segment`                                               | [Wallets](https://keys.agntn.dev/guide/wallets#no-spaces-at-all)                           |
-| Four letters off a steel plate              | `lookupPrefixes` in `bip39`                                | `keys_bip39_words_lookup`                                                | [Wallets](https://keys.agntn.dev/guide/wallets#only-four-letters-on-the-plate)             |
-| `yelow`, copied off a photo                 | `repairWords` in `bip39`                                   | `keys_bip39_words_repair`                                                | [Wallets](https://keys.agntn.dev/guide/wallets#copied-from-a-photo)                        |
-| The right words, one per clue, no order     | `orderWords` in `bip39`                                    | `keys_bip39_words_order`                                                 | [Wallets](https://keys.agntn.dev/guide/wallets#one-word-per-clue)                          |
-| The right words and still no coins          |                                                            | `keys_hd_wallet_scan`                                                    | [Wallets](https://keys.agntn.dev/guide/wallets#which-path-was-it)                          |
-| A sentence Electrum took as a BIP39 seed    | `mnemonicToSeed` in `bip39` with `anyText`                 | `keys_bip39_seed_derive`, `keys_hd_wallet_derive`, `keys_hd_wallet_scan` | [Wallets](https://keys.agntn.dev/guide/wallets#got-a-sentence-for-a-seed)                  |
-| An Electrum seed                            | `deriveSeed` in `electrum`                                 | `keys_electrum_wallet_derive`                                            | [Wallets](https://keys.agntn.dev/guide/wallets#electrum-is-a-different-scheme)             |
-| A brainwallet phrase, salted or plain       | `derive` in `brainwallet`                                  | `keys_brainwallet_derive`                                                | [Wallets](https://keys.agntn.dev/guide/wallets#salted-brainwallets)                        |
-| An xpub and one leaked child xprv           | `recoverParent` in `bip32`                                 | `keys_bip32_parent_recover`                                              | [Wallets](https://keys.agntn.dev/guide/wallets#one-leaked-child-opens-the-whole-account)   |
-| One master xprv and a second wallet to seed | `deriveMnemonic` in `bip85`                                | `keys_bip85_derive`                                                      | [Wallets](https://keys.agntn.dev/guide/wallets#one-master-many-wallets)                    |
-| A `6P...` key                               | `decrypt` in `bip38`                                       | `keys_bip38_decrypt`                                                     | [Keys](https://keys.agntn.dev/guide/keys#bip38)                                            |
-| A `UTC--...` keystore file                  | `decrypt` in `store`                                       | `keys_store_decrypt`                                                     | [Keys](https://keys.agntn.dev/guide/keys#keystore-files)                                   |
-| An Arweave keyfile                          | `getAddress` in `arweave`                                  | `keys_arweave_address_get`                                               | [Keys](https://keys.agntn.dev/guide/keys#arweave-keyfiles)                                 |
-| A signed message                            | `recoverMessageSigner` on the chain                        | `keys_message_recover`                                                   | [EVM chains](https://keys.agntn.dev/guide/evm#who-signed-this)                             |
-| An EVM wallet that sent a transaction       | `recoverSigner` in `transaction`                           | `keys_transaction_signer_recover`                                        | [EVM chains](https://keys.agntn.dev/guide/evm#who-signed-this-transaction)                 |
-| A `bc1q` or `bc1p` proof                    | `verify` in `bip322`                                       | `keys_bip322_verify`                                                     | [Bitcoin](https://keys.agntn.dev/blockchains/bitcoin#proving-a-bc1-address-with-bip322)    |
-| A hint with a PGP signature under it        | `verify` in `openpgp`                                      | `keys_openpgp_verify`                                                    | [Keys](https://keys.agntn.dev/guide/keys#openpgp-signatures)                               |
-| The same `r` on two signatures              | `extractSignatures` in `transaction`, `recoverReusedNonce` | `keys_transaction_signatures_extract`, `keys_secp256k1_nonce_recover`    | [Bitcoin](https://keys.agntn.dev/blockchains/bitcoin#recovering-a-key-from-a-reused-nonce) |
-| One signature and its leaked nonce          | `recoverKnownNonce` in `secp256k1`                         | `keys_secp256k1_known_nonce_recover`                                     | [Bitcoin](https://keys.agntn.dev/blockchains/bitcoin#recovering-a-key-from-a-known-nonce)  |
-| A Solana program's seeds, or a token mint   | `findProgramAddress`, `getAssociatedTokenAddress`          | `keys_solana_program_address_get`, `keys_solana_token_address_get`       | [Solana](https://keys.agntn.dev/blockchains/solana#program-addresses)                      |
-| A multisig, a `redeemScript`, a descriptor  | `script` and `descriptor`                                  | `keys_script_address_get`, `keys_descriptor_derive`                      | [Bitcoin](https://keys.agntn.dev/blockchains/bitcoin#multisig-and-other-scripts)           |
+| You've got                                  | Library                                           | Agent tool                                                               | More                                                                                         |
+| ------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| A clue with seed words buried in it         | `scanText` in `bip39`                             | `keys_bip39_text_scan`                                                   | [Wallets](https://keys.agntn.dev/guide/wallets#words-buried-in-a-sentence)                   |
+| A mnemonic with no spaces                   | `splitWords` in `bip39`                           | `keys_bip39_words_segment`                                               | [Wallets](https://keys.agntn.dev/guide/wallets#no-spaces-at-all)                             |
+| Four letters off a steel plate              | `lookupPrefixes` in `bip39`                       | `keys_bip39_words_lookup`                                                | [Wallets](https://keys.agntn.dev/guide/wallets#only-four-letters-on-the-plate)               |
+| `yelow`, copied off a photo                 | `repairWords` in `bip39`                          | `keys_bip39_words_repair`                                                | [Wallets](https://keys.agntn.dev/guide/wallets#copied-from-a-photo)                          |
+| The right words, one per clue, no order     | `orderWords` in `bip39`                           | `keys_bip39_words_order`                                                 | [Wallets](https://keys.agntn.dev/guide/wallets#one-word-per-clue)                            |
+| The right words and still no coins          |                                                   | `keys_hd_wallet_scan`                                                    | [Wallets](https://keys.agntn.dev/guide/wallets#which-path-was-it)                            |
+| A sentence Electrum took as a BIP39 seed    | `mnemonicToSeed` in `bip39` with `anyText`        | `keys_bip39_seed_derive`, `keys_hd_wallet_derive`, `keys_hd_wallet_scan` | [Wallets](https://keys.agntn.dev/guide/wallets#got-a-sentence-for-a-seed)                    |
+| An Electrum seed                            | `deriveSeed` in `electrum`                        | `keys_electrum_wallet_derive`                                            | [Wallets](https://keys.agntn.dev/guide/wallets#electrum-is-a-different-scheme)               |
+| A brainwallet phrase, salted or plain       | `derive` in `brainwallet`                         | `keys_brainwallet_derive`                                                | [Wallets](https://keys.agntn.dev/guide/wallets#salted-brainwallets)                          |
+| An xpub and one leaked child xprv           | `recoverParent` in `bip32`                        | `keys_bip32_parent_recover`                                              | [Wallets](https://keys.agntn.dev/guide/wallets#one-leaked-child-opens-the-whole-account)     |
+| One master xprv and a second wallet to seed | `deriveMnemonic` in `bip85`                       | `keys_bip85_derive`                                                      | [Wallets](https://keys.agntn.dev/guide/wallets#one-master-many-wallets)                      |
+| A `6P...` key                               | `decrypt` in `bip38`                              | `keys_bip38_decrypt`                                                     | [Keys](https://keys.agntn.dev/guide/keys#bip38)                                              |
+| A `UTC--...` keystore file                  | `decrypt` in `store`                              | `keys_store_decrypt`                                                     | [Keys](https://keys.agntn.dev/guide/keys#keystore-files)                                     |
+| An Arweave keyfile                          | `getAddress` in `arweave`                         | `keys_arweave_address_get`                                               | [Keys](https://keys.agntn.dev/guide/keys#arweave-keyfiles)                                   |
+| An EVM wallet that sent a transaction       | `recoverSigner` in `transaction`                  | `keys_transaction_signer_recover`                                        | [EVM chains](https://keys.agntn.dev/guide/evm#who-signed-this-transaction)                   |
+| A transaction whose r, s and z you need     | `extractSignatures` in `transaction`              | `keys_transaction_signatures_extract`                                    | [Bitcoin](https://keys.agntn.dev/blockchains/bitcoin#reading-r-s-and-z-out-of-a-transaction) |
+| A Solana program's seeds, or a token mint   | `findProgramAddress`, `getAssociatedTokenAddress` | `keys_solana_program_address_get`, `keys_solana_token_address_get`       | [Solana](https://keys.agntn.dev/blockchains/solana#program-addresses)                        |
+| A multisig, a `redeemScript`, a descriptor  | `script` and `descriptor`                         | `keys_script_address_get`, `keys_descriptor_derive`                      | [Bitcoin](https://keys.agntn.dev/blockchains/bitcoin#multisig-and-other-scripts)             |
 
-The tools that open a secret answer agents with an address, a public key or a fingerprint. BIP38 and the parent recovery hand over the key itself only with `revealKey: true`. And one trap no table shows: any well formed signature recovers some key for any message. Check the address match, not just that a key came out.
+The tools that open a secret answer agents with an address, a public key or a fingerprint. BIP38 and the parent recovery hand over the key itself only with `revealKey: true`. A signed message, a PGP hint or two signatures with one `r`? That's [@agntn/signatures](https://github.com/agntn/signatures).
 
 ## ⛓️ Chains
 
@@ -271,7 +264,7 @@ Words: 12
 This mnemonic is saved in the transcript. Never use it for real funds.
 ```
 
-That last line is not decoration. Keys, seeds and signatures cross the model's context as plain text and stay in the transcript. The [HTTP server](https://keys.agntn.dev/guide#remote-mcp) adds a Cloudflare worker on the way. Public puzzle material and throwaway keys only.
+That last line is not decoration. Keys and seeds cross the model's context as plain text and stay in the transcript. The [HTTP server](https://keys.agntn.dev/guide#remote-mcp) adds a Cloudflare worker on the way. Public puzzle material and throwaway keys only.
 
 ### AI SDK
 
@@ -294,18 +287,18 @@ const { text } = await generateText({
 });
 ```
 
-Four tools ask before they mint or sign: `keys_wallet_generate`, `keys_bip39_generate`, `keys_message_sign` and `keys_bip322_sign`. The rest run straight away. Want one through anyway? Say so in `toolApproval`. Details in the [guide](https://keys.agntn.dev/guide#ai-sdk).
+Two tools ask before they mint a key: `keys_wallet_generate` and `keys_bip39_generate`. The rest run straight away. Want one through anyway? Say so in `toolApproval`. Details in the [guide](https://keys.agntn.dev/guide#ai-sdk).
 
 ## 🚫 What this does not do
 
-Balances, transactions, broadcasting, anything that needs a node. [@agntn/explorers](https://github.com/agntn/explorers) reads chains and [@agntn/chains](https://github.com/agntn/chains) describes them, this one only makes keys. It doesn't keep them either. Where your keystore file lives is your call. Curve math moved out too: adding points or lifting an x lives in [@agntn/curves](https://github.com/agntn/curves), and `@agntn/keys/secp256k1` still hands out those functions. Keys keeps the keys.
+Balances, broadcasting, anything that needs a node. Signing either: messages, BIP322, EIP-712, OpenPGP and nonce recovery live in [@agntn/signatures](https://github.com/agntn/signatures). [@agntn/explorers](https://github.com/agntn/explorers) reads chains and [@agntn/chains](https://github.com/agntn/chains) describes them, this one only makes keys. It doesn't keep them either. Where your keystore file lives is your call. Curve math moved out too: adding points or lifting an x lives in [@agntn/curves](https://github.com/agntn/curves), and `@agntn/keys/secp256k1` still hands out those functions. Keys keeps the keys.
 
 ## 🔐 Security
 
-Keys and signatures run on our own [@agntn/curves](https://github.com/agntn/curves). HD derivation comes from [@paulmillr](https://github.com/paulmillr): [@scure/bip32](https://github.com/paulmillr/scure-bip32) and [@scure/bip39](https://github.com/paulmillr/scure-bip39), [micro-key-producer](https://github.com/paulmillr/micro-key-producer) for SLIP-10. Hashes come from our own [@agntn/hashes](https://github.com/agntn/hashes), plain TypeScript with no `node:crypto` underneath. Base encodings come from our own [@agntn/encodings](https://github.com/agntn/encodings), CashAddr and StrKey included. Random bytes come straight from `globalThis.crypto`. No `node:` import in the library, so a browser bundle needs no shim. None of that makes this package audited.
+Keys run on our own [@agntn/curves](https://github.com/agntn/curves). HD derivation comes from [@paulmillr](https://github.com/paulmillr): [@scure/bip32](https://github.com/paulmillr/scure-bip32) and [@scure/bip39](https://github.com/paulmillr/scure-bip39), [micro-key-producer](https://github.com/paulmillr/micro-key-producer) for SLIP-10. Hashes come from our own [@agntn/hashes](https://github.com/agntn/hashes), plain TypeScript with no `node:crypto` underneath. Base encodings come from our own [@agntn/encodings](https://github.com/agntn/encodings), CashAddr and StrKey included. Random bytes come straight from `globalThis.crypto`. No `node:` import in the library, so a browser bundle needs no shim. None of that makes this package audited.
 
 > [!CAUTION]
-> **Never use this with real funds or with any wallet that has ever been used.** Generated and signed material is handled as plaintext. Treat every key it touches as burned the moment it is produced. Generate fresh throwaway keys for testing only and assume anything passing through `@agntn/keys` is compromised. Keys that control real funds belong on a hardware wallet, never in a process, log, or agent transcript.
+> **Never use this with real funds or with any wallet that has ever been used.** Generated material is handled as plaintext. Treat every key it touches as burned the moment it is produced. Generate fresh throwaway keys for testing only and assume anything passing through `@agntn/keys` is compromised. Keys that control real funds belong on a hardware wallet, never in a process, log, or agent transcript.
 
 ## ➕ Adding a chain
 

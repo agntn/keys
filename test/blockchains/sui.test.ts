@@ -1,10 +1,7 @@
 import { describe, it, expect } from "vite-plus/test";
-import { ed25519 } from "@noble/curves/ed25519.js";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
-import { hex } from "@agntn/encodings/hex";
-import { bip39TestVectors, slip10WalletVectors, suiTestVectors } from "../fixtures";
+import { bip39TestVectors, slip10WalletVectors } from "../fixtures";
 import Sui from "../../src/blockchains/sui";
-import Ethereum from "../../src/blockchains/ethereum";
 import { useBlockchain } from "../../src/blockchain";
 import type { Options } from "../../src/types";
 
@@ -72,35 +69,6 @@ describe("Sui", () => {
         expect(() => blockchain.deriveWallet(keyPrivate, { scheme: "secp256r1" })).toThrow(
           "Supported: ed25519, secp256k1",
         );
-      });
-
-      it("rejects an unknown scheme instead of keying, deriving and signing on ed25519", () => {
-        const options = { scheme: "secp256r1" };
-        const unsupported =
-          'Scheme "secp256r1" is not supported for sui. Supported: ed25519, secp256k1';
-        expect(blockchain.getKeyPublic(keyPrivate, { scheme: "SECP256K1" })).toBe(
-          keyPublicSecp256k1,
-        );
-        expect(() => blockchain.getKeyPublic(keyPrivate, options)).toThrow(unsupported);
-        expect(() =>
-          blockchain.getDerivationPath({ account: 0, change: 0, addressIndex: 0, ...options }),
-        ).toThrow(unsupported);
-        expect(() => blockchain.signMessage("hi", { privateKey: keyPrivate, ...options })).toThrow(
-          unsupported,
-        );
-        expect(() =>
-          blockchain.verifyMessage("hi", {
-            signature: "00".repeat(64),
-            publicKey: keyPublicEd25519,
-            ...options,
-          }),
-        ).toThrow(unsupported);
-        expect(() =>
-          blockchain.deriveHDWallet(bip39TestVectors.mnemonic, {
-            path: "m/44'/784'/0'/0'/0'",
-            ...options,
-          }),
-        ).toThrow(unsupported);
       });
     });
 
@@ -257,134 +225,6 @@ describe("Sui", () => {
       expect(fromAddressType.address).not.toBe(
         blockchain.deriveHDWallet(mnemonic, { path }).address,
       );
-    });
-  });
-
-  describe("Message signing", () => {
-    const blockchain = useBlockchain(new Sui());
-    const vector = suiTestVectors;
-
-    it.each(vector.messages)(
-      "signs @mysten/sui signPersonalMessage vector %# on both schemes",
-      (...[message, digest, ed25519Signature, secp256k1Signature]) => {
-        const digestBytes = hex.decode(digest);
-        expect(
-          ed25519.verify(
-            hex.decode(ed25519Signature),
-            digestBytes,
-            hex.decode(vector.ed25519.publicKey),
-          ),
-        ).toBe(true);
-        expect(
-          secp256k1.verify(
-            hex.decode(secp256k1Signature),
-            digestBytes,
-            hex.decode(vector.secp256k1.publicKey),
-            { prehash: true },
-          ),
-        ).toBe(true);
-
-        const schemes = [
-          ["ed25519", vector.ed25519.publicKey, ed25519Signature],
-          ["secp256k1", vector.secp256k1.publicKey, secp256k1Signature],
-        ] as const;
-        for (const [scheme, publicKey, signature] of schemes) {
-          const options = { scheme };
-          expect(
-            blockchain.signMessage(message, { privateKey: vector.privateKey, ...options }),
-          ).toBe(signature);
-          expect(
-            blockchain.signMessage(new TextEncoder().encode(message), {
-              privateKey: vector.privateKey,
-              ...options,
-            }),
-          ).toBe(signature);
-          expect(blockchain.verifyMessage(message, { signature, publicKey, ...options })).toBe(
-            true,
-          );
-          expect(
-            blockchain.verifyMessage(message + "!", { signature, publicKey, ...options }),
-          ).toBe(false);
-          expect(
-            blockchain.verifyMessage(message, { signature: "invalid", publicKey, ...options }),
-          ).toBe(false);
-        }
-      },
-    );
-
-    it("signs ed25519 without a scheme", () => {
-      const [message, , signature] = vector.messages[1];
-      expect(blockchain.signMessage(message, { privateKey: vector.privateKey })).toBe(signature);
-      expect(
-        blockchain.verifyMessage(message, { signature, publicKey: vector.ed25519.publicKey }),
-      ).toBe(true);
-    });
-
-    it("rejects a signature from the other scheme", () => {
-      const [message, , ed25519Signature, secp256k1Signature] = vector.messages[1];
-      expect(
-        blockchain.verifyMessage(message, {
-          signature: secp256k1Signature,
-          publicKey: vector.ed25519.publicKey,
-        }),
-      ).toBe(false);
-      expect(
-        blockchain.verifyMessage(message, {
-          signature: ed25519Signature,
-          publicKey: vector.secp256k1.publicKey,
-          scheme: "secp256k1",
-        }),
-      ).toBe(false);
-    });
-
-    it("refuses the recovery byte on either scheme", () => {
-      const [message, , ed25519Signature, secp256k1Signature] = vector.messages[1];
-      expect(
-        blockchain.verifyMessage(message, {
-          signature: ed25519Signature + "1b",
-          publicKey: vector.ed25519.publicKey,
-        }),
-      ).toBe(false);
-      expect(
-        blockchain.verifyMessage(message, {
-          signature: secp256k1Signature + "1c",
-          publicKey: vector.secp256k1.publicKey,
-          scheme: "secp256k1",
-        }),
-      ).toBe(false);
-      expect(() =>
-        /* @ts-expect-error Sui's options have no recovery flag, but a JavaScript caller can send one. */
-        blockchain.signMessage(message, { privateKey: vector.privateKey, recovered: true }),
-      ).toThrow(/flag\|\|signature\|\|publicKey/);
-      expect(() =>
-        blockchain.signMessage(message, {
-          privateKey: vector.privateKey,
-          scheme: "secp256k1",
-          /* @ts-expect-error The same flag on the secp256k1 scheme. */
-          recovered: true,
-        }),
-      ).toThrow(/flag\|\|signature\|\|publicKey/);
-    });
-
-    it("rejects a raw ed25519 signature and an Ethereum preamble one", () => {
-      const [message, , ed25519Signature, secp256k1Signature] = vector.messages[1];
-      const raw = hex.encode(
-        ed25519.sign(new TextEncoder().encode(message), hex.decode(vector.privateKey)),
-      );
-      const ethereum = new Ethereum().signMessage(message, { privateKey: vector.privateKey });
-
-      expect(raw).not.toBe(ed25519Signature);
-      expect(
-        blockchain.verifyMessage(message, { signature: raw, publicKey: vector.ed25519.publicKey }),
-      ).toBe(false);
-      expect(ethereum).not.toBe(secp256k1Signature);
-      expect(
-        blockchain.verifyMessage(message, {
-          signature: ethereum,
-          publicKey: vector.secp256k1.publicKey,
-          scheme: "secp256k1",
-        }),
-      ).toBe(false);
     });
   });
 });
