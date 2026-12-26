@@ -66,6 +66,15 @@ describe("Bitcoin Cash", () => {
     expect(new BitcoinCash().validateAddress(address)).toBe(true);
   });
 
+  it("rejects the Kelvin sign even though it lowercases to k", () => {
+    const chain = new BitcoinCash();
+    const payload = "QPM2QSZNHKS23Z7629MMS6S4CWEF74VCWVY22GDX6A";
+    for (const address of [`BITCOINCASH:${payload}`, payload]) {
+      expect(chain.validateAddress(address)).toBe(true);
+      expect(chain.validateAddress(address.replace("K", "\u212A"))).toBe(false);
+    }
+  });
+
   it("refuses base58, which carries Bitcoin's bytes, and a corrupted prize address", () => {
     const chain = new BitcoinCash();
     expect(chain.validateAddress(vector.prize.bitcoinAddress)).toBe(false);

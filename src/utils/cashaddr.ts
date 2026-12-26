@@ -75,6 +75,7 @@ export function encodeCashAddr(
  * @returns {number[] | undefined} Payload digits including the checksum, or undefined
  */
 function payloadDigits(address: string, prefix: string): number[] | undefined {
+  if (/\P{ASCII}/u.test(address)) return undefined;
   const lower = address.toLowerCase();
   if (address !== lower && address !== address.toUpperCase()) return undefined;
   const payload = lower.startsWith(`${prefix}:`) ? lower.slice(prefix.length + 1) : lower;
