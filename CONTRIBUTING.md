@@ -45,7 +45,7 @@ The lint scripts build first, because the Pi and OMP extensions take their tool 
 
 `pnpm run docs` starts the site on port 3000. pnpm 12 has its own `docs` command, and it gets first dibs on the name.
 
-- `pnpm --dir docs typecheck` runs vue-tsc over the app, `.vue` files too. `pnpm test:types` calls it. Docus ships raw TypeScript that fails this config, so the script skips its errors and fails on yours.
+- `pnpm --dir docs typecheck` runs vue-tsc over the app, `.vue` files too. `pnpm typecheck` calls it. Docus ships raw TypeScript that fails this config, so the script skips its errors and fails on yours.
 - A page under `docs/app/pages/` calls `useSeo` and `defineOgImage` itself, goes into `PAGES` in `server/api/__sitemap__/pages.ts` and gets listed in `llms.sections` in `nuxt.config.ts`. Skip one and crawlers or agents never see it.
 - A frontmatter `description` stays under 160 characters. Commas and a closing period are fine. The OG card keeps them, and its file is named by a hash, not by your sentence.
 - Icons: `token` for chains by ticker, Lucide for the interface, `simple-icons` for GitHub and npm, `vscode-icons` for file types. A chain icon that only comes in colour doesn't justify a second set.

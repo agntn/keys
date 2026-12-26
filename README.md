@@ -312,7 +312,7 @@ Register the driver in the lazy loader and mirror a test file. The docs site lis
 pnpm install      # installs the library and docs
 pnpm dev          # vp test in watch mode
 pnpm lint         # builds first, then vp lint and vp fmt --check
-pnpm test:types   # tsc over the library and the type tests, vue-tsc over the docs app
+pnpm typecheck    # tsc over the library and the type tests, vue-tsc over the docs app
 pnpm build        # obuild
 pnpm test:mcp     # builds, then calls every tool over stdio
 pnpm playground playground/bip39-demo.ts
