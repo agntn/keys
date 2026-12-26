@@ -1,7 +1,7 @@
 ---
 title: Dogecoin
 icon: i-token-doge
-description: Bitcoin's P2PKH recipe behind a D, its own message preamble, and one address type, because the chain never got SegWit.
+description: Bitcoin's P2PKH recipe behind a D. One address type, because the chain never got SegWit.
 ---
 
 ::chain-facts{driver="dogecoin" curve="secp256k1" formats="legacy P2PKH" coin="3"}
@@ -72,10 +72,6 @@ decode("QP5rQxpaP8HHPEdCEqxTjiHGWRvsyPvzZJeJ9BCxpfT13FN9VesQ", { chain: "dogecoi
 
 Version `0x9e` on mainnet, so compressed keys start with `Q` and uncompressed ones with `6`. That's the string `dumpprivkey` gives you. Testnet is `0xf1`, not Bitcoin's, so unlike Litecoin and Dash a Dogecoin testnet key doesn't pass as a Bitcoin one.
 
-## Signing
-
-Dogecoin Core signs under `"\x19Dogecoin Signed Message:\n"`, then does what Bitcoin does: compact size lengths, double SHA-256, secp256k1. So a Bitcoin signature doesn't verify here, and the other way round. The Dogecoin vectors in bitcoinjs-message match byte for byte once you drop their header byte. `{ recovered: true }` keeps it and gives their base64 whole, the uncompressed one too with `compressed: false`.
-
 ## Where it lives
 
-`src/blockchains/dogecoin.ts` has the version bytes and the preamble. It extends `AbstractBitcoinP2PKHBlockchain` in `src/utils/bitcoin.ts`. Bitcoin SV, Dash and [Pepecoin](/blockchains/pepecoin) share that base. Pepecoin even kept Dogecoin's WIF bytes. The `D`? That it traded for a `P`.
+`src/blockchains/dogecoin.ts` has the version bytes. It extends `AbstractBitcoinP2PKHBlockchain` in `src/utils/bitcoin.ts`. Bitcoin SV, Dash and [Pepecoin](/blockchains/pepecoin) share that base. Pepecoin even kept Dogecoin's WIF bytes. The `D`? That it traded for a `P`.

@@ -1,7 +1,7 @@
 ---
 title: eCash
 icon: i-token-xec
-description: Bitcoin Cash's CashAddr under the ecash prefix and Bitcoin ABC's own message preamble. One address type and none of the CashTokens types.
+description: Bitcoin Cash's CashAddr under the ecash prefix. One address type and none of the CashTokens types.
 ---
 
 ::chain-facts{driver="ecash" curve="secp256k1" formats="legacy P2PKH in CashAddr" coin="899"}
@@ -67,12 +67,6 @@ xecChain.deriveHDWallet(mnemonic, { path: "m/44'/145'/0'/0/0" }).address;
 
 WIF is Bitcoin's, prefix `0x80`. `encode(privateKey, { chain: "bitcoin" })` from `@agntn/keys/wif` gives the string an eCash wallet imports.
 
-## Signing
-
-This is where eCash and Bitcoin Cash part ways. Bitcoin ABC signs under `"\x16eCash Signed Message:\n"`, not Bitcoin's preamble. The digest is built the usual way, compact size lengths and double SHA-256, but with a different preamble the hash is different. A Bitcoin Cash signature doesn't verify here and the other way around.
-
-The signature is 64 bytes of `r||s` hex. A signature from ecash-lib verifies, but don't expect the same bytes from the same key, because ecash-lib picks a different nonce. `{ recovered: true }` gives the node's base64 with a header byte, and `recoverMessageSigner` gets ecash-lib's key back out of its signature.
-
 ## Where it lives
 
-`src/blockchains/ecash.ts` has the prefixes, the hash lengths Bitcoin ABC pays to and the preamble. Everything else comes from `AbstractCashAddrBlockchain` in `src/utils/bitcoin.ts`, which it shares with Bitcoin Cash. The CashAddr codec is in `src/utils/cashaddr.ts`.
+`src/blockchains/ecash.ts` has the prefixes and the hash lengths Bitcoin ABC pays to. Everything else comes from `AbstractCashAddrBlockchain` in `src/utils/bitcoin.ts`, which it shares with Bitcoin Cash. The CashAddr codec is in `src/utils/cashaddr.ts`.

@@ -29,11 +29,10 @@ const LITECOIN_EXTENDED_KEY_FORMATS = {
   testnet: { ttub: { version: 0x0436f6e1, addressType: "legacy" } },
 } as const satisfies Readonly<Record<"mainnet" | "testnet", ExtendedKeyFormats>>;
 
-/** Litecoin transparent addresses and message signatures. MWEB is not supported. */
+/** Litecoin transparent addresses. MWEB is not supported. */
 export class Litecoin extends AbstractBitcoinBlockchain {
   override readonly name = "litecoin";
   override readonly bip44 = BIP44.LITECOIN;
-  protected override readonly messagePreamble = "\u0019Litecoin Signed Message:\n";
 
   constructor(options?: Options) {
     super(options);

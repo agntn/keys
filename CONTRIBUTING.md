@@ -8,7 +8,7 @@ The lint scripts build first, because the Pi and OMP extensions take their tool 
 
 ## Adding a chain
 
-1. `src/blockchains/<name>.ts` exports a class extending `AbstractBlockchain` (or the family base in `src/utils/`), by name and as the default export. It implements `name`, `curve`, `bip44`, `getKeyPublic`, `getAddress`, `validateAddress`, `signMessage` and `verifyMessage`.
+1. `src/blockchains/<name>.ts` exports a class extending `AbstractBlockchain` (or the family base in `src/utils/`), by name and as the default export. It implements `name`, `curve`, `bip44`, `getKeyPublic`, `getAddress` and `validateAddress`.
 2. More than one address format means overriding `defaultAddressType`. One format still takes `type` and hands it to `refuseAddressType`, so a wallet never claims a type it didn't write.
 3. Register it in `src/_blockchains.ts` with `lazy()`.
 4. Add `test/blockchains/<name>.test.ts`, with vectors from outside this package.
@@ -18,7 +18,7 @@ The lint scripts build first, because the Pi and OMP extensions take their tool 
 
 - A primitive an `@agntn/*` package covers comes from it: every hash from `@agntn/hashes`, point math, signing and signature checks from `@agntn/curves`, encodings from `@agntn/encodings`. HD stays on `@scure/bip32` and `micro-key-producer` until a sibling takes it over. `@noble/curves` works in the tests only, as the second opinion. A missing primitive is an issue on the sibling, not a new @noble dependency, and an audit is no argument for one.
 - Never Node `crypto`, not even for randomness. Keys come from `randomSecretKey()` on secp256k1 and `randomBytes(32)` on ed25519, both over `globalThis.crypto`.
-- secp256k1 chains sign through `evmSignMessage` or their own preamble, ed25519 chains extend `AbstractEd25519Blockchain`, which signs the raw message, and wrap or hash it before `super` when their wallets do. Don't mix them.
+- No message signing here. A signature format goes to `@agntn/signatures`, which takes the raw private key and never imports this package. This one never imports it back.
 - `src/` uses `Uint8Array.fromHex`, `.toHex()` and `concatBytes` from `src/utils/bytes.ts`. Tests and the playground use `hex` from `@agntn/encodings/hex`, because the type-aware lint types them without the `esnext` lib.
 - No `as any`, `@ts-ignore` or `@ts-expect-error` in `src/`. Tests may use `@ts-expect-error` for input that's wrong on purpose.
 - `src/index.ts` only re-exports. Public loading goes through `blockchains.chain(options)()`; a direct constructor is for subclassing and explicit imports.

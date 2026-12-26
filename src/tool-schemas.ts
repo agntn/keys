@@ -5,7 +5,6 @@ import {
   TOOL_ADDRESS_TYPES,
   SCRIPT_CHAINS,
   SUI_ADDRESS_TYPES,
-  MONERO_SIGNING_KEYS,
   MAX_BIP39_LOOKUP_ITEMS,
   MAX_BIP39_PHRASES_SHOWN,
   MAX_BIP39_PHRASE_LENGTH,
@@ -24,14 +23,8 @@ import {
   HD_WALLET_PATH_SCHEMA_PATTERN,
   XPUB_PATH_SCHEMA_PATTERN,
   PRIVATE_KEY_SCHEMA_PATTERN,
-  SIGNING_KEY_SCHEMA_PATTERN,
-  POLKADOT_ADDRESS_TYPES,
   WALLET_SECRET_SCHEMA_PATTERN,
-  PUBLIC_KEY_SCHEMA_PATTERN,
   CHAIN_PUBLIC_KEY_SCHEMA_PATTERN,
-  RECOVERABLE_SIGNATURE_SCHEMA_PATTERN,
-  DIGEST_SCHEMA_PATTERN,
-  MESSAGE_SIGNATURE_SCHEMA_PATTERN,
   TOOL_WIF_CHAINS,
   TOOL_NETWORKS,
   CHAIN_NETWORKS,
@@ -49,27 +42,19 @@ import {
   MAX_BIP85_TOOL_ROLLS,
   MAX_KEYSTORE_LENGTH,
   MAX_ARWEAVE_KEY_LENGTH,
-  MAX_OPENPGP_LENGTH,
-  OPENPGP_FINGERPRINT_SCHEMA_PATTERN,
   MAX_KEYSTORE_PASSWORD_LENGTH,
   MAX_ADDRESS_LENGTH,
   SCAN_ACCOUNTS,
   SCAN_INDICES,
-  MAX_TYPED_DATA_LENGTH,
   MAX_BRAINWALLET_INPUT_LENGTH,
   MAX_SCRYPT_BLOCKS,
   KDF_COST_LIMITS,
-  BIP322_SIGNING_TYPES,
-  BIP322_SIGNATURE_SCHEMA_PATTERN,
-  MAX_BIP322_SIGNATURE_LENGTH,
   HEX_BYTES_SCHEMA_PATTERN,
   MAX_INPUT_INDEX,
   MAX_SPENT_OUTPUTS,
   MAX_SPENT_SCRIPT_HEX_LENGTH,
   MAX_SPENT_SCRIPTS_HEX_LENGTH,
   MAX_TRANSACTION_HEX_LENGTH,
-  NONCE_SCALAR_SCHEMA_PATTERN,
-  NONCE_SIGNATURE_TYPES,
   MAX_DESCRIPTOR_ADDRESSES,
   MAX_DESCRIPTOR_LENGTH,
   MAX_SCRIPT_HEX_LENGTH,
@@ -261,70 +246,6 @@ export const CONVERT_PUBLIC_KEY_PARAMETERS = Type.Object(
     }),
     compressed: Type.Optional(
       Type.Boolean({ description: "Output compressed SEC1 encoding. Default: true" }),
-    ),
-  },
-  { additionalProperties: false },
-);
-
-/**
- * r, s or z of a signature for the nonce tool.
- * @param description - What the value is
- * @returns {TString} The schema
- */
-function nonceScalar(description: string): TString {
-  return Type.String({ maxLength: 64, pattern: NONCE_SCALAR_SCHEMA_PATTERN, description });
-}
-
-export const RECOVER_SECP256K1_NONCE_PARAMETERS = Type.Object(
-  {
-    type: Type.Optional(
-      Type.String({
-        enum: [...NONCE_SIGNATURE_TYPES],
-        description:
-          "ecdsa for legacy and SegWit v0 signatures, schnorr for BIP340 as Taproot signs. Default: ecdsa",
-      }),
-    ),
-    signatures: Type.Array(
-      Type.Object(
-        {
-          r: nonceScalar("r as hex without 0x, the same in both; for schnorr the x of R"),
-          s: nonceScalar("s as hex without 0x, low or high"),
-          z: nonceScalar(
-            "The digest the signature signs as hex without 0x: the sighash keys_transaction_signatures_extract gives, or the message for schnorr",
-          ),
-        },
-        { additionalProperties: false },
-      ),
-      { minItems: 2, maxItems: 2, description: "The two signatures that share r" },
-    ),
-    publicKey: Type.Optional(
-      Type.String({
-        pattern: PUBLIC_KEY_SCHEMA_PATTERN,
-        description:
-          "Key the result must match: SEC1 hex, or x-only for schnorr, which needs it. Without one, ecdsa answers with the key both signatures verify under",
-      }),
-    ),
-  },
-  { additionalProperties: false },
-);
-
-export const RECOVER_SECP256K1_KNOWN_NONCE_PARAMETERS = Type.Object(
-  {
-    signature: Type.Object(
-      {
-        r: nonceScalar("r as hex without 0x"),
-        s: nonceScalar("s as hex without 0x, as the signature carries it"),
-        z: nonceScalar("The digest the signature signs as hex without 0x"),
-      },
-      { additionalProperties: false, description: "The one ECDSA signature" },
-    ),
-    nonce: nonceScalar("The nonce k as hex without 0x, big endian, 1 to n - 1"),
-    publicKey: Type.Optional(
-      Type.String({
-        pattern: SEC1_PUBLIC_KEY_SCHEMA_PATTERN,
-        description:
-          "The signer's key as SEC1 hex. Without it the answer lists both keys the signature fits",
-      }),
     ),
   },
   { additionalProperties: false },
@@ -1125,186 +1046,6 @@ export const VALIDATE_ADDRESS_PARAMETERS = Type.Object(
     }),
     network: networkArgument,
     prefix: prefixArgument,
-  },
-  { additionalProperties: false },
-);
-
-export const SIGN_MESSAGE_PARAMETERS = Type.Object(
-  {
-    chain: chainArgument,
-    message: Type.String({ description: "Message to sign" }),
-    privateKey: Type.String({
-      pattern: SIGNING_KEY_SCHEMA_PATTERN,
-      description:
-        "Private key as 64 hex characters without 0x; on polkadot also the 128-character sr25519 secret of an account past a /soft junction",
-    }),
-    network: networkArgument,
-    prefix: prefixArgument,
-    addressType: Type.Optional(
-      Type.String({
-        description: "polkadot only: the scheme that signs, sr25519 or ed25519. Default: sr25519",
-        enum: POLKADOT_ADDRESS_TYPES,
-      }),
-    ),
-    recovered: Type.Optional(
-      Type.Boolean({
-        description:
-          "Return the recoverable form: 65-byte r||s||v hex on ethereum, base and tron, the form ethers, viem and TronWeb read; base64 of a header byte, r and s on the Bitcoin family and decred, the form signmessage prints. Default: false",
-      }),
-    ),
-    signingKey: Type.Optional(
-      Type.String({
-        description:
-          "Monero only: which key signs, spend or view, as monero-wallet-cli sign --spend or --view. privateKey stays the spend key. Default: spend",
-        enum: MONERO_SIGNING_KEYS,
-      }),
-    ),
-    account: moneroAccountArgument,
-    addressIndex: moneroAddressIndexArgument,
-  },
-  { additionalProperties: false },
-);
-
-export const VERIFY_MESSAGE_PARAMETERS = Type.Object(
-  {
-    chain: chainArgument,
-    message: Type.String({ description: "Original message" }),
-    signature: Type.String({
-      pattern: MESSAGE_SIGNATURE_SCHEMA_PATTERN,
-      description:
-        "Signature as hex without 0x: 64 bytes, or 65 with the recovery byte; DER on xrpl secp256k1, as ripple-keypairs signs. The Bitcoin family and decred also take signmessage's base64, monero takes SigV2 or SigV1 as its wallets print it",
-    }),
-    publicKey: Type.String({
-      pattern: CHAIN_PUBLIC_KEY_SCHEMA_PATTERN,
-      description:
-        "Public key as hex without 0x: 32-byte ed25519 or sr25519 (on near also ed25519: and base58), or compressed or uncompressed SEC1 secp256k1. On monero the 64-byte public spend then view key of the address, or of the subaddress that signed",
-    }),
-    network: networkArgument,
-    prefix: prefixArgument,
-  },
-  { additionalProperties: false },
-);
-
-export const RECOVER_MESSAGE_PARAMETERS = Type.Object(
-  {
-    chain: chainArgument,
-    message: Type.Optional(
-      Type.String({
-        description:
-          "Message that was signed: personal_sign on ethereum and base, TIP-191 on tron, signmessage on the Bitcoin family and decred. Pass exactly one of message, typedData and digest",
-      }),
-    ),
-    typedData: Type.Optional(
-      Type.String({
-        minLength: 2,
-        maxLength: MAX_TYPED_DATA_LENGTH,
-        description:
-          "EIP-712 typed data as JSON, the eth_signTypedData_v4 shape: types, primaryType, domain and message, addresses as 0x hex. Ethereum, base and tron",
-      }),
-    ),
-    digest: Type.Optional(
-      Type.String({
-        pattern: DIGEST_SCHEMA_PATTERN,
-        description:
-          "32-byte digest as hex without 0x, the hash ecrecover takes, for a contract that recovers the signer itself. Ethereum, base and tron",
-      }),
-    ),
-    signature: Type.String({
-      pattern: RECOVERABLE_SIGNATURE_SCHEMA_PATTERN,
-      description:
-        "On ethereum, base and tron 65 bytes of r||s||v as hex without 0x, v as 27, 28, 0 or 1. On the Bitcoin family and decred base64 as bitcoin-cli signmessage, Electrum and Sparrow print it",
-    }),
-    address: Type.Optional(
-      Type.String({
-        description: "Address the signer should hold, compared with the recovered key",
-        minLength: 1,
-        maxLength: MAX_ADDRESS_LENGTH,
-      }),
-    ),
-    network: networkArgument,
-  },
-  { additionalProperties: false },
-);
-
-export const BIP322_SIGN_PARAMETERS = Type.Object(
-  {
-    message: Type.String({ description: "Message to sign, read as UTF-8" }),
-    privateKey: Type.String({
-      pattern: PRIVATE_KEY_SCHEMA_PATTERN,
-      description: "Private key as 64 hex characters without 0x",
-    }),
-    addressType: Type.String({
-      enum: BIP322_SIGNING_TYPES,
-      description:
-        "Bitcoin address to sign for: segwit (P2WPKH) and taproot get a simple signature, p2sh (P2SH-P2WPKH) and legacy (P2PKH) a full one",
-    }),
-    network: networkArgument,
-    compressed: Type.Optional(
-      Type.Boolean({
-        description: "legacy only: sign for the address of the compressed key. Default: true",
-      }),
-    ),
-  },
-  { additionalProperties: false },
-);
-
-export const BIP322_VERIFY_PARAMETERS = Type.Object(
-  {
-    address: Type.String({
-      description: "Bitcoin address that signed: P2PKH, P2SH-P2WPKH, P2WPKH or P2TR",
-      minLength: 1,
-      maxLength: MAX_ADDRESS_LENGTH,
-    }),
-    message: Type.String({ description: "Message that was signed, read as UTF-8" }),
-    signature: Type.String({
-      minLength: 1,
-      maxLength: MAX_BIP322_SIGNATURE_LENGTH,
-      pattern: BIP322_SIGNATURE_SCHEMA_PATTERN,
-      description:
-        "BIP322 signature: smp (simple) or ful (full) and base64, unprefixed base64 read as simple, or signmessage's base64 for a P2PKH address",
-    }),
-    network: networkArgument,
-  },
-  { additionalProperties: false },
-);
-
-/** Shared MCP and Pi schema for reading an OpenPGP key block or signed message. */
-export const INSPECT_OPENPGP_PARAMETERS = Type.Object(
-  {
-    armor: Type.String({
-      minLength: 1,
-      maxLength: MAX_OPENPGP_LENGTH,
-      description:
-        "ASCII-armored -----BEGIN PGP PUBLIC KEY BLOCK----- or -----BEGIN PGP SIGNED MESSAGE-----, BEGIN and END lines included",
-    }),
-  },
-  { additionalProperties: false },
-);
-
-/** Shared MCP and Pi schema for verifying an OpenPGP cleartext signature. */
-export const VERIFY_OPENPGP_PARAMETERS = Type.Object(
-  {
-    message: Type.String({
-      minLength: 1,
-      maxLength: MAX_OPENPGP_LENGTH,
-      description:
-        "Whole cleartext signed message, from -----BEGIN PGP SIGNED MESSAGE----- to -----END PGP SIGNATURE-----, line breaks and whitespace as received",
-    }),
-    publicKey: Type.String({
-      minLength: 1,
-      maxLength: MAX_OPENPGP_LENGTH,
-      description:
-        "ASCII-armored public key block of the signer. Nothing gets fetched from a keyserver",
-    }),
-    fingerprint: Type.Optional(
-      Type.String({
-        minLength: 40,
-        maxLength: 80,
-        pattern: OPENPGP_FINGERPRINT_SCHEMA_PATTERN,
-        description:
-          "Full fingerprint you already trust for the signer, 40 hex digits for a version 4 key or 64 for version 6, spaces allowed. Without it, identity stays unchecked",
-      }),
-    ),
   },
   { additionalProperties: false },
 );

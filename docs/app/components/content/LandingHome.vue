@@ -58,7 +58,7 @@ const { hex, decimal, rows, pipeline, hd, ready, paused, tick, changedBytes, ste
       to="/guide/keys"
       link="Working with keys"
       :checks="[
-        'generateWallet, getAddress, signMessage on every driver',
+        'generateWallet, getAddress, validateAddress on every driver',
         'Drivers load lazily, only the chains you use ship',
         'Custom chains extend the same abstract class',
       ]"
@@ -115,14 +115,14 @@ const { hex, decimal, rows, pipeline, hd, ready, paused, tick, changedBytes, ste
       to="/guide#agents"
       link="MCP server setup"
       :checks="[
-        'Keys, WIF, mnemonics, BIP44 paths, addresses, signing',
+        'Keys, WIF, mnemonics, BIP44 paths, addresses',
         'stdio server started with one command',
         'A generated mnemonic comes back marked as already in the transcript',
       ]"
       reverse
     >
       Everything the library does is exposed as an MCP tool with the same parameters. Point an
-      agent at it and it derives, validates and signs without touching the network. The Pi and OMP
+      agent at it and it derives and validates without touching the network. The Pi and OMP
       extensions and the AI SDK tools run the same executors. Different doors, same keys.
       <template #visual>
         <LandingToolCall :rows="rows" :public-key="pipeline.publicKey" :tick="tick" />

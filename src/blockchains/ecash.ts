@@ -14,13 +14,11 @@ const CASHADDR_PARAMS = {
 
 /**
  * eCash (XEC) P2PKH wallets in CashAddr, such as `ecash:qqyx49mu0kkn9ftfj6hje6g2wfer34yfnqdxfumtxd`.
- * Keys and the message digest are Bitcoin's, but Bitcoin ABC signs under its own preamble,
- * so a Bitcoin or Bitcoin Cash signature does not verify here.
+ * Keys are Bitcoin's.
  */
 export class ECash extends AbstractCashAddrBlockchain {
   override readonly name = "ecash";
   override readonly bip44 = BIP44.ECASH;
-  protected override readonly messagePreamble = "\u0016eCash Signed Message:\n";
 
   constructor(options?: Options) {
     super(options, { ...CASHADDR_PARAMS, label: "eCash" });

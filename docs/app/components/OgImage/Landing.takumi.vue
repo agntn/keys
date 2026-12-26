@@ -11,7 +11,7 @@ import { TOOL_COUNT } from "../../utils/tools";
 defineProps<{ title?: string; description?: string }>();
 
 const TAGLINE =
-  "Keys to addresses to signatures from a mnemonic or from nothing at all. Nothing leaves the process.";
+  "Keys to addresses from a mnemonic or from nothing at all. Nothing leaves the process.";
 
 /** The same three readouts as the hero, counted from the library like the hero counts them. */
 const METRICS = [

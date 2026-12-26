@@ -1,22 +1,7 @@
-import { base64 } from "@agntn/encodings/base64";
-import { hex } from "@agntn/encodings/hex";
 import { describe, expect, it } from "vite-plus/test";
 import { blockchains, getBlockchainPath } from "../../src/index.ts";
-import Bitcoin from "../../src/blockchains/bitcoin.ts";
 import Dash, { Dash as NamedDash } from "../../src/blockchains/dash.ts";
-import {
-  bip39TestVectors,
-  dashTestVectors as vector,
-  secp256k1TestVectors,
-  testMessages,
-} from "../fixtures.ts";
-
-/**
- * The r||s half of a compact signature, whose first byte is the recovery header.
- * @param signature - Compact signature in base64
- * @returns {string} r||s as hex
- */
-const compactToRS = (signature: string): string => hex.encode(base64.decode(signature).slice(1));
+import { bip39TestVectors, dashTestVectors as vector, secp256k1TestVectors } from "../fixtures.ts";
 
 describe("Dash", () => {
   it("loads through the public registry with SLIP-0044 coin type 5", async () => {
@@ -67,40 +52,6 @@ describe("Dash", () => {
     expect(chain.validateAddress("3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy")).toBe(false);
     expect(chain.validateAddress("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4")).toBe(false);
     expect(chain.validateAddress("")).toBe(false);
-  });
-
-  it("signs the node's message_sign vector byte for byte", () => {
-    const chain = new Dash();
-    const { privateKey, message, address, signature } = vector.signed;
-    const publicKey = chain.getKeyPublic(privateKey);
-    expect(chain.getAddress(publicKey)).toBe(address);
-    const signed = chain.signMessage(message, { privateKey });
-    expect(signed).toBe(compactToRS(signature));
-    expect(chain.verifyMessage(message, { signature: signed, publicKey })).toBe(true);
-    expect(chain.verifyMessage(`${message}!`, { signature: signed, publicKey })).toBe(false);
-    expect(chain.signMessage(message, { privateKey, recovered: true })).toBe(signature);
-    expect(chain.verifyMessage(message, { signature, publicKey })).toBe(true);
-    expect(chain.recoverMessageSigner(message, signature)).toEqual({
-      publicKey,
-      addressType: "legacy",
-    });
-  });
-
-  it("uses its own preamble, so a Bitcoin signature does not carry over", () => {
-    const chain = new Dash();
-    const bitcoin = new Bitcoin();
-    const { privateKey, publicKeyCompressed } = secp256k1TestVectors;
-    for (const message of Object.values(testMessages)) {
-      const signature = bitcoin.signMessage(message, { privateKey });
-      expect(chain.signMessage(message, { privateKey })).not.toBe(signature);
-      expect(chain.verifyMessage(message, { signature, publicKey: publicKeyCompressed })).toBe(
-        false,
-      );
-    }
-    const core = new Bitcoin().signMessage("hello", { privateKey, recovered: true });
-    expect(chain.verifyMessage("hello", { signature: core, publicKey: publicKeyCompressed })).toBe(
-      false,
-    );
   });
 
   it("derives the receive address Ledger Live gives for the public test mnemonic", () => {

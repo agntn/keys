@@ -1,7 +1,7 @@
 ---
 title: Bitcoin SV
 icon: i-token-bsv
-description: Bitcoin's key, Bitcoin's hash, Bitcoin's base58. One address type, Bitcoin's message preamble, and no P2SH since Genesis.
+description: Bitcoin's key, Bitcoin's hash, Bitcoin's base58. One address type and no P2SH since Genesis.
 ---
 
 ::chain-facts{driver="bitcoinsv" curve="secp256k1" formats="legacy P2PKH" coin="236"}
@@ -66,10 +66,6 @@ bsvChain.deriveHDWallet(mnemonic, { path: "m/44'/236'/0'/0/0" }).address;
 ElectrumSV is the odd one out. It kept Bitcoin's coin type 0, so a seed from it wants `m/44'/0'/0'/0/0`. Pass that path yourself and you get the same address Bitcoin gives. The purpose level doesn't pick a format either way, there's only one.
 
 WIF is Bitcoin's too, prefix `0x80`. `encode(privateKey, { chain: "bitcoin" })` from `@agntn/keys/wif` gives the string a Bitcoin SV wallet imports.
-
-## Signing
-
-The node kept `"\x18Bitcoin Signed Message:\n"`, so the digest is Bitcoin's: compact size lengths, double SHA-256, secp256k1. A Bitcoin SV signature is the same 64 bytes of `r||s` hex that Bitcoin gives for that key and message. The `BSM` vectors in the BSV Blockchain ts-sdk match byte for byte once you drop their header byte. With `{ recovered: true }` you don't drop anything, it gives the ts-sdk's base64 string as is.
 
 ## Where it lives
 

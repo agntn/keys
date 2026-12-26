@@ -63,7 +63,7 @@ if (argv.length === 1 && argv[0] === "mcp" && servesSource()) {
     {
       name: "keys",
       version,
-      description: "Blockchain key, address, mnemonic, and signing tools",
+      description: "Blockchain key, address and mnemonic tools",
       tools: keysTools,
       mcp: serverInfo,
       expected: isRefusal,

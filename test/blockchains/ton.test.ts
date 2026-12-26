@@ -168,18 +168,4 @@ describe("TON", () => {
       expect(blockchain.getAddress(wallet.keys.public, "v5r1")).toBe(v5r1);
     });
   });
-
-  describe("Messages", () => {
-    it("signs the raw bytes like @ton/crypto", () => {
-      expect(blockchain.signMessage(vector.message, { privateKey: vector.privateKey })).toBe(
-        vector.signature,
-      );
-    });
-
-    it("verifies the signature and rejects another message", () => {
-      const options = { signature: vector.signature, publicKey: vector.publicKey };
-      expect(blockchain.verifyMessage(vector.message, options)).toBe(true);
-      expect(blockchain.verifyMessage("ton you", options)).toBe(false);
-    });
-  });
 });

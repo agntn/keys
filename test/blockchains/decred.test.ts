@@ -1,6 +1,3 @@
-import { secp256k1 } from "@noble/curves/secp256k1.js";
-import { base64 } from "@agntn/encodings/base64";
-import { hex } from "@agntn/encodings/hex";
 import { describe, expect, it } from "vite-plus/test";
 import Decred, { Decred as NamedDecred } from "../../src/blockchains/decred.ts";
 import { blockchains, getBlockchainPath, type AbstractBlockchain } from "../../src/index.ts";
@@ -84,84 +81,5 @@ describe("Decred", () => {
     expect(() =>
       chain.deriveElectrumWallet(deriveSeed(electrum.mnemonic), { path: electrum.path }),
     ).toThrow("Decred HD derivation is not supported");
-  });
-
-  it.each(vector.messageHashes)("matches the dcrd message digest %#", async (message, digest) => {
-    const chain = await blockchains.decred()();
-    const signature = chain.signMessage(message, { privateKey: vector.privateKey });
-    expect(
-      secp256k1.verify(hex.decode(signature), hex.decode(digest), hex.decode(vector.publicKey), {
-        prehash: false,
-      }),
-    ).toBe(true);
-    expect(chain.verifyMessage(message, { signature, publicKey: vector.publicKey })).toBe(true);
-    expect(
-      chain.signMessage(new TextEncoder().encode(message), { privateKey: vector.privateKey }),
-    ).toBe(signature);
-    expect(chain.verifyMessage(message + "!", { signature, publicKey: vector.publicKey })).toBe(
-      false,
-    );
-    expect(
-      chain.verifyMessage(message, { signature: "invalid", publicKey: vector.publicKey }),
-    ).toBe(false);
-    expect(chain.verifyMessage(message, { signature, publicKey: "02" })).toBe(false);
-  });
-
-  it("signs dcrd's base64 vectors and recovers their signers", async () => {
-    const chain = await blockchains.decred()();
-    const { message, compressed, uncompressed, otherMessage } = vector.signed;
-    expect(chain.signMessage(message, { privateKey: vector.privateKey, recovered: true })).toBe(
-      compressed,
-    );
-    expect(
-      chain.signMessage(message, {
-        privateKey: vector.privateKey,
-        recovered: true,
-        compressed: false,
-      }),
-    ).toBe(uncompressed);
-    const signer = chain.recoverMessageSigner(message, compressed);
-    expect(signer).toEqual({ publicKey: vector.publicKey, addressType: "legacy" });
-    expect(chain.getAddress(signer.publicKey)).toBe(vector.addresses.mainnet);
-    const loose = chain.recoverMessageSigner(message, uncompressed);
-    expect(chain.getAddress(loose.publicKey)).toBe(vector.uncompressedAddresses.mainnet);
-    expect(
-      chain.verifyMessage(message, { signature: compressed, publicKey: vector.publicKey }),
-    ).toBe(true);
-    expect(
-      chain.verifyMessage(message, { signature: otherMessage, publicKey: vector.publicKey }),
-    ).toBe(false);
-  });
-
-  it("refuses the BIP137 headers dcrd does not read", async () => {
-    const chain = await blockchains.decred()();
-    const { message, compressed } = vector.signed;
-    const segwit = base64.encode(Uint8Array.of(39, ...base64.decode(compressed).subarray(1)));
-    expect(() => chain.recoverMessageSigner(message, segwit)).toThrow(/27 to 34/);
-  });
-
-  it("rejects a signature carrying Ethereum's recovery byte", async () => {
-    const chain = await blockchains.decred()();
-
-    expect(
-      chain.verifyMessage("hello", {
-        signature: vector.signature + "1b",
-        publicKey: vector.publicKey,
-      }),
-    ).toBe(false);
-    expect(
-      chain.verifyMessage("hello", {
-        signature: vector.signature + "1c",
-        publicKey: vector.publicKey,
-      }),
-    ).toBe(false);
-  });
-
-  it("verifies the compact r/s bytes from dcrd SignCompact", async () => {
-    const chain = await blockchains.decred()();
-    expect(
-      chain.verifyMessage("hello", { signature: vector.signature, publicKey: vector.publicKey }),
-    ).toBe(true);
-    expect(chain.signMessage("hello", { privateKey: vector.privateKey })).toBe(vector.signature);
   });
 });

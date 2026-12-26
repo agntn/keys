@@ -37,7 +37,7 @@ The hex is lowercase. NEAR refuses uppercase in account IDs, so `validateAddress
 
 ## And the `ed25519:` thing?
 
-That's how NEAR prints a key: `ed25519:` and the 32 bytes in base58. Wallets, near-cli and the RPC all show it this way. `getAddress` and `verifyMessage` take it as is.
+That's how NEAR prints a key: `ed25519:` and the 32 bytes in base58. Wallets, near-cli and the RPC all show it this way. `getAddress` takes it as is.
 
 ```js
 nearChain.getAddress("ed25519:6ASf5EcmmEHTgDJ4X4ZT5vT6iHVJBXPg5AN5YoTCpGWt");
@@ -46,7 +46,7 @@ nearChain.getAddress("ed25519:6ASf5EcmmEHTgDJ4X4ZT5vT6iHVJBXPg5AN5YoTCpGWt");
 
 Look at that base58 again. Seen it before? It's the [Solana](/blockchains/solana) address of the same private key. Solana's address is base58 of the key, NEAR's key is base58 of the key. One chain calls it an address, the other a key with a label on it.
 
-Agents get the same deal. `keys_address_get` and `keys_message_verify` take the `ed25519:` form on `near`, and every other chain asks for hex instead.
+Agents get the same deal. `keys_address_get` takes the `ed25519:` form on `near`, and every other chain asks for hex instead.
 
 ## What about `alice.near`?
 
@@ -82,17 +82,6 @@ nearChain.deriveHDWallet(mnemonic, { path: "m/44'/397'/0'/0'/1'" }).address;
 ```
 
 Not sure which wallet made the phrase? `keys_hd_wallet_scan` walks both, `bip44` over the account level and `ledger` over the last one.
-
-## Signing
-
-`signMessage` signs the raw message bytes with ed25519, like Solana and Aptos.
-
-```js
-const signature = nearChain.signMessage("Hello, NEAR!", { privateKey });
-nearChain.verifyMessage("Hello, NEAR!", { signature, publicKey }); // true
-```
-
-Wallets that sign under NEP-413 won't match this. They wrap a nonce and a recipient around the message first and sign the hash of that. Different bytes, different signature.
 
 ## Where it lives
 

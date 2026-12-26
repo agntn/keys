@@ -1,8 +1,4 @@
-import { secp256k1 } from "@noble/curves/secp256k1.js";
-import { sha256 } from "@agntn/hashes";
 import { hex } from "@agntn/encodings/hex";
-import { concatBytes } from "../../src/utils/bytes.ts";
-import { base64 } from "@agntn/encodings/base64";
 import { describe, expect, it } from "vite-plus/test";
 import { blockchains, getBlockchainPath } from "../../src/index.ts";
 import Bitcoin from "../../src/blockchains/bitcoin.ts";
@@ -14,22 +10,7 @@ import {
   bitcoinCashTestVectors,
   eCashTestVectors as vector,
   secp256k1TestVectors,
-  testMessages,
 } from "../fixtures.ts";
-
-/**
- * The digest Bitcoin ABC signs, written out here instead of borrowed from the driver: compact
- * size lengths and double SHA-256 over the magic string and the message.
- * @param message - Message text
- * @returns {Uint8Array} The 32 byte digest
- */
-function bitcoinAbcDigest(message: string): Uint8Array {
-  const magic = new TextEncoder().encode("eCash Signed Message:\n");
-  const body = new TextEncoder().encode(message);
-  return sha256(
-    sha256(concatBytes(Uint8Array.of(magic.length), magic, Uint8Array.of(body.length), body)),
-  );
-}
 
 describe("eCash", () => {
   it("loads through the public registry with SLIP-0044 coin type 899", async () => {
@@ -118,54 +99,6 @@ describe("eCash", () => {
       chain.validateAddress(encodeCashAddr(new Uint8Array(32), { prefix: "ecash", type: 1 })),
     ).toBe(false);
     expect(chain.validateAddress("")).toBe(false);
-  });
-
-  it("verifies ecash-lib's signature under its key", () => {
-    const chain = new ECash();
-    const { privateKey, message, digest, signature } = vector.signed;
-    expect(hex.encode(bitcoinAbcDigest(message))).toBe(digest);
-    const rs = hex.encode(base64.decode(signature).slice(1));
-    const publicKey = chain.getKeyPublic(privateKey);
-    expect(chain.verifyMessage(message, { signature: rs, publicKey })).toBe(true);
-    expect(chain.verifyMessage(`${message}!`, { signature: rs, publicKey })).toBe(false);
-    expect(chain.verifyMessage(message, { signature, publicKey })).toBe(true);
-    expect(chain.recoverMessageSigner(message, signature)).toEqual({
-      publicKey,
-      addressType: "legacy",
-    });
-  });
-
-  it("signs the digest Bitcoin ABC signs and round trips", () => {
-    const chain = new ECash();
-    const { privateKey, publicKeyCompressed } = secp256k1TestVectors;
-    const signed = chain.signMessage(testMessages.simple, { privateKey });
-    const expected = secp256k1.sign(bitcoinAbcDigest(testMessages.simple), hex.decode(privateKey), {
-      prehash: false,
-    });
-    expect(signed).toBe(hex.encode(expected));
-    expect(
-      chain.verifyMessage(testMessages.simple, {
-        signature: signed,
-        publicKey: publicKeyCompressed,
-      }),
-    ).toBe(true);
-  });
-
-  it("uses its own preamble, so a Bitcoin Cash signature does not carry over", () => {
-    const chain = new ECash();
-    const bitcoinCash = new BitcoinCash();
-    const { privateKey, publicKeyCompressed } = secp256k1TestVectors;
-    for (const message of Object.values(testMessages)) {
-      const signature = bitcoinCash.signMessage(message, { privateKey });
-      expect(chain.signMessage(message, { privateKey })).not.toBe(signature);
-      expect(chain.verifyMessage(message, { signature, publicKey: publicKeyCompressed })).toBe(
-        false,
-      );
-    }
-    const core = bitcoinCash.signMessage("hello", { privateKey, recovered: true });
-    expect(chain.verifyMessage("hello", { signature: core, publicKey: publicKeyCompressed })).toBe(
-      false,
-    );
   });
 
   it("derives bip_utils' first receive address on each network", () => {

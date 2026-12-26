@@ -12,7 +12,6 @@ const NETWORK_PARAMS = {
 export class Pepecoin extends AbstractBitcoinP2PKHBlockchain {
   override readonly name = "pepecoin";
   override readonly bip44 = BIP44.PEPECOIN;
-  protected override readonly messagePreamble = "\u0019Pepecoin Signed Message:\n";
 
   constructor(options?: Options) {
     super(options, { label: "Pepecoin", networks: NETWORK_PARAMS });

@@ -124,8 +124,6 @@ describe("Types", () => {
         name: "test-chain-2",
         curve: "ed25519",
         bip44: 501,
-        signMessage: () => "signature",
-        verifyMessage: () => true,
         generateKeyPrivate: () => "private-key",
         getKeyPublic: (keyPrivate: string) => `public-${keyPrivate}`,
         getAddress: (keyPublic: string) => `address-${keyPublic}`,

@@ -60,16 +60,6 @@ export interface XpubWallet {
 }
 
 /**
- * Signer recovered from a message signature: its key and the address type the signature names.
- */
-export interface MessageSigner {
-  /** SEC1 public key as hex: as the Core header says, uncompressed from an `r||s||v` signature */
-  publicKey: string;
-  /** `legacy`, `p2sh` or `segwit` as the Core or BIP137 header says; absent on EVM and TRON */
-  addressType?: AddressType;
-}
-
-/**
  * Bitcoin address types
  */
 export type BitcoinAddressType = "legacy" | "p2sh" | "segwit" | "p2wsh" | "taproot";
@@ -147,51 +137,6 @@ export interface ElectrumSeed {
 }
 
 /**
- * Options for a chain that fixes its own curve and digest but can still append the recovery byte.
- */
-export interface RecoverableSigningOptions extends KeyOptions {
-  /**
-   * Append the recovery byte as Ethereum's `v`, so the signature becomes 65 bytes of `r||s||v`.
-   * secp256k1 only, and only on chains whose native signature carries `v` that way:
-   * Ethereum, Base and TRON. Default: false.
-   */
-  readonly recovered?: boolean;
-}
-
-/**
- * Options for message signing and verification.
- */
-export interface SigningOptions extends RecoverableSigningOptions {
-  /** Curve of the key. Default: `secp256k1`. */
-  readonly curve?: Curve;
-  /** On secp256k1, `false` skips SHA-256 and signs the bytes as a ready digest. Default: true. */
-  readonly hash?: boolean;
-  /** Which Monero key signs, as `monero-wallet-cli sign --spend` or `--view`. Default: `spend`. */
-  readonly signingKey?: MoneroSigningKey;
-  /** Monero only: account of the subaddress that signs, as `sign <account>,<index>`. Default: 0. */
-  readonly account?: number;
-  /** Monero only: address within that account; 0/0 is the standard one. Default: 0. */
-  readonly addressIndex?: number;
-}
-
-/** Options for signing a message: the key, then how the chain signs with it. */
-export type SignMessageOptions<T extends KeyOptions = SigningOptions> = T & {
-  /** The private key as hex. */
-  readonly privateKey: string;
-};
-
-/** Options for verifying a message: the signature, the key that should have made it, and how. */
-export type VerifyMessageOptions<T extends KeyOptions = SigningOptions> = T & {
-  /** The signature as the chain writes it. */
-  readonly signature: string;
-  /** The public key as hex. */
-  readonly publicKey: string;
-};
-
-/** The two Monero keys a SigV2 signature can come from. */
-export type MoneroSigningKey = "spend" | "view";
-
-/**
  * Network type.
  * Known values are `"mainnet"` and `"testnet"`, and `"stagenet"` on Monero. A chain whose
  * addresses depend on the network throws on any other name; the rest ignore it.
@@ -252,39 +197,6 @@ export interface BlockchainImplementation {
    * Validates a blockchain address
    */
   validateAddress?: (address: string) => boolean;
-
-  /**
-   * Signs a message using a private key
-   * @param message - The message to sign (string or Uint8Array)
-   * @param options - The private key as a hex string, then how to sign
-   * @returns The signature as a hex string
-   */
-  signMessage: (message: string | Uint8Array, options: SignMessageOptions) => string;
-
-  /**
-   * Verifies a message signature
-   * @param message - The original message (string or Uint8Array)
-   * @param options - The signature and the public key as hex, then how they were made
-   * @returns Whether the signature is valid
-   */
-  verifyMessage: (message: string | Uint8Array, options: VerifyMessageOptions) => boolean;
-
-  /**
-   * Recovers the signer of a message signature: Core's base64 on the Bitcoin family and Decred,
-   * `r||s||v` hex over the chain's message preamble on EVM chains and TRON
-   * @param message - The signed message (string or Uint8Array)
-   * @param signature - The signature in the chain's recoverable form
-   * @returns The recovered public key and, on the Core family, the address type the header names
-   */
-  recoverMessageSigner?: (message: string | Uint8Array, signature: string) => MessageSigner;
-
-  /**
-   * Recovers the signer of an `r||s||v` signature over a 32-byte digest, as `ecrecover` does
-   * @param digest - The signed digest, such as the output of `hashTypedData`
-   * @param signature - 65 bytes of `r||s||v` as hex
-   * @returns The recovered public key
-   */
-  recoverDigestSigner?: (digest: Uint8Array, signature: string) => MessageSigner;
 }
 
 /**

@@ -9,8 +9,6 @@ export const TOOL_NAMES = [
   "keys_brainwallet_derive",
   "keys_bip39_seed_derive",
   "keys_secp256k1_public_key_convert",
-  "keys_secp256k1_nonce_recover",
-  "keys_secp256k1_known_nonce_recover",
   "keys_wif_encode",
   "keys_wif_decode",
   "keys_bip38_inspect",
@@ -40,13 +38,6 @@ export const TOOL_NAMES = [
   "keys_descriptor_derive",
   "keys_solana_program_address_get",
   "keys_solana_token_address_get",
-  "keys_message_sign",
-  "keys_message_verify",
-  "keys_message_recover",
-  "keys_bip322_sign",
-  "keys_bip322_verify",
-  "keys_openpgp_inspect",
-  "keys_openpgp_verify",
   "keys_transaction_signatures_extract",
   "keys_transaction_signer_recover",
   "keys_bip44_parse",
@@ -126,9 +117,6 @@ export const SCAN_INDICES = { default: 20, maximum: 100 } as const;
 /** Longest address the tools take: the bech32 limit Cosmos SDK decodes under, 255 payload bytes. */
 export const MAX_ADDRESS_LENGTH = 1023;
 
-/** Maximum EIP-712 typed data JSON length the recover tool hashes, in characters. */
-export const MAX_TYPED_DATA_LENGTH = 16_384;
-
 /** Supported BIP39 mnemonic lengths for generation tools. */
 export const TOOL_MNEMONIC_WORD_COUNTS: readonly number[] = [12, 15, 18, 21, 24];
 
@@ -180,7 +168,7 @@ export const SUI_ADDRESS_TYPES = ["ed25519", "secp256k1"] as const;
 /** Signature schemes the XRP Ledger takes as its address type, its default first. */
 const XRPL_ADDRESS_TYPES = ["secp256k1", "ed25519"] as const;
 /** Signature schemes Polkadot takes as its address type, its default first. */
-export const POLKADOT_ADDRESS_TYPES = ["sr25519", "ed25519"] as const;
+const POLKADOT_ADDRESS_TYPES = ["sr25519", "ed25519"] as const;
 /** Monero writes a key pair as a subaddress under this type, the standard address without one. */
 const MONERO_ADDRESS_TYPES = ["subaddress"] as const;
 /** TON wallet contracts, its default first, each also in the bounceable form. */
@@ -305,11 +293,8 @@ export const HD_WALLET_PATH_SCHEMA_PATTERN = "^(?:m(?:/[0-9]+['h]?)*|(?://?[^/]+
 /** JSON Schema pattern for normal levels below an xpub; hardened ones need the private key. */
 export const XPUB_PATH_SCHEMA_PATTERN = "^m(/[0-9]+)+$";
 
-/** JSON Schema pattern for a 32-byte private key, the one size every supported chain signs with. */
+/** JSON Schema pattern for a 32-byte private key. */
 export const PRIVATE_KEY_SCHEMA_PATTERN = "^[0-9A-Fa-f]{64}$";
-
-/** JSON Schema pattern for a signing key: 32 bytes, or 64 for a derived sr25519 account. */
-export const SIGNING_KEY_SCHEMA_PATTERN = "^(?:[0-9A-Fa-f]{64}){1,2}$";
 
 /** JSON Schema pattern for an XRPL family seed: `s...` for secp256k1, `sEd...` for ed25519. */
 export const FAMILY_SEED_SCHEMA_PATTERN = "^s[1-9A-HJ-NP-Za-km-z]{28,30}$";
@@ -340,64 +325,11 @@ export const MONERO_PAYMENT_ID_SCHEMA_PATTERN = "^[0-9A-Fa-f]{16}$";
 export const WALLET_SECRET_SCHEMA_PATTERN = `^(?:(?:[0-9A-Fa-f]{64}){1,2}|s[1-9A-HJ-NP-Za-km-z]{28,30}|\\s*[A-Za-z]+(?:\\s+[A-Za-z]+){23,24}\\s*|${SOLANA_SECRET})$`;
 
 /**
- * JSON Schema pattern for a 32-byte ed25519 key, XRPL's 33-byte `ED` form of one, or a compressed
- * or uncompressed SEC1 secp256k1 key.
- */
-export const PUBLIC_KEY_SCHEMA_PATTERN =
-  "^(?:(?:[Ee][Dd])?[0-9A-Fa-f]{64}|0[23][0-9A-Fa-f]{64}|04[0-9A-Fa-f]{128})$";
-
-/**
- * JSON Schema pattern for the key an address or a signature reads, NEAR's `ed25519:` form and
- * Monero's 64-byte spend and view pair too.
+ * JSON Schema pattern for the key an address comes from: 32-byte ed25519, XRPL's 33-byte `ED`
+ * form of one, SEC1 secp256k1, NEAR's `ed25519:` form, or Monero's 64-byte spend and view pair.
  */
 export const CHAIN_PUBLIC_KEY_SCHEMA_PATTERN =
   "^(?:(?:[Ee][Dd])?[0-9A-Fa-f]{64}|0[23][0-9A-Fa-f]{64}|04[0-9A-Fa-f]{128}|[0-9A-Fa-f]{128}|ed25519:[1-9A-HJ-NP-Za-km-z]{32,44})$";
-
-/** JSON Schema pattern for a 64-byte `r||s` or ed25519 signature, or 65 bytes with the recovery byte. */
-export const SIGNATURE_SCHEMA_PATTERN = "^[0-9A-Fa-f]{128}(?:[0-9A-Fa-f]{2})?$";
-
-/** JSON Schema pattern for a DER secp256k1 signature, the form XRPL signs messages in. */
-export const DER_SIGNATURE_SCHEMA_PATTERN = "^30(?:[0-9A-Fa-f]{2}){7,71}$";
-
-/** JSON Schema pattern for Core's base64 signature: 87 characters, then a `=` that copies often drop. */
-export const CORE_SIGNATURE_SCHEMA_PATTERN = "^[A-Za-z0-9+/]{87}=?$";
-
-/** JSON Schema pattern for what the recover tool reads: `r||s||v` hex or Core's base64. */
-export const RECOVERABLE_SIGNATURE_SCHEMA_PATTERN = "^(?:[0-9A-Fa-f]{130}|[A-Za-z0-9+/]{87}=?)$";
-
-/** JSON Schema pattern for a 32-byte digest as hex without 0x. */
-export const DIGEST_SCHEMA_PATTERN = "^[0-9A-Fa-f]{64}$";
-
-/** JSON Schema pattern for a Monero signature: `SigV2` or `SigV1`, then 64 bytes of base58. */
-export const MONERO_SIGNATURE_SCHEMA_PATTERN = "^SigV[12][1-9A-HJ-NP-Za-km-z]{88}$";
-
-/** The two Monero keys `keys_message_sign` signs with. */
-export const MONERO_SIGNING_KEYS = ["spend", "view"] as const;
-
-/** JSON Schema pattern for what the verify tool reads: hex as above, Core's base64, SigV2. */
-export const MESSAGE_SIGNATURE_SCHEMA_PATTERN =
-  "^(?:[0-9A-Fa-f]{128}(?:[0-9A-Fa-f]{2})?|30(?:[0-9A-Fa-f]{2}){7,71}|[A-Za-z0-9+/]{87}=?|SigV[12][1-9A-HJ-NP-Za-km-z]{88})$";
-
-/** Address types `keys_bip322_sign` writes for. */
-export const BIP322_SIGNING_TYPES = ["legacy", "p2sh", "segwit", "taproot"] as const;
-
-/** Longest BIP322 signature the verify tool reads, room for a full `to_sign` with large pushes. */
-export const MAX_BIP322_SIGNATURE_LENGTH = 8192;
-
-/** JSON Schema pattern for a BIP322 signature: an optional `smp`, `ful` or `pof`, then base64. */
-export const BIP322_SIGNATURE_SCHEMA_PATTERN = "^(?:smp|ful|pof)?[A-Za-z0-9+/]*={0,2}$";
-
-/** Longest armored key block or signed message the OpenPGP tools read, in characters. */
-export const MAX_OPENPGP_LENGTH = 262_144;
-
-/** A full OpenPGP fingerprint as hex, spaces allowed the way GnuPG groups it. */
-export const OPENPGP_FINGERPRINT_SCHEMA_PATTERN = "^[0-9A-Fa-f ]+$";
-
-/** Signature schemes `keys_secp256k1_nonce_recover` solves. */
-export const NONCE_SIGNATURE_TYPES = ["ecdsa", "schnorr"] as const;
-
-/** JSON Schema pattern for r, s or z: hex without 0x, up to 64 digits. */
-export const NONCE_SCALAR_SCHEMA_PATTERN = "^[0-9A-Fa-f]{1,64}$";
 
 /** Longest raw transaction `keys_transaction_signatures_extract` reads, 200 kB as hex. */
 export const MAX_TRANSACTION_HEX_LENGTH = 400_000;

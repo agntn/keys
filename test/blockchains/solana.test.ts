@@ -49,15 +49,6 @@ describe("Solana Blockchain", () => {
       expect(blockchain.validateAddress?.("1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2")).toBe(false); // Bitcoin address
       expect(blockchain.validateAddress?.("")).toBe(false);
     });
-
-    it("returns false for malformed signatures", () => {
-      const keyPrivate = "0000000000000000000000000000000000000000000000000000000000000001";
-      const keyPublic = blockchain.getKeyPublic(keyPrivate);
-
-      expect(
-        blockchain.verifyMessage("message", { signature: "not-a-signature", publicKey: keyPublic }),
-      ).toBe(false);
-    });
   });
 
   describe("Testnet", () => {
@@ -247,31 +238,13 @@ describe("Solana Blockchain", () => {
     });
   });
 
-  describe("Message signing", () => {
+  describe("@solana/web3.js vectors", () => {
     const blockchain = useBlockchain(new Solana());
     const vector = solanaTestVectors;
 
     it("derives the @solana/web3.js public key and address", () => {
       expect(blockchain.getKeyPublic(vector.privateKey)).toBe(vector.publicKey);
       expect(blockchain.getAddress(vector.publicKey)).toBe(vector.address);
-    });
-
-    it.each(vector.messages)("signs tweetnacl detached vector %# as is", (message, signature) => {
-      expect(blockchain.signMessage(message, { privateKey: vector.privateKey })).toBe(signature);
-      expect(
-        blockchain.signMessage(new TextEncoder().encode(message), {
-          privateKey: vector.privateKey,
-        }),
-      ).toBe(signature);
-      expect(blockchain.verifyMessage(message, { signature, publicKey: vector.publicKey })).toBe(
-        true,
-      );
-      expect(
-        blockchain.verifyMessage(message + "!", { signature, publicKey: vector.publicKey }),
-      ).toBe(false);
-      expect(
-        blockchain.verifyMessage(message, { signature: "invalid", publicKey: vector.publicKey }),
-      ).toBe(false);
     });
   });
 });

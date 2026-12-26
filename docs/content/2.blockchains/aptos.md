@@ -45,7 +45,3 @@ aptosChain.deriveHDWallet(mnemonic, { path: "m/44'/637'/0'/0'/0'" }).address;
 ```
 
 That is the path Petra uses for the first account.
-
-## Signing
-
-Plain ed25519 over the message bytes, hex out. `verifyMessage` checks it against the public key.

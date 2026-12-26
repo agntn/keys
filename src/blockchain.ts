@@ -18,10 +18,7 @@ import type {
   HDWalletOptions,
   KeyOptions,
   Keys,
-  MessageSigner,
   Options,
-  SignMessageOptions,
-  VerifyMessageOptions,
   Wallet,
   WalletOptions,
   XpubWallet,
@@ -29,7 +26,7 @@ import type {
 } from "./types.ts";
 
 /**
- * Shared blockchain behavior. Concrete chains provide key, address, and signing rules.
+ * Shared blockchain behavior. Concrete chains provide key and address rules.
  */
 export abstract class AbstractBlockchain implements Blockchain {
   abstract readonly name: string;
@@ -53,8 +50,6 @@ export abstract class AbstractBlockchain implements Blockchain {
   abstract getKeyPublic(keyPrivate: string, options?: KeyOptions): string;
   abstract getAddress(keyPublic: string, type?: string): string;
   abstract validateAddress(address: string): boolean;
-  abstract signMessage(message: string | Uint8Array, options: SignMessageOptions): string;
-  abstract verifyMessage(message: string | Uint8Array, options: VerifyMessageOptions): boolean;
 
   generateKeyPrivate(): string {
     const key = this.curve.includes("secp256k1") ? randomSecretKey() : randomBytes(32);
@@ -300,31 +295,6 @@ export abstract class AbstractBlockchain implements Blockchain {
       prefix: child.prefix,
       ...(type === undefined ? {} : { addressType: type }),
     };
-  }
-
-  /**
-   * Recover the signer of a message signature, which the Bitcoin family, Decred, EVM chains and
-   * TRON write in a recoverable form.
-   * @param _message - The signed message
-   * @param _signature - The signature in the chain's recoverable form
-   * @returns {MessageSigner} The recovered public key and the address type the header names
-   */
-  recoverMessageSigner(_message: string | Uint8Array, _signature: string): MessageSigner {
-    throw new Error(
-      `${this.name} does not write recoverable message signatures, so it has no signer to recover`,
-    );
-  }
-
-  /**
-   * Recover the signer of an `r||s||v` signature over a digest, which EVM chains and TRON write.
-   * @param _digest - The signed 32-byte digest
-   * @param _signature - 65 bytes of `r||s||v` as hex
-   * @returns {MessageSigner} The recovered public key
-   */
-  recoverDigestSigner(_digest: Uint8Array, _signature: string): MessageSigner {
-    throw new Error(
-      `${this.name} does not sign digests as r||s||v, so it has no digest signer to recover`,
-    );
   }
 }
 

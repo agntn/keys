@@ -8,7 +8,7 @@ import {
 import type { KeyOptions, Wallet } from "../types.ts";
 import {
   SEED_WORDS,
-  chainPrivateKey,
+  polkadotPrivateKey,
   hexArgument,
   PRIVATE_KEY_HEX,
   requiredString,
@@ -136,7 +136,7 @@ function secretWallet(
     return blockchain.deriveSeedWallet(secret, { ...options, addressType });
   }
   if (blockchain.name === "polkadot") {
-    return blockchain.deriveWallet(chainPrivateKey(secret, blockchain.name), {
+    return blockchain.deriveWallet(polkadotPrivateKey(secret), {
       ...options,
       addressType,
     });

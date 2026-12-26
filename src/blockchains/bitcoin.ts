@@ -20,7 +20,6 @@ const NETWORK_PARAMS = {
 export class Bitcoin extends AbstractBitcoinBlockchain {
   override readonly name = "bitcoin";
   override readonly bip44 = 0;
-  protected override readonly messagePreamble = "\u0018Bitcoin Signed Message:\n";
 
   constructor(options?: Options) {
     super(options);

@@ -42,31 +42,3 @@ tronChain.validateAddress("1JCnKsPa7y5okkXvQAidZBzqx3QyQ6sxMW"); // false, wrong
 ```
 
 Base58check decode, version byte `0x41`, 21 bytes total. The checksum catches typos, the prefix catches pasted Bitcoin addresses.
-
-## Signing
-
-`signMessage` frames the message the TIP-191 way, `"\x19TRON Signed Message:\n" + length + message`, hashes it with Keccak-256 and signs with secp256k1. That's the digest TronWeb's `signMessageV2` and TronLink sign, so the same key gives the same `r` and `s` here and there. Default output is those 64 bytes in hex.
-
-```js
-const signature = tronChain.signMessage("hello", { privateKey });
-tronChain.verifyMessage("hello", { signature, publicKey }); // true
-```
-
-`verifyMessageV2` recovers the address from the signature, so it needs the `v`:
-
-```js
-tronChain.signMessage("hello", { privateKey, recovered: true });
-// 65 bytes, r||s||v, what TronWeb signMessageV2 returns for the same key
-```
-
-Ethereum uses the same framing under its own preamble, which is why a TRON signature and an Ethereum signature of the same message from the same key differ, and each driver rejects the other's.
-
-Want the signer instead? `recoverMessageSigner` reads the key out of those 65 bytes:
-
-```js
-const recoverable = tronChain.signMessage("hello", { privateKey, recovered: true });
-const signer = tronChain.recoverMessageSigner("hello", recoverable);
-tronChain.getAddress(signer.publicKey); // TJCnKsPa7y5okkXvQAidZBzqx3QyQ6sxMW, same as above
-```
-
-It takes TronWeb's `signMessageV2` output as is. Hand it an Ethereum signature and you get some key back, just not the right one. Compare the address.

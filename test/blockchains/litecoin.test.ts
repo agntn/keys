@@ -1,5 +1,3 @@
-import { secp256k1 } from "@noble/curves/secp256k1.js";
-import { hex } from "@agntn/encodings/hex";
 import { describe, expect, it } from "vite-plus/test";
 import { blockchains, getBlockchainPath } from "../../src/index.ts";
 import Bitcoin from "../../src/blockchains/bitcoin.ts";
@@ -99,58 +97,6 @@ describe("Litecoin", () => {
           addressType: "legacy",
         }).address,
       ).toBe(chain.getAddress(publicKey, "legacy"));
-    },
-  );
-
-  it("signs Litecoin Core's base64 vector and recovers its signer", () => {
-    const chain = new Litecoin({ network: "testnet" });
-    const { privateKey, address, message, signature } = vector.signed;
-    const publicKey = chain.getKeyPublic(privateKey);
-    expect(chain.signMessage(message, { privateKey, recovered: true })).toBe(signature);
-    expect(chain.verifyMessage(message, { signature, publicKey })).toBe(true);
-    const signer = chain.recoverMessageSigner(message, signature);
-    expect(chain.getAddress(signer.publicKey, signer.addressType)).toBe(address);
-  });
-
-  it("rejects a signature carrying Ethereum's recovery byte", () => {
-    const chain = new Litecoin();
-    const [message] = vector.messageHashes[0];
-    const signature = chain.signMessage(message, { privateKey: vector.privateKey });
-
-    expect(
-      chain.verifyMessage(message, { signature: signature + "1b", publicKey: vector.publicKey }),
-    ).toBe(false);
-    expect(
-      chain.verifyMessage(message, { signature: signature + "1c", publicKey: vector.publicKey }),
-    ).toBe(false);
-  });
-
-  it.each(vector.messageHashes)(
-    "signs Core message vector %# without another hash",
-    (message, digest) => {
-      const chain = new Litecoin();
-      const signature = chain.signMessage(message, { privateKey: vector.privateKey });
-      expect(
-        secp256k1.verify(hex.decode(signature), hex.decode(digest), hex.decode(vector.publicKey), {
-          prehash: false,
-        }),
-      ).toBe(true);
-      expect(chain.verifyMessage(message, { signature, publicKey: vector.publicKey })).toBe(true);
-      expect(
-        chain.signMessage(new TextEncoder().encode(message), { privateKey: vector.privateKey }),
-      ).toBe(signature);
-      expect(chain.verifyMessage(message + "!", { signature, publicKey: vector.publicKey })).toBe(
-        false,
-      );
-      expect(
-        chain.verifyMessage(message, { signature: "invalid", publicKey: vector.publicKey }),
-      ).toBe(false);
-      expect(
-        chain.verifyMessage(message, {
-          signature: new Bitcoin().signMessage(message, { privateKey: vector.privateKey }),
-          publicKey: vector.publicKey,
-        }),
-      ).toBe(false);
     },
   );
 });

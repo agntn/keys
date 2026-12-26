@@ -196,61 +196,8 @@ export const bitcoinTestVectors = {
 };
 
 /**
- * Key and compact r/s from Bitcoin Core `rpc_signmessagewithprivkey.py`.
- * Digests serialized and SHA256d hashed independently of the library.
- */
-export const bitcoinMessageVectors = {
-  wif: "cUeKHd5orzT3mz8P9pxyREHfsWtVfgsfDjiZZBcjUBAaGk1BTj7N",
-  privateKey: "d2b8a0116d641fe7d3036f8464628fb595b480414c13a301b3d4038c811c28b0",
-  address: "mpLQjfK79b7CCV4VMJWEWAj5Mpx8Up5zxB",
-  message: "This is just a test message",
-  signature:
-    "d6d59d6e1ee8f7919acbf6420bbc36ea29beb56391cc686feb17f0e7191b44802e15b26d48f330b3dd02c5c8e3a61919bd0a4134628bec16210cd1a46fd4f92d",
-  /** `expected_signature` from the same test, whole: the header byte, then r and s, in base64. */
-  compactSignature:
-    "INbVnW4e6PeRmsv2Qgu8NuopvrVjkcxob+sX8OcZG0SALhWybUjzMLPdAsXI46YZGb0KQTRii+wWIQzRpG/U+S0=",
-  messageHashes: [
-    ["", "80e795d4a4caadd7047af389d9f7f220562feb6196032e2131e10563352c4bcc"],
-    ["hello", "cf0447ec85f0ce7150a257db32ebfcb7523dae17c36dbd1be598779fec0484f4"],
-    ["żółw 🐢", "b92600fa044f4cd79dcce11da333de64ebf17ceeb32c4d847226b1e9b5a23c06"],
-    ["a".repeat(252), "b7b164ef991d52735c6bb888642ad7eb6b6939dc984a7fceff4376be041d142f"],
-    ["a".repeat(253), "df167ad249ff5837e6acada677118b2ecc6757ab4cdade39caead99ef0220230"],
-    ["a".repeat(65535), "fade4e6ebe191b9dcf869e37c4ab6a2d5f9ffc1160fbfb84370afb579af7de8d"],
-    ["a".repeat(65536), "d5db7ae9446693355e5674d5d17e7b0a29f13fc174055077d9613e9ab2b462fe"],
-  ],
-} as const;
-
-/**
- * Trezor `test_signmessage.py` signatures in hex, under the BIP137 header, then Electrum's.
- * @see https://github.com/trezor/trezor-firmware/blob/c33f81554a51b8b182082535ccedd3dde8f07005/tests/device_tests/bitcoin/test_signmessage.py
- */
-export const bip137MessageVectors = {
-  message: "This is an example of a signed message.",
-  signatures: [
-    [
-      "legacy",
-      "1JAd7XCBzGudGpJQSDSfpmJhiygtLQWaGL",
-      "20fd8f2f7db5238fcdd077d5204c3e6949c261d700269cefc1d9d2dcef6b95023630ee617f6c8acf9eb40c8edd704c9ca74ea4afc393f43f35b4e8958324cbdd1c",
-      "20fd8f2f7db5238fcdd077d5204c3e6949c261d700269cefc1d9d2dcef6b95023630ee617f6c8acf9eb40c8edd704c9ca74ea4afc393f43f35b4e8958324cbdd1c",
-    ],
-    [
-      "p2sh",
-      "3L6TyTisPBmrDAj6RoKmDzNnj4eQi54gD2",
-      "23744de4516fac5c140808015664516a32fead94de89775cec7e24dbc24fe133075ac09301c4cc8e197bea4b6481661d5b8e9bf19d8b7b8a382ecdb53c2ee0750d",
-      "1f744de4516fac5c140808015664516a32fead94de89775cec7e24dbc24fe133075ac09301c4cc8e197bea4b6481661d5b8e9bf19d8b7b8a382ecdb53c2ee0750d",
-    ],
-    [
-      "segwit",
-      "bc1qannfxke2tfd4l7vhepehpvt05y83v3qsf6nfkk",
-      "28b55d7600d9e9a7e2a49155ddf3cfdb8e796c207faab833010fa41fb7828889bc47cf62348a7aaa0923c0832a589fab541e8f12eb54fb711c90e2307f0f66b194",
-      "20b55d7600d9e9a7e2a49155ddf3cfdb8e796c207faab833010fa41fb7828889bc47cf62348a7aaa0923c0832a589fab541e8f12eb54fb711c90e2307f0f66b194",
-    ],
-  ],
-} as const;
-
-/**
- * `secp256k1TestVectors.privateKey` through ethers 6.17.0: `SigningKey` public keys, the
- * `Wallet` address, `hashMessage` digests and `signMessage` signatures.
+ * `secp256k1TestVectors.privateKey` through ethers 6.17.0: `SigningKey` public keys and the
+ * `Wallet` address.
  */
 export const ethereumTestVectors = {
   privateKey: secp256k1TestVectors.privateKey,
@@ -258,40 +205,9 @@ export const ethereumTestVectors = {
   publicKeyUncompressed:
     "040947751e3022ecf3016be03ec77ab0ce3c2662b4843898cb068d74f698ccc8ad75aa17564ae80a20bb044ee7a6d903e8e8df624b089c95d66a0570f051e5a05b",
   address: "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826",
-  /** Message, its EIP-191 digest, the signature with the recovery byte. */
-  messages: [
-    [
-      "",
-      "5f35dce98ba4fba25530a026ed80b2cecdaa31091ba4958b99b52ea1d068adad",
-      "68c36703cfae77b264e66cf9587aa39dd76b66ff1317e563b4566d9ea5d8d60e5b9be8c58a324e1dbb424365aa778a2faec2d3f922bf0339cda43d76c492a5ab1c",
-    ],
-    [
-      "Test message",
-      "d81bbffb92157b72ceae3da72eb8224976ba42a49621822789edb0735a0e0395",
-      "be6796821c2054a4e5dc8beef695d7cd8df747bbf04750e95067052f50ba17b05f764771f7cf0d646b0df0164ca09b6fdf78940115ecb3bbdda3a494693dc2991c",
-    ],
-    [
-      "This is a longer test message for cryptographic signing operations",
-      "e30363a6bebbdf88c11906195f420253bdae8d6cfe1ec1c5fa3bef235bc5718b",
-      "099d52a5cd3ab8f9a43bb29e1e323fa846898bf85043fe45a345d9a7948813dd71ac7e96df41ccd3d66ff7e23c961f05a82721782aa6b8f5b3c0a8baf55dc1001b",
-    ],
-    [
-      "żółw 🐢",
-      "8d43eecb992097c0aebe89bbee97a384f1565c97fac4661ab7ce2b8c4a53fa42",
-      "c9d2e75a94c028974713fbb611ffc40443b3876cf977fec48cde46d28c291ee52a32ffc4cc81fdfc8ddef247d66a8c1d6accd17bb54966556dfef7883e6b6d921c",
-    ],
-    [
-      "a".repeat(256),
-      "5e00ae3038bc416a1354dc7d995adb1cd435ff7dcfc7bfe50a7d3035b6576e54",
-      "751891552b4523e721b5985083780ab2de24a365618c671a6bdcdda7c3ffa0a03b748e0f1e749dda4d491db1169ecac51dd14d00b9b3a9fd3b7755be0ffffbec1c",
-    ],
-  ],
 } as const;
 
-/**
- * Disposable key 1 through @solana/web3.js 1.98.4 and tweetnacl 1.0.3: the `Keypair.fromSeed`
- * public key and address, `nacl.sign.detached` signatures the way wallet adapters sign messages.
- */
+/** Disposable key 1 through @solana/web3.js 1.98.4: the `Keypair.fromSeed` public key and address. */
 export const solanaTestVectors = {
   /** `Keypair.fromSeed` over bytes 1 to 32, @solana/web3.js 1.99.0. */
   keypair: {
@@ -308,29 +224,6 @@ export const solanaTestVectors = {
   privateKey: "0000000000000000000000000000000000000000000000000000000000000001",
   publicKey: "4cb5abf6ad79fbf5abbccafcc269d85cd2651ed4b885b5869f241aedf0a5ba29",
   address: "6ASf5EcmmEHTgDJ4X4ZT5vT6iHVJBXPg5AN5YoTCpGWt",
-  /** Message, its signature. */
-  messages: [
-    [
-      "",
-      "7e1b9dc1e332c4238edcd07a68101474b640fdcb1b7b84fb711ac4bfbc85eb85a77480950d69398dcd19f61e1ea74d0f183cfbf34df8f6e7733ebfb9f944f106",
-    ],
-    [
-      "Test message",
-      "dbc97709329484d8d3b3ed7e9b8b0c916f4ed7a6be9c31d2f9e5801ee7e70fbe538af669d99b9a047a9d6595f409c7d6d1be7f90fb348aeb7da5d694b16f0f08",
-    ],
-    [
-      "This is a longer test message for cryptographic signing operations",
-      "742ce226b09cfd7ddf96d6ba33f852c01f7c5f490fa3426b61ced033a2e6366c4d86749c3e7578ad0755c7226d7cbcf21964909cf64c42d813c238f3e267c200",
-    ],
-    [
-      "żółw 🐢",
-      "8246ac7fd8fe6b7ee71695b9a8f4590b7d397ba2612e88503f8dcc6d357fb1609a71954ed7a33d578ff9a1d0d9d616460c248069e55d0f6fec856764ad6f880b",
-    ],
-    [
-      "a".repeat(256),
-      "fb5a01cfc088e45c904d410a0008c0f1b5e459e03e83c1b63e58389cd5b5296414656bab34241f359c1d41d571dfbfb5ccc0e18d0543d27b81179ff1a7cbaa06",
-    ],
-  ],
 } as const;
 
 /**
@@ -397,14 +290,7 @@ export const solanaProgramAddressVectors = {
   },
 } as const;
 
-// Test messages
-export const testMessages = {
-  simple: "Test message",
-  medium: "This is a longer test message for cryptographic signing operations",
-  long: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec a diam lectus. Sed sit amet ipsum mauris. Maecenas congue ligula ac quam viverra nec consectetur ante hendrerit.",
-};
-
-/** Disposable key 1 and Litecoin Core message hashes, independently serialized and SHA256d hashed. */
+/** Disposable key 1. */
 export const litecoinTestVectors = {
   privateKey: "0000000000000000000000000000000000000000000000000000000000000001",
   publicKey: "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
@@ -426,21 +312,6 @@ export const litecoinTestVectors = {
       p2wsh: "tltc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qsnr4fp",
       taproot: "tltc1pmfr3p9j00pfxjh0zmgp99y8zftmd3s5pmedqhyptwy6lm87hf5ssfaekn4",
     },
-  },
-  messageHashes: [
-    ["hello", "51bd869e89676860cf1d778b8735f5e6768da32023d3dcd951711bd21c669d4c"],
-    ["é".repeat(127), "08bebd99b9d1fbd73231de22e544e9b0b75c0c54ab6e3128f53665cdf944477f"],
-  ],
-  /**
-   * Litecoin Core's `signmessagewithprivkey` case, on Bitcoin Core's key and testnet address.
-   * @see https://github.com/litecoin-project/litecoin/blob/ec1b6489a900d09cf5991e220dce089c77a232a2/test/functional/rpc_signmessage.py
-   */
-  signed: {
-    privateKey: "d2b8a0116d641fe7d3036f8464628fb595b480414c13a301b3d4038c811c28b0",
-    address: "mpLQjfK79b7CCV4VMJWEWAj5Mpx8Up5zxB",
-    message: "This is just a test message",
-    signature:
-      "IGve8AOjIcu+a/nYW1PABSfmp2oQlEqLIOwPgNW5/Y5teggr8S0vy4SMdjL2Viv3iuBZjJbhvyBo0tv5m3H63b8=",
   },
   /**
    * ethers 6.17.0 `HDNodeWallet.fromPhrase` with the TREZOR passphrase at
@@ -470,178 +341,6 @@ export const litecoinTestVectors = {
       "taproot",
       "9106c4220ad0ff7bcd2c01d9522c4eac4997d463bb75da3271acf7ac47ef7fef",
       "020d12c167a74f47363ca017c419cbed0f1d0b6921b20e76f102264f28410e88c1",
-    ],
-  ],
-} as const;
-
-/**
- * Signer recovery vectors: `personalSign` from viem as issue #195 gives it, `mail` from the EIP's
- * own `Example.js` (key: keccak256 of `cow`, `secp256k1TestVectors.privateKey`), and `hunt`
- * signed with that key through ethers 6.17.0 `TypedDataEncoder.hash` and `Wallet.signTypedData`.
- */
-export const evmRecoverTestVectors = {
-  personalSign: {
-    message: "hello",
-    signature:
-      "f16ea9a3478698f695fd1401bfe27e9e4a7e8e3da94aa72b021125e31fa899cc573c48ea3fe1d4ab61a9db10c19032026e3ed2dbccba5a178235ac27f94504311c",
-    address: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-  },
-  mail: {
-    typedData: {
-      types: {
-        EIP712Domain: [
-          { name: "name", type: "string" },
-          { name: "version", type: "string" },
-          { name: "chainId", type: "uint256" },
-          { name: "verifyingContract", type: "address" },
-        ],
-        Person: [
-          { name: "name", type: "string" },
-          { name: "wallet", type: "address" },
-        ],
-        Mail: [
-          { name: "from", type: "Person" },
-          { name: "to", type: "Person" },
-          { name: "contents", type: "string" },
-        ],
-      },
-      primaryType: "Mail",
-      domain: {
-        name: "Ether Mail",
-        version: "1",
-        chainId: 1,
-        verifyingContract: "0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC",
-      },
-      message: {
-        from: { name: "Cow", wallet: "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826" },
-        to: { name: "Bob", wallet: "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB" },
-        contents: "Hello, Bob!",
-      },
-    },
-    digest: "be609aee343fb3c4b28e1df9e632fca64fcfaede20f02e86244efddf30957bd2",
-    signature:
-      "4355c47d63924e8a72e509b65029052eb6c299d53a04e167c5775fd466751c9d07299936d304c153f6443dfa05f40ff007d72911b6f72307f996231605b915621c",
-    address: "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826",
-  },
-  hunt: {
-    typedData: {
-      types: {
-        Clue: [
-          { name: "index", type: "uint8" },
-          { name: "offset", type: "int64" },
-          { name: "solved", type: "bool" },
-          { name: "tag", type: "bytes4" },
-          { name: "blob", type: "bytes" },
-        ],
-        Hunt: [
-          { name: "title", type: "string" },
-          { name: "owner", type: "address" },
-          { name: "clues", type: "Clue[]" },
-          { name: "grid", type: "uint256[2][]" },
-          { name: "words", type: "string[]" },
-        ],
-      },
-      primaryType: "Hunt",
-      domain: {
-        name: "Puzzle",
-        chainId: 8453,
-        salt: "0xabababababababababababababababababababababababababababababababab",
-      },
-      message: {
-        title: "żółw",
-        owner: "0x000000000000000000000000000000000000dEaD",
-        clues: [
-          { index: 7, offset: -42, solved: true, tag: "0xdeadbeef", blob: "0x" },
-          {
-            index: 255,
-            offset: "-9223372036854775808",
-            solved: false,
-            tag: "0x00000001",
-            blob: "0x0102030405",
-          },
-        ],
-        grid: [
-          [1, 2],
-          [
-            "0xff",
-            "115792089237316195423570985008687907853269984665640564039457584007913129639935",
-          ],
-        ],
-        words: ["abandon", ""],
-      },
-    },
-    digest: "5479f477cc907f5435100a6974f3e8b7dba026c9a0be9994524fb40d4d603f69",
-    signature:
-      "cbe874b5da1385b53a1aba0e88531d1df82db0fba5dcfe38cf3988a34ad7cf16107221f67b4a3b2b41afbb365ebec1be625878b318d85eddd2de2998958cb7291c",
-    address: "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826",
-  },
-} as const;
-
-/** Disposable key 1 through TronWeb 6.5.1: `hashMessage` digests and `signMessageV2` signatures. */
-export const tronTestVectors = {
-  privateKey: "0000000000000000000000000000000000000000000000000000000000000001",
-  publicKey: "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
-  address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC",
-  messages: [
-    [
-      "",
-      "5beedb3d65d99ecaf9857d8695e750cc56278093f4ccbd1cc4e561fc82b1d189",
-      "5fc8883facaeb9dbebe71ec179c2744f83dc0e4868c6c9a6d63d47b949f33ae4317dc553f28a9c64b06838dc1adf7f24da330394f05e4ea6318d18608293ffe91b",
-    ],
-    [
-      "Test message",
-      "2cb3644091a57a35cca1396e16625a0bff896ba9ff8c4eaa93d89e9f131c7435",
-      "b88e4ef1a8c86ee2bc9b89383a65f758b6f1bb16c0b4b24c4c6704059cec6dbe1a2a5e1d5586eae5cef80041ac200071cde08aa06736dd25c30da452f0f60df11c",
-    ],
-    [
-      "żółw 🐢",
-      "b7a27900510b74e563c19d2d27a7035ffa7824459584701c1b035101c1114e78",
-      "c767e7e02259fb22b7e54f54782e313a66343c78533385cc31b33582a0ca77130894b6bd0341a77770a25ab3af909e7c3c1e88879797e57a4bdc30c22afdf9031b",
-    ],
-    [
-      "a".repeat(256),
-      "96e2d5cbc09c351edbb3980269c1ad387c002a75cbcc0c190ab9c5c1dc469e30",
-      "7dd4e536adb0bc06cb27ee146f44e9eb7be17084ed5ff0a648dfe180edb54c0a4109b4b0a4d1642267aecfb5dfcc482b1142b743842c80b90ac1d58f18df40441c",
-    ],
-  ],
-} as const;
-
-/** Disposable key 1 through @mysten/sui 2.31.2: `signPersonalMessage` digests and signatures. */
-export const suiTestVectors = {
-  privateKey: "0000000000000000000000000000000000000000000000000000000000000001",
-  ed25519: {
-    publicKey: "4cb5abf6ad79fbf5abbccafcc269d85cd2651ed4b885b5869f241aedf0a5ba29",
-    address: "0xd0c2c91eda34bbfbaec6cfb9c7bb913e57dab3cbec4018a4b3f5e55531cd63af",
-  },
-  secp256k1: {
-    publicKey: "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
-    address: "0xd4c3524e6642b2e54945c02378024f822ac3f80b0870a5f95f06e68a61890a6c",
-  },
-  /** Message, its personal message digest, the ed25519 signature, the secp256k1 signature. */
-  messages: [
-    [
-      "",
-      "8c039ff7caa17ccebfcadc44bd9fce6a4b6699c4d03de2e3349aa1dc11193cd7",
-      "6bc078f207deeabc4af04577c90a5421d75a690103e2d05f570935ff5d6e20154a70ffc0e1509e41579ab21a181005263b5262cea4ab1eb0545dd313ee38200e",
-      "808c7c786b87342dd8b2d6897707acb5e6730893a1f7b099310010a28cfc529d2c7c4f38f8bb93f0527052e37d88da1b3ec26d456ebf8b596e4254715a55b7e8",
-    ],
-    [
-      "Test message",
-      "110d270cf8e11730b64fd208fe074dee4406e8c7b5d38ff37c6a4bf895b3c2f8",
-      "d9c974f42754fb75c996712d474b3e80ab10e232593aa4402e5a725c2fa7d9f37258d062563cf45ef73ffe24949e11a2eacc94fa25e81d40c7b9da394ccb5f01",
-      "47120cf0e39145bc9db74eca6bba8fc3afb3727df94b22618951d7f6cc1b4d1b575b2282271477e152bb3333eeab5c44f7a9be78622d7d75fd33772c3cbce328",
-    ],
-    [
-      "żółw 🐢",
-      "276ae078c862bd0ba7a528c36f37297335bfbb4c1c5d27c95fd0f9711aefc012",
-      "f1fe5a849bca9a67133397cff17d4079e155005ce38b53c17285d67bcda0e81b84b418c195d419495d7832a0fa590293dfa9ccd1f1915850f73669d14898da06",
-      "7e2379b525bbc563b3cc1580fe6588fc789cf3777c2360ceffd2b144156e034e7516850d3f5839fb1437b66fef7a20b236cc22898e7e1ca8239245333c1b4907",
-    ],
-    [
-      "a".repeat(256),
-      "5488dc294edbb02a0a9105597a4ebf0c14f12aaf7fb67897103a835993055577",
-      "8b7ac04d371ce61185c3cdccab95bbc86409c07ccb3ac687879d3dbef63bb3aaf844458467e451517246c74f8ce5f623f2599c7fa662494172d072d09e77f20d",
-      "63b2c7172fc7148d670e12b950d09398b01bf067486527170d09d051027db14b3679dc4ebc4cdde544d75b8d90722639049785f29b361c8d381ae141269e5f20",
     ],
   ],
 } as const;
@@ -696,14 +395,6 @@ export const xrplTestVectors = {
     publicKey: "edd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
     address: "rGoMvPW8NFU9vkcAQVuFj9buMLjxhxRsVS",
   },
-  /** `sign` from ripple-keypairs over the UTF-8 of the message: DER on secp256k1, raw ed25519. */
-  message: "Hello, XRPL!",
-  signatures: {
-    secp256k1:
-      "3044022046dd48c3be34085bcb8d7be30b9ffb606b76b0e57e68b4ad29055da6d97f19e0022079b9fd73393c0c58c548fb8beaf56fc0c9dad212eb570db757d77891b35974a8",
-    ed25519:
-      "9868a85b8b76eba315c116ab5fe9213ad00e0b873dc9c7fd596362eabe02ecb14534dcf32ca886fae54558a8a78b80e73d8fe7e36c4a0de4297ea08c407dd800",
-  },
   /** Path, public key and address of `bip39TestVectors.mnemonic` through `Wallet.fromMnemonic`. */
   hd: [
     [
@@ -726,10 +417,7 @@ export const xrplTestVectors = {
   xAddress: "XVjUbnJUzL9Vb5zXMPdoFURPqGtaRzBkr5DuJfResXEzcKh",
 } as const;
 
-/**
- * BIP39 reference wallets from near-seed-phrase 0.2.1, the last at the near-ledger-js default path.
- * The signature is tweetnacl 1.0.3 over the message bytes with the first key.
- */
+/** BIP39 reference wallets from near-seed-phrase 0.2.1, the last at the near-ledger-js default path. */
 export const nearTestVectors = {
   wallets: [
     [
@@ -751,15 +439,9 @@ export const nearTestVectors = {
       "ed25519:EHk3HArKPRpX7564aTMD7VJdbQRoWA9JvJaEvbta2iSz",
     ],
   ],
-  message: "near me",
-  signature:
-    "5d5bac2d9f2457d2f3de4b2d1d8e82cec5b3f079cc629fdddcba5ddf259963ff007ae06716761d7c7722728c8502d0df2839dc115702d1068a254806f4db3203",
 } as const;
 
-/**
- * BIP39 wallets from @cosmjs/amino 0.39.0 under three prefixes. The signature is its `signAmino`
- * over `makeADR36AminoSignDoc` from @keplr-wallet/cosmos 0.13.41, and `verifyADR36Amino` accepts it.
- */
+/** BIP39 wallets from @cosmjs/amino 0.39.0 under three prefixes. */
 export const cosmosTestVectors = {
   wallets: [
     [
@@ -793,9 +475,6 @@ export const cosmosTestVectors = {
   contractAddress: "cosmos1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z5tpwxqergd3c8g7rusqqlvp8l",
   shortAddress: "cosmos1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z56fjcee",
   emptyAddress: "cosmos1550dq7",
-  message: "cosmos me",
-  signature:
-    "01eb03d69c0e8ca0147939c00975c1078fbff0c3978848671fde7224ded0924556492b91ec2a8882181ef7b75c33b6f3e1d56b5512e3052abcbbdb0f44b3fbfb",
 } as const;
 
 /**
@@ -809,10 +488,7 @@ export const terraTestVectors = {
   address: "terra1jnzv225hwl3uxc5wtnlgr8mwy6nlt0vztv3qqm",
 } as const;
 
-/**
- * Accounts by @polkadot/keyring 14.0.3, ed25519 over `bip39TestVectors.mnemonic`, SS58 0, 2 and 42.
- * Signatures: `pair.sign` with `ed25519TestVectors.privateKey`, over `u8aWrapBytes` and raw bytes.
- */
+/** Accounts by @polkadot/keyring 14.0.3, ed25519 over `bip39TestVectors.mnemonic`, SS58 0, 2 and 42. */
 export const polkadotTestVectors = {
   wallets: [
     [
@@ -860,11 +536,6 @@ export const polkadotTestVectors = {
     [42, "5Gw54ghuAHodDGAS91DUxqvKa6PeT9bhDdns3ztBupY8pSyn"],
     [16_383, "yNaCRxx8uFM7AMC4JC63m7Z3Me46RXfLrAK3ZYc4FCJHChaHn"],
   ],
-  message: "polkadot me",
-  signature:
-    "ec1243a0b17815594d3861eaba1466f16d5bd4abcc98d896e929d34bbb8e74a6f0118ddf2acf8a3e380e354afe4b36e227a62b333f186ac114ccf1ce9ae4bb0a",
-  rawSignature:
-    "0ab7805c530acb020497cbabcdf76502645f5b3fb0a59a7bbda82e92fd24e98f67850719842c6b0bf366aeea4e0547ebce848e58c3a4a40c1b3ccf2bffe2a50d",
 } as const;
 
 /**
@@ -957,16 +628,11 @@ export const polkadotSr25519TestVectors = {
     secret:
       "307c83864f2833cb427a2ef1c00a013cfdff2768d980c0a3a520f006904de94f9b4f0afe280b746a778684e75442502057b7473a03f08f96f5a38e9287e01f8f",
   },
-  /** `sr25519Sign` by that key over `polkadotTestVectors.message`, wrapped and raw. */
-  signature:
-    "de7354dc0d010f1aa260476d6a609a5001b2b0a878b1b693d33c16f9c25287002a9a9e3c50bd78ec65a5d3bfa43d98e34e624adb94188c87aa93a491ddfcd18f",
-  rawSignature:
-    "48f5f8285b16cdf6025500c4680efc572f02ef6b3f388f66bbd37fe20e5eec5669cc0c0657a5c25e89493e3c78667778c00d4b51ce3566fdab794e30ca260589",
 } as const;
 
 /**
- * Disposable key 1 through @stellar/stellar-sdk 17.1.0: SEP-53 `signMessage` digests and
- * signatures. The HD rows are SEP-0005 test case 1, the SDK derives the same keys.
+ * Disposable key 1 through @stellar/stellar-sdk 17.1.0. The HD rows are SEP-0005 test case 1, the
+ * SDK derives the same keys.
  */
 export const stellarTestVectors = {
   privateKey: "0000000000000000000000000000000000000000000000000000000000000001",
@@ -974,29 +640,6 @@ export const stellarTestVectors = {
   address: "GBGLLK7WVV47X5NLXTFPZQTJ3BONEZI62S4ILNMGT4SBV3PQUW5CTECA",
   /** The same key as a secret seed StrKey, which is not an address. */
   secret: "SAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD24K",
-  /** Message, its SEP-53 digest, the signature. */
-  messages: [
-    [
-      "",
-      "b3948f32c6969cad88be428667e118f83f7e47f8773388c46f488eaeb505aec4",
-      "789e3e2dad8e219d8509f671936f92c439b5d69748fef515d2544487138591c57dbce49cfd372a584e8556d4b142a4c42fc3853a4055968f13451d488ae83503",
-    ],
-    [
-      "Test message",
-      "903f36e3e5caafd185881060c51985d7e2629fd32d8990833df9104c2afd0b1f",
-      "7426585b09c1d16c0928400cc0f3bdfd5eb124ef9c10cac98bd4a0c4bd1ba692f976983add636eeeff095ba3ecf11a01c72d0f9b56ac68131e2a73d8b9644507",
-    ],
-    [
-      "żółw 🐢",
-      "456be91a6a7c1e05eb0fc7fd161f8ab730a6304125ed32b5d52efa9ad43107b1",
-      "afbe82ba9f17ecf977f0affbb44262aaa14ff37588b32486418672bae53172e39fd6c2746d76694d9f87925e40b47d5379f02a6d0d8fe99b8f14b6b197a31607",
-    ],
-    [
-      "a".repeat(256),
-      "b5a9bc5872262e492b9a387886e28e57fef24389ef16d845dc17744d5f20ac3b",
-      "b0dcd3e1d5dcacc759e92f294a21b5945ef45041990b0df539e00c08a72fc93e876f86991b7a12e106f593aa140e523f9957eece77e19a17eb82404b3cf72102",
-    ],
-  ],
   hd: {
     mnemonic: "illness spike retreat truth genius clock brain pass fit cave bargain toe",
     /** Path, the private key at it, the account StrKey. */
@@ -1023,7 +666,7 @@ export const stellarTestVectors = {
   contractAddress: "CA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUWDA",
 } as const;
 
-/** Disposable key 1, dcrd stdaddr v4.1.2 and chainhash v1.0.5 with wire v1.7.5. */
+/** Disposable key 1, dcrd stdaddr v4.1.2. */
 export const decredTestVectors = {
   privateKey: "00".repeat(31) + "01",
   publicKey: "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
@@ -1035,30 +678,6 @@ export const decredTestVectors = {
     mainnet: "DsbnCMAYV13buumdjHuwiJeJWZWvgjZRTbE",
     testnet: "TsbqRLJ3so6i2GSzYgY6rsfa6fUrFMfSDJD",
   },
-  signature:
-    "4e590293bb394c5d2a5d21fc2c166fb372c706068dc120e3fe71aaccad831006586d0eb88c6c92b6eb04432fec4550d6ccf9351e02112efa3833f5c0b00e9b36",
-  /**
-   * dcrd's `verifymessage` cases for key 1: one signature under each header, then one over "test".
-   * @see https://github.com/decred/dcrd/blob/6f6cf21bd26d523ade261a683e7617a8e3f0ab56/internal/rpcserver/rpcserverhandlers_test.go
-   */
-  signed: {
-    message: "test message",
-    compressed:
-      "H18ier4CIfSBOk0FKPjO4mggno0ES1w2P+41GpJnnyiSRWdE2n02YwE29Sw0n2ALT3M1Q1+GQW7moKqsem1COF8=",
-    uncompressed:
-      "G18ier4CIfSBOk0FKPjO4mggno0ES1w2P+41GpJnnyiSRWdE2n02YwE29Sw0n2ALT3M1Q1+GQW7moKqsem1COF8=",
-    otherMessage:
-      "II57fsP8WEHAwfrSlx3u3wu4PHqTnP1fk/r0LM9dzm0lYr6GAD+HAFIHWUTAN623ONsG+yq6onSbZvu5vW8YI/0=",
-  },
-  messageHashes: [
-    ["", "edec5d11d20ee5ea952da86dba18b453f520d778d40b1004908ed93ea22f93ce"],
-    ["hello", "776fea952d41c5269b91e9710afcd91103ad41a06e814f8ecba72f49044fdfe6"],
-    ["żółw 🐢", "6e3c8c1752e8b6fd010c84c21bfd51496ef47ff4fcc2c81142f80c208e42093b"],
-    ["a".repeat(252), "2c729fc2b4296dfb76b3413208d655beda09aa4fd7b64715c26fe7f85e690e3a"],
-    ["a".repeat(253), "f7fafe4c0f9f82d637608c35852c1a0056c9ef22d52ca43735b321d64c88cde6"],
-    ["a".repeat(65535), "2f3422e725451a9834251b25b1f7ade328740cf70a7e14c4119b32d469175481"],
-    ["a".repeat(65536), "5097489a2d963b9deec6554a0edc4528bef4fc2fe530279c486967efdab79bd7"],
-  ],
 } as const;
 
 /**
@@ -1288,23 +907,6 @@ export const bitcoinSVTestVectors = {
       ["m/44'/236'/0'/0/1", "KzwYj8kMuNqmxLModB1nyPoZjPskCqPXJHf6oUdpHkBK6ZgDUoHE"],
     ],
   },
-  /**
-   * Bitcoin Signed Message, as header byte then r||s in base64, from @bsv/sdk 2.0.16 (ts-sdk).
-   * @see https://github.com/bsv-blockchain/ts-sdk/blob/9e3ede6b6302480005259ca36cbc73d9b6509d53/src/compat/__tests/BSM.test.ts
-   */
-  signed: {
-    wif: "L211enC224G1kV8pyyq7bjVd9SxZebnRYEzzM3i7ZHCc1c5E7dQu",
-    message: "hello world",
-    signature:
-      "H4T8Asr0WkC6wYfBESR6pCAfECtdsPM4fwiSQ2qndFi8dVtv/mrOFaySx9xQE7j24ugoJ4iGnsRwAC8QwaoHOXk=",
-  },
-  /** The verification vector from the same ts-sdk test file. */
-  verified: {
-    publicKey: "03d4d1a6c5d8c03b0e671bc1891b69afaecb40c0686188fe9019f93581b43e8334",
-    message: "Texas",
-    signature:
-      "IAV89EkfHSzAIA8cEWbbKHUYzJqcShkpWaXGJ5+mf4+YIlf3XNlr0bj9X60sNe1A7+x9qyk+zmXropMDY4370n8=",
-  },
 } as const;
 
 /**
@@ -1314,17 +916,14 @@ export const bitcoinSVTestVectors = {
  */
 export const bitcoinGoldTestVectors = {
   /**
-   * `signmessagewithprivkey` under "Bitcoin Gold Signed Message:\n", header byte then r||s in
-   * base64. The mainnet addresses re-encode the hash160 of `address` with the reference base58
-   * and bech32 encoders under Bitcoin Gold's version byte and `btg` prefix.
+   * A testnet key from the node's own tests. The mainnet addresses re-encode the hash160 of
+   * `address` with the reference base58 and bech32 encoders under Bitcoin Gold's version byte and
+   * `btg` prefix.
    */
-  signed: {
+  wallet: {
     wif: "cUeKHd5orzT3mz8P9pxyREHfsWtVfgsfDjiZZBcjUBAaGk1BTj7N",
     privateKey: "d2b8a0116d641fe7d3036f8464628fb595b480414c13a301b3d4038c811c28b0",
     publicKey: "03c150061989643d77162902b725409087959f15914649d4f06b6cc3f8c87bb238",
-    message: "This is just a test message",
-    signature:
-      "III9QOR7R8wULQSY7ymo6mN7b2QLXfc4dHbYAKS7YTU0SEbJToWkWKQegTvb87iZr8HOuHoi+hdNA49RUpoSaw4=",
     address: "mpLQjfK79b7CCV4VMJWEWAj5Mpx8Up5zxB",
     segwitTestnetAddress: "tbtg1qvza2pay5kwxw8j2qm6n87wqym3fdr7u53wjd8n",
     legacyAddress: "GSfNrjZ5KRHEVqtAZgBy71reR19GaCw5Lc",
@@ -1353,10 +952,9 @@ export const bitcoinGoldTestVectors = {
 
 /**
  * Dogecoin vectors from the node's own tests at Dogecoin Core v1.14.9, whose WIFs decode under
- * version byte `0x9e`, and the Dogecoin message fixtures of bitcoinjs-message.
+ * version byte `0x9e`.
  * @see https://github.com/dogecoin/dogecoin/blob/e0a1c157791544e818c901bd9341896965afbf9d/src/test/key_tests.cpp
  * @see https://github.com/dogecoin/dogecoin/blob/e0a1c157791544e818c901bd9341896965afbf9d/src/test/data/base58_keys_valid.json
- * @see https://github.com/bitcoinjs/bitcoinjs-message/blob/281289ef04ad5573b2c5bc86cdb3188364f5876b/test/fixtures.json
  * @see https://github.com/LedgerHQ/ledger-live/blob/b3ffa2f4bf735f2cfeed2a8028ea92d4bc3588e3/libs/coin-modules/coin-bitcoin/src/constants.ts
  */
 export const dogecoinTestVectors = {
@@ -1382,19 +980,6 @@ export const dogecoinTestVectors = {
   /** P2PKH then P2SH, one pair per network. */
   mainnet: ["DD4KSSuBJqcjuTcvUg1CgUKeurPUFeEZkE", "A7HRQk3GFCW2QasvdZxXuYj8kkQK5QrYLs"],
   testnet: ["nhRsrUaxZou6sewjqaS37cJrMRJRgwVXdk", "2MsvyG12kxxipe276Au4zKqvd2xdrBuHWb3"],
-  /**
-   * Key 1 under "Dogecoin Signed Message:\n", header byte then r||s in base64. The `sign` fixture
-   * carries the uncompressed header, the `verify` fixture the compressed one and its address.
-   */
-  signed: {
-    privateKey: "00".repeat(31) + "01",
-    message: "vires is numeris",
-    address: "DFpN6QqFfUm3gKNaxN6tNcab1FArL9cZLE",
-    signatures: [
-      "G6k+dZwJ8oOei3PCSpdj603fDvhlhQ+sqaFNIDvo/bI+Xh6zyIKGzZpyud6YhZ1a5mcrwMVtTWL+VXq/hC5Zj7s=",
-      "H6k+dZwJ8oOei3PCSpdj603fDvhlhQ+sqaFNIDvo/bI+Xh6zyIKGzZpyud6YhZ1a5mcrwMVtTWL+VXq/hC5Zj7s=",
-    ],
-  },
 } as const;
 
 /** Spent PEP Puzzle 2 vector from https://github.com/agntn/keys/issues/452. */
@@ -1436,28 +1021,16 @@ export const dashTestVectors = {
   /** P2PKH then P2SH, one pair per network. */
   mainnet: ["XqZHYpoksmbEPtWstAEki3o8pJ8ZsPfXpK", "7XShCrc5u9rZZv7j18WqbUMZMxp8k1Hq4z"],
   testnet: ["yf7WoPrbJCGhLLtpeBe7tteKEKwpvZ1w97", "8yCvxUt2TYKEQb5Ak6n9DYiCx22xfa3Lio"],
-  /**
-   * The `message_sign` case: its key signs "Trust no one" under "DarkCoin Signed Message:\n", and
-   * `message_verify` checks the result against the compressed key's address.
-   */
-  signed: {
-    privateKey: "d97f5108f11cda6eeebaaa420fef0726b1f898060b98489fa3098463c0032866",
-    message: "Trust no one",
-    address: "XetGnWHsPXV9VSkWzB6Wn2KhZLD24gqa5j",
-    signature:
-      "IIOzMDkvw3GtLWXkeEYRRRH53MOLHM44sJ428Nu4NNacTPJTGcKesMJ+3s3OadYK34tpSQIhu922EviNNWTsiQg=",
-  },
 } as const;
 
 /**
  * Zcash vectors from zcashd v6.20.0 tests, whose WIFs are Bitcoin's, Ledger Live's first receive
- * address for the BIP39 test mnemonic, the TEX example in ZIP-320 and a signature Zallet verifies.
+ * address for the BIP39 test mnemonic and the TEX example in ZIP-320.
  * @see https://github.com/zcash/zcash/blob/6966f30a8541b0e5998837dce14250ca9e15b16a/src/test/key_tests.cpp
  * @see https://github.com/zcash/zcash/blob/6966f30a8541b0e5998837dce14250ca9e15b16a/src/test/data/base58_keys_valid.json
  * @see https://github.com/LedgerHQ/ledger-live/blob/b3ffa2f4bf735f2cfeed2a8028ea92d4bc3588e3/libs/coin-modules/coin-bitcoin/src/constants.ts
  * @see https://github.com/zcash/zips/blob/main/zips/zip-0320.rst
  * @see https://github.com/zcash/librustzcash/blob/cd5eae71a000d426a63906be740952b5f232a558/components/zcash_address/src/encoding.rs
- * @see https://github.com/zcash/zallet/blob/f9dcd4d31439feb813c95ac2516814421f5b04df/zallet-core/src/components/json_rpc/methods/verify_message.rs
  */
 export const zcashTestVectors = {
   /** `strSecret1` and `strSecret2` with the addresses the node gives each key, both encodings. */
@@ -1490,24 +1063,13 @@ export const zcashTestVectors = {
     address: "t1VmmGiyjVNeCjxDZzg7vZmd99WyzVby9yC",
     tex: "tex1s2rt77ggv6q989lr49rkgzmh5slsksa9khdgte",
   },
-  /**
-   * Zallet's `verifymessage` case: a compact signature in base64 under "Zcash Signed Message:\n"
-   * for the key behind `address`. No private key comes with it, so the test recovers the key.
-   */
-  signed: {
-    address: "t1VydNnkjBzfL1iAMyUbwGKJAF7PgvuCfMY",
-    message: "20251117: 1 Yay; 2 Yay; 3 Yay; 4 Yay; 5 Nay; 6 Nay; 7 Yay; 8 Yay; 9 Nay",
-    signature:
-      "H3RY+6ZfWUbzaaXxK8I42thf+f3tOrwKP2elphxAxq8tKypwJG4+V7EGR+sTWMZ5MFyvTQW8ZIV0yGU+93JTioA=",
-  },
 } as const;
 
 /**
- * eCash vectors from Bitcoin ABC's CashAddr tests, bip_utils 2.12.2 BIP44 tests on the seed of the BIP39
- * `abandon ... about` mnemonic and ecash-lib's message tests.
+ * eCash vectors from Bitcoin ABC's CashAddr tests and bip_utils 2.12.2 BIP44 tests on the seed of the
+ * BIP39 `abandon ... about` mnemonic.
  * @see https://github.com/Bitcoin-ABC/bitcoin-abc/blob/b53096bc43db49bc90a4c6c39a7c0106d4be2d78/src/test/cashaddrenc_tests.cpp
  * @see https://github.com/ebellocchia/bip_utils/blob/db8b849251e12f52ce8b77830c0d32b7e2de16b5/tests/bip/bip44/test_bip44.py
- * @see https://github.com/Bitcoin-ABC/bitcoin-abc/blob/b53096bc43db49bc90a4c6c39a7c0106d4be2d78/modules/ecash-lib/src/messages.test.ts
  */
 export const eCashTestVectors = {
   /** `test_encode_address`: each hash as P2PKH and as P2SH under `ecash`. */
@@ -1536,17 +1098,8 @@ export const eCashTestVectors = {
     mainnet: ["m/44'/145'/0'/0/0", "ecash:qqyx49mu0kkn9ftfj6hje6g2wfer34yfnqdxfumtxd"],
     testnet: ["m/44'/1'/0'/0/0", "ectest:qqaz6s295ncfs53m86qj0uw6sl8u2kuw0yqy9a2fy0"],
   },
-  /**
-   * ecash-lib's `signMsg` case: its test key, the double SHA-256 it signs and the base64 compact
-   * signature with a header byte. Its nonce differs from the RFC 6979 one this library takes, so only verification carries over.
-   */
-  signed: {
-    privateKey: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-    message: "Hello, world!",
-    digest: "8f6b3f5a9e73fa9bcee1e28c749813665b94b4e9019d71844aee89f928af8fb3",
-    signature:
-      "IEwA92jxphriBKyCd1RI4PM0uhbVUS8qW69h/tKIMrNpGRNOqfTlBATvylddM7H5dqsjkkOc72Zc0hNdOzUiIKI=",
-  },
+  /** ecash-lib's test key. */
+  privateKey: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
 } as const;
 
 /**
@@ -2580,249 +2133,6 @@ export const entropyProfileVectors = {
 } as const;
 
 /**
- * BIP322 vectors from bitcoin/bips: `bip-0322/basic-test-vectors.json` and the btcd generated set,
- * `generated-test-vectors.json` (btcsuite/btcd#2521). `unprefixed` is the one agntn/keys#198 quotes.
- */
-export const bip322Vectors = {
-  hashes: [
-    {
-      message: "",
-      address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-      messageHash: "c90c269c4f8fcbe6880f72a721ddfbf1914268a794cbb21cfafee13770ae19f1",
-      toSpend: "c5680aa69bb8d860bf82d4e9cd3504b55dde018de765a91bb566283c545a99a7",
-      toSign: "1e9654e951a5ba44c8604c4de6c67fd78a27e81dcadcfe1edf638ba3aaebaed6",
-    },
-    {
-      message: "Hello World",
-      address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-      messageHash: "f0eb03b1a75ac6d9847f55c624a99169b5dccba2a31f5b23bea77ba270de0a7a",
-      toSpend: "b79d196740ad5217771c1098fc4a4b51e0535c32236c71f1ea4d61a2d603352b",
-      toSign: "88737ae86f2077145f93cc4b153ae9a1cb8d56afa511988c149c5c8c9d93bddf",
-    },
-    {
-      message: "UTF-8 support: öäüéàè 测试文本 😄",
-      address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-      messageHash: "43936b237ea38c7794eb5d755e0d220b6db92ebfc5c8f482759d22b1286376d7",
-      toSpend: "c8f4f525fe8afb1bc09b44175bd2096f079c98425e8a1be676b712add1fb62f0",
-      toSign: "8f488e06b89eafd019ec528109eafaf7f1d1811fd617aa1eeb9658f1c1be6586",
-    },
-  ],
-  /** One key signs both `""` and `Hello World`; RFC 6979 makes its ECDSA signatures exact. */
-  segwitKey: "L3VFeEujGtevx9w18HD1fhRbCH67Az2dpCymeRE1SoPK6XQtaN2k",
-  simple: [
-    {
-      addressType: "segwit",
-      address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-      message: "",
-      signature:
-        "smpAkcwRAIgM2gBAQqvZX15ZiysmKmQpDrG83avLIT492QBzLnQIxYCIBaTpOaD20qRlEylyxFSeEA2ba9YOixpX8z46TSDtS40ASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHI=",
-    },
-    {
-      addressType: "segwit",
-      address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-      message: "",
-      signature:
-        "smpAkgwRQIhAPkJ1Q4oYS0htvyuSFHLxRQpFAY56b70UvE7Dxazen0ZAiAtZfFz1S6T6I23MWI2lK/pcNTWncuyL8UL+oMdydVgzAEhAsfxIAMZZEKUPYWI4BruhAQjzFT8FSFSajuFwrDL1Yhy",
-    },
-    {
-      addressType: "segwit",
-      address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-      message: "Hello World",
-      signature:
-        "smpAkcwRAIgZRfIY3p7/DoVTty6YZbWS71bc5Vct9p9Fia83eRmw2QCICK/ENGfwLtptFluMGs2KsqoNSk89pO7F29zJLUx9a/sASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHI=",
-    },
-    {
-      addressType: "segwit",
-      address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-      message: "Hello World",
-      signature:
-        "smpAkgwRQIhAOzyynlqt93lOKJr+wmmxIens//zPzl9tqIOua93wO6MAiBi5n5EyAcPScOjf1lAqIUIQtr3zKNeavYabHyR8eGhowEhAsfxIAMZZEKUPYWI4BruhAQjzFT8FSFSajuFwrDL1Yhy",
-    },
-    {
-      addressType: "taproot",
-      address: "bc1pss0zhytly75awhm6x2hhvd5lnzv3vssgrf9axfheq8ldyzn88ges79fler",
-      message: "No prefix fallback",
-      signature:
-        "AUCJYOwOjxYAvatTAGYaVlNXBVyFuc4MwNQkOuK2tl8xhfKDONd0NjfYyNSYcRqeCp8hsAnCEPHAVEkO9h6vbQ/R",
-    },
-    {
-      addressType: "taproot",
-      address: "bc1pcquvhrqv0q68t4m0hfq6tpn006qrskyc7yrqnp2uyrf2emg3wynsdjyk38",
-      message: "PURVOQ544B6HUATVBJZN5EZJUU",
-      signature:
-        "smpAUB6B2Rbupzua8LTQIF06516wzl+cwKy1be8RgoiW0riyXdKwe6GTz/5Hnb37m67pJwIKCh+D5jDueG6KpvYpmu8",
-    },
-  ],
-  unprefixed: {
-    address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-    message: "Hello World",
-    signature:
-      "AkcwRAIgZRfIY3p7/DoVTty6YZbWS71bc5Vct9p9Fia83eRmw2QCICK/ENGfwLtptFluMGs2KsqoNSk89pO7F29zJLUx9a/sASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHI=",
-  },
-  /** Each one sets version 2, lock time 2016 and sequence 2016 on `to_sign`. */
-  full: [
-    {
-      addressType: "legacy",
-      address: "13vU5PUSuArDXJdCWZvUFEbgJ2wcmtSJWn",
-      message: "MOISC5NCQ42ADH2SUXLELUJOWH",
-      signature:
-        "fulAgAAAAGn3Z6t/gsHNyHdgZTOVro0Hej+qbd/ilU1ACalKoHX3gAAAABqRzBEAiB+8t/tm8Jm6zYv9JGZZVlAUjmqg7ZglIA39U+bim8EKQIgDv3E5cHOagN+xYgN3ZQjTYlAJp/WyslwJWuFP1TmM3IBIQJcPK2h9SY+Ki1oussvHnMdFAhJgsYBFPl+rNcMv9P1ROAHAAABAAAAAAAAAAABauAHAAA=",
-    },
-    {
-      addressType: "segwit",
-      address: "bc1qrqtlzcq86850yzgsyq9sssawx2qxlx5yq3xpkd",
-      message: "KLE5MMJBTNF4AVZXIO3GIL5UWF",
-      signature:
-        "fulAgAAAAABAUrfzHHOLAKmgCIFSTT3krp+cQxj1BDPBN4GBg3tRmFXAAAAAADgBwAAAQAAAAAAAAAAAWoCSDBFAiEAjYj85zyhQKa9DbMO0reDwdhkNwKJkF3q2qFcijXDgMUCIAaQ75s3fwqrCeYIUJugLvhxZFxQIVquGN90vIKCW3QLASEDMurnDzvc0zABUwVwCADfGXoDx/M3SQnYt7e3IHDoU3PgBwAA",
-    },
-    {
-      addressType: "taproot",
-      address: "bc1pve87s3l2levjmhetzr2f9xvep3y266xty0hnefmyv8tkxc3e4qssll2kdu",
-      message: "XQMVC3YR6AOGZIHLSUQ2NSSBI2",
-      signature:
-        "fulAgAAAAABAROFPNY6Zt8hFK0YQq5Wb6wk/CnUYEPtQ0HTHDyzNROrAAAAAADgBwAAAQAAAAAAAAAAAWoBQNRdLOo5XZY0SBqAsLZNr/z3Bqrmo3OxVn7e4tD/OOD4H9U/L1unq5Nmdz+S1w7SHtt46bFwnd8xnRVan8BofFfgBwAA",
-    },
-    {
-      addressType: "p2sh",
-      address: "32Utb7Seg6EXq7UesMNJXhQ1gdohYNyzQ9",
-      message: "EMYGZHEY3LIANYKCR7XJF3NMFQ",
-      signature:
-        "fulAgAAAAABAe5xLNMlYQH4OGjJ3h4lqQaVp0Cic7mwxkvyWswqFMXeAAAAABcWABSy/hpDH/KLAi4x25Tmb2UaO1xtWeAHAAABAAAAAAAAAAABagJHMEQCIDEleqb0n1R5c21TGkWRXNFae98wbwI0QOyh/YmRuQX1AiAcv1MhyTzPOVgZ1VIwuu0tDxrVJUHK8lhOUOXpsZnGwwEhAsjeDEoWX8hvEC8A/692yGQsPh6JBO8Zf4aITEQsKAcJ4AcAAA==",
-    },
-  ],
-  inconclusive: [
-    {
-      addressType: "p2wsh",
-      witness: true,
-      address: "bc1qp0ahvfh83088w49k405szqgg4f3pptr7p2g06tdxfjcd40z4lh4q95lsz9",
-      message: "This will be a p2wsh 3-of-3 multisig BIP 322 signed message",
-      signature:
-        "smpBQBHMEQCIFX9aaqPJWq2Ff2kpen5bFDTid+ehgUOpHV0LfjncXy4AiA3GNicF7aKPzdpa9PCpmaYQs3pHd+qbvvhXdxOCKCAMAFIMEUCIQD/ELXg6CNYyUQijCg96JtgvgjZb9dsl1Ctof4QAeyTcQIgVM/1AAblFl/DCt6A1gJg+T/i2qU5SQD09+chFJzolRwBSDBFAiEAlqRfSFyWNVQhvaCnmeV5tyneiCWMTcFbuujoD/pFa3wCIGnZjfQb8NolSYq9asV+ZeBSkCGHJcqnaV4JYS5MYPEGAWlTIQJ1aLEfEi/4p7wcV+XHZCBVvGGJZ7L3v+jhH+mZA8lN0yECCovfec+kIdllXpKCgA8RX/HZ2x5yHOtCSKP8/sf6pnwhAwxSng6kCgCXXSAmJOOZFdr3vdK3HzGqCFloOHgc5fM6U64=",
-    },
-    {
-      addressType: "taproot",
-      witness: true,
-      address: "bc1p6vffkx7vcyezrjq7pg9qqdjv7vmtanfhk8ukwsn4syejwmarmhxqp0rw5x",
-      message: "AY2VOQOXYI5CN2EHZKLOX7ZI37",
-      signature:
-        "fulAgAAAAABAaza7/ukfX9ZdxCUvK7CPJgADDdPdF7ikXVKWctd5EHrAAAAAADgBwAAAQAAAAAAAAAAAWoEQPvuT0enYGwsab2lsPZU0U3OcRkGng+o/PAt4QU2lc8hG7lTUmflkt0To+eoipv2vptf0TlGOBCsKU5xE3kXKcMAS2MgrYfXhOkh0CvwuJpB+O3tal2ECfO0v7k1/A4PTlGcQiBnAuAHsnUgJjLn4tl5ytgC8CNTyITXmg4rx9ctxPedwRMPEBvfoUBorCHBJjLn4tl5ytgC8CNTyITXmg4rx9ctxPedwRMPEBvfoUDgBwAA",
-    },
-    {
-      addressType: "p2sh",
-      witness: false,
-      address: "3Nye4j1GUFqCEBR3do2KEFZAs9oLe8NZ6X",
-      message: "7OKFLKRXSP6J42VQOMSG7MVXEP",
-      signature:
-        "fulAgAAAAEvAyd4zsoz8gcVU5H19GLYokTAN5PxuKCBlEPjODJ86gAAAADaAEcwRAIgT6rcfxgCmG6b3DpzNV6UG0jiCQGclG9sfiSpV45HDXMCIGgtqjFBuJ7rbi+cgnG0TZiKZaxMk0KI+gQd0pHJfEYCAUgwRQIhANCvCLjGMuZMzH+nCEkNhWhR45T6QRYMLin8utpuF9r1AiBTjG2NLjkre7ec+HPg8UUhK1jL1vgq7YKjq5ROv+h07AFHUiEDhKjcb/Pv1/7AYutzOXwgec08wwD/VwiPm58Lc0xjohghAhycjpwdBuP33orQXAH1CAsrgSkuspxM2+FPQ4OCVhQWUq7gBwAAAQAAAAAAAAAAAWrgBwAA",
-    },
-    {
-      addressType: "p2sh",
-      witness: true,
-      address: "3PGZjFkYBL1m9WBWkWbCW5FEFTaS1Hj4EB",
-      message: "NQVRV3DJYLKBANM3OPTNBULEU3",
-      signature:
-        "fulAgAAAAABAVscdBvYDFN98A//Rt/fAWcN7mdM0x2yWzBjC33c7X5HAAAAACMiACDkkR/DseXy+GXBPtxHvHehUjHt+9XjRmZAgxuuomAC4eAHAAABAAAAAAAAAAABagQASDBFAiEA47YK5XeIGBMQC9bCfWb+IIfirIWlqAzQVc6E/lgBPZICIA0k/EO2t3YhqmYR5WdXUBGgAzR+IqgZ5/mxvj+4UoDTAUgwRQIhAPCIVZCSoIaOjY9BzYIXWEvbhpOl4JR88p/xYVoZObd6AiADyJXNqpDg/Lc2viPX14N2d0jQdEjamY4SmiU7GNbIOgFHUiED+4JBU/wACiE8VFbQF4DR8pKgz7+8X2+PHccTcGxVGdEhA9uIzp+4CB5QRgvrN1OXQbBmfW8kOd0cooPWMYJCHBCxUq7gBwAA",
-    },
-  ],
-  invalid: [
-    {
-      description: "invalid base64 encoding",
-      address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-      message: "",
-      signature: "not-valid-base64!!!",
-    },
-    {
-      description: "empty signature",
-      address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-      message: "",
-      signature: "",
-    },
-    {
-      description: "wrong message for valid simple p2wpkh signature (empty message was signed)",
-      address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-      message: "Wrong message that was not signed",
-      signature:
-        "smpAkcwRAIgM2gBAQqvZX15ZiysmKmQpDrG83avLIT492QBzLnQIxYCIBaTpOaD20qRlEylyxFSeEA2ba9YOixpX8z46TSDtS40ASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHI=",
-    },
-    {
-      description: "wrong address for valid simple p2wpkh signature (signed for different address)",
-      address: "bc1qp0ahvfh83088w49k405szqgg4f3pptr7p2g06tdxfjcd40z4lh4q95lsz9",
-      message: "",
-      signature:
-        "smpAkcwRAIgM2gBAQqvZX15ZiysmKmQpDrG83avLIT492QBzLnQIxYCIBaTpOaD20qRlEylyxFSeEA2ba9YOixpX8z46TSDtS40ASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHI=",
-    },
-    {
-      description: "empty witness stack (single zero byte)",
-      address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-      message: "",
-      signature: "smpAA==",
-    },
-    {
-      description: "wrong message for valid simple p2wsh 3-of-3 multisig signature",
-      address: "bc1qp0ahvfh83088w49k405szqgg4f3pptr7p2g06tdxfjcd40z4lh4q95lsz9",
-      message: "This is not the message that was signed",
-      signature:
-        "smpBQBHMEQCIFX9aaqPJWq2Ff2kpen5bFDTid+ehgUOpHV0LfjncXy4AiA3GNicF7aKPzdpa9PCpmaYQs3pHd+qbvvhXdxOCKCAMAFIMEUCIQD/ELXg6CNYyUQijCg96JtgvgjZb9dsl1Ctof4QAeyTcQIgVM/1AAblFl/DCt6A1gJg+T/i2qU5SQD09+chFJzolRwBSDBFAiEAlqRfSFyWNVQhvaCnmeV5tyneiCWMTcFbuujoD/pFa3wCIGnZjfQb8NolSYq9asV+ZeBSkCGHJcqnaV4JYS5MYPEGAWlTIQJ1aLEfEi/4p7wcV+XHZCBVvGGJZ7L3v+jhH+mZA8lN0yECCovfec+kIdllXpKCgA8RX/HZ2x5yHOtCSKP8/sf6pnwhAwxSng6kCgCXXSAmJOOZFdr3vdK3HzGqCFloOHgc5fM6U64=",
-    },
-    {
-      description: "invalid signature prefix",
-      address: "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
-      message: "",
-      signature: "fooAA==",
-    },
-    {
-      description: "incorrect prefix type",
-      address: "bc1pyrgrm6cu6n54jrvkdjd9rvyd3xfyu84s2623awu2srn6mxhscwpsm5644w",
-      message: "incorrect prefix",
-      signature:
-        "fulAUDZwFXUp+adN+/UZj5dVrGAbB3zKs1Vcalz5fCF9srxS63eSWNGvH1NYbrBkPt1BJDUyWUz9zgUxfc63/QheT6M",
-    },
-    {
-      description: "wrong message for p2tr simple signature",
-      address: "bc1pcquvhrqv0q68t4m0hfq6tpn006qrskyc7yrqnp2uyrf2emg3wynsdjyk38",
-      message: "56VM6YK6Y76XTBXNPITF232EPX",
-      signature:
-        "smpAUB6B2Rbupzua8LTQIF06516wzl+cwKy1be8RgoiW0riyXdKwe6GTz/5Hnb37m67pJwIKCh+D5jDueG6KpvYpmu8",
-    },
-    {
-      description: "wrong signer for p2tr simple signature",
-      address: "bc1pltvk000nd54v3hrrcn7lsffdra72hphpm40rhzf9hn8arqkgermq2p9029",
-      message: "PURVOQ544B6HUATVBJZN5EZJUU",
-      signature:
-        "smpAUB6B2Rbupzua8LTQIF06516wzl+cwKy1be8RgoiW0riyXdKwe6GTz/5Hnb37m67pJwIKCh+D5jDueG6KpvYpmu8",
-    },
-    {
-      description: "wrong message for p2pkh full signature",
-      address: "13vU5PUSuArDXJdCWZvUFEbgJ2wcmtSJWn",
-      message: "TCHG6CQ5E2T5S4S7DPLAEFVDY2",
-      signature:
-        "fulAgAAAAGn3Z6t/gsHNyHdgZTOVro0Hej+qbd/ilU1ACalKoHX3gAAAABqRzBEAiB+8t/tm8Jm6zYv9JGZZVlAUjmqg7ZglIA39U+bim8EKQIgDv3E5cHOagN+xYgN3ZQjTYlAJp/WyslwJWuFP1TmM3IBIQJcPK2h9SY+Ki1oussvHnMdFAhJgsYBFPl+rNcMv9P1ROAHAAABAAAAAAAAAAABauAHAAA=",
-    },
-    {
-      description: "wrong signer for p2pkh full signature",
-      address: "1BxMhvfWLnGLqVhJ3j39oDBk7qf5D86BFe",
-      message: "MOISC5NCQ42ADH2SUXLELUJOWH",
-      signature:
-        "fulAgAAAAGn3Z6t/gsHNyHdgZTOVro0Hej+qbd/ilU1ACalKoHX3gAAAABqRzBEAiB+8t/tm8Jm6zYv9JGZZVlAUjmqg7ZglIA39U+bim8EKQIgDv3E5cHOagN+xYgN3ZQjTYlAJp/WyslwJWuFP1TmM3IBIQJcPK2h9SY+Ki1oussvHnMdFAhJgsYBFPl+rNcMv9P1ROAHAAABAAAAAAAAAAABauAHAAA=",
-    },
-    {
-      description: "wrong message for p2sh-p2wpkh full signature",
-      address: "32Utb7Seg6EXq7UesMNJXhQ1gdohYNyzQ9",
-      message: "CPVOBEXDTFAXS6N4YASD753CZV",
-      signature:
-        "fulAgAAAAABAe5xLNMlYQH4OGjJ3h4lqQaVp0Cic7mwxkvyWswqFMXeAAAAABcWABSy/hpDH/KLAi4x25Tmb2UaO1xtWeAHAAABAAAAAAAAAAABagJHMEQCIDEleqb0n1R5c21TGkWRXNFae98wbwI0QOyh/YmRuQX1AiAcv1MhyTzPOVgZ1VIwuu0tDxrVJUHK8lhOUOXpsZnGwwEhAsjeDEoWX8hvEC8A/692yGQsPh6JBO8Zf4aITEQsKAcJ4AcAAA==",
-    },
-    {
-      description: "wrong signer for p2sh-p2wpkh full signature",
-      address: "3QMEQj2LTUtKKR1UatUK44z1NwrWrcVSGh",
-      message: "EMYGZHEY3LIANYKCR7XJF3NMFQ",
-      signature:
-        "fulAgAAAAABAe5xLNMlYQH4OGjJ3h4lqQaVp0Cic7mwxkvyWswqFMXeAAAAABcWABSy/hpDH/KLAi4x25Tmb2UaO1xtWeAHAAABAAAAAAAAAAABagJHMEQCIDEleqb0n1R5c21TGkWRXNFae98wbwI0QOyh/YmRuQX1AiAcv1MhyTzPOVgZ1VIwuu0tDxrVJUHK8lhOUOXpsZnGwwEhAsjeDEoWX8hvEC8A/692yGQsPh6JBO8Zf4aITEQsKAcJ4AcAAA==",
-    },
-  ],
-} as const;
-
-/**
  * Core's sighash.json (sighash reversed), the signed BIP143 examples, BIP341 `keyPathSpending[0]`
  * and txid 9ec4bc49...c4b1 from 2012, two inputs under one nonce and loose DER.
  */
@@ -3147,44 +2457,6 @@ export const evmTransactionVectors = {
   },
 } as const;
 
-/** The nonce reuse vector of agntn/keys#196: z1 is SHA-256 of "one", z2 of "two". */
-export const reusedNonceVector = {
-  privateKey: "1234567890abcdef",
-  nonce: "0badc0ffee",
-  r: "719d9d9b90eb4cd45ca9db4248429d1f9e8097c15bd0ec8cd5f492711d42dba1",
-  first: {
-    s: "a408a6a0ed88e5f7ab22fce472b2099672306596282d9fc2d3caeb1cf49c2c54",
-    z: "7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed",
-  },
-  second: {
-    s: "7d6c4c5f3f0c0b7757fa64f3748d40672c88f184d61b7f87e7a8959d7ddf97c8",
-    z: "3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
-  },
-} as const;
-
-/**
- * RFC 6979 vectors of btcd's TestRFC6979 (btcec/ecdsa/signature_test.go at 8c40eb7): key, nonce
- * and low-s signature. z is SHA-256 of "sample" and of "Satoshi Nakamoto", whose s btcd flipped.
- */
-export const knownNonceVectors = {
-  asSigned: {
-    privateKey: "cca9fbcc1b41e5a95d369eaa6ddcff73b61a4efaa279cfc6567e8daa39cbaf50",
-    publicKey: "0391f1ed66d63e12df118095ae010152f6cf65ffee656831f3000c28c4421d8e5b",
-    nonce: "2df40ca70e639d89528a6b670d9d48d9165fdc0febc0974056bdce192b8e16a3",
-    r: "af340daf02cc15c8d5d08d7735dfe6b98a474ed373bdb5fbecf7571be52b3842",
-    s: "5009fb27f37034a9b24b707b7c6b79ca23ddef9e25f7282e8a797efe53a8f124",
-    z: "af2bdbe1aa9b6ec1e2ade1d694f41fc71a831d0268e9891562113d8a62add1bf",
-  },
-  flipped: {
-    privateKey: "0000000000000000000000000000000000000000000000000000000000000001",
-    publicKey: "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
-    nonce: "8f8a276c19f4149656b280621e358cce24f5f52542772691ee69063b74f15d15",
-    r: "934b1ea10a4b3c1757e2b0c017d0b6143ce3c9a7e6a4a49860d7a6ab210ee3d8",
-    s: "2442ce9d2b916064108014783e923ec36b49743e2ffa1c4496f01a512aafd9e5",
-    z: "a0dc65ffca799873cbea0ac274015b9526505daaaed385155425f7337704883e",
-  },
-} as const;
-
 /** BIP 381 to 387 descriptors with scripts at indices 0 to 2; Core v31.1 checksums, addresses. */
 export const descriptorVectors = {
   generator: "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
@@ -3471,42 +2743,6 @@ export const moneroTestVectors = {
         "5Dec6VBoTth7rSVsdtJznEHR2WEHumEF5SC9czE81qYmLcNvmk8gu5j36m8ugiJ7oLRTKauM4q8YqC1GwFiMWiZjdoxzmtesLagU3WcADY",
     },
   ],
-  /** The first wallet, signed by monero-wallet-rpc 0.18.5.3 offline with each key. */
-  signatures: [
-    {
-      message: "",
-      spend:
-        "SigV2cv8FCMnUtnA7aoxmEgBXJ77tkGrgUDVQ1RRdqErstNciUm9RtVUfMTPM7FvG4h8qRzFh2CfKPpFoJa2jJQ7twNVQ",
-      view: "SigV27CecJ9SRTUkHhddJ1hF1hs9icZFzLWDKabJUommFWJjz5VFBy1VkTnY96EoaZRz8ffe3HSFmRoGAm1EEvvX3SBKA",
-    },
-    {
-      message: "foo",
-      spend:
-        "SigV28r6htFqF3fA4brb5tVALH661nNdrpfociHRduyn29JYpSJ2b9jUudSNbziPuGkQfiS4idjLzHHxrfKs6kC8vgEPj",
-      view: "SigV2EZ876jFfcH2c1Tp3Ab4chVFQAHASPnmvAAtXhGiwLKWpjP4Wn9W56wuSJMUopbsDfrciUxnSXANs65CWdBHrPtkX",
-    },
-    {
-      message: "Hello, Monero!",
-      spend:
-        "SigV2PproHWU9i39h952yKpKeeqCS9xtWUHyM1eN7PzJQ3PB5CYypJcCF7TQ7MjR6EWSbPY6ppBC4JcGKPP3XJTLBdwFh",
-      view: "SigV2WePQ4kTL63U5G4X4t8dXzMHN6ruMsJAJyTLNtASF5QT7UFaK123B4D8f2jn2UUAaWwDexkv42mfUPgUTEG82NmJ8",
-    },
-  ],
-  /** 180 bytes signed with the spend key, so the length takes two varint bytes. */
-  longSignature:
-    "SigV2214KH3PV6gV5Uv7TVqaM5AcdbUu9eb2Nw7M2JkSf1hvmGLUv61mcWAebN7DqfjHwagRZPx7uBjFHnUeiwqbTkMxf",
-  /** `foo` signed by subaddress 0/1 with its spend key. */
-  subaddressSignature:
-    "SigV2gRZmdDjNykzM5yqHcgGCkZ7Gq1b7GvTUA856kNdMnpbtRrfDRkTNFi7dBLybu17dKuiSDodJc58e2bbWWDbaSKkJ",
-  /** `foo` signed by subaddress 1/2 with its view key, monero-wallet-rpc 0.18.5.3 `sign`. */
-  subaddressViewSignature:
-    "SigV2KqesfU8aQdC2Yc3j3GFsKBJkUgjXVY9uj5qJYM3HkdZyBRRsCXV2eZ64CroD9hEgrcdugEA9EVc2Bj7wzUhYW688",
-  /** `foo` as SigV1, built here; monero-wallet-rpc 0.18.5.3 `verify` reads each as version 1. */
-  v1Signatures: {
-    spend:
-      "SigV1Uapq9n2aczWHPUbgTTsfVJKMymGAMNhhbd6tGYFaUSrZSzaaTHYDnD7UHxtVkvfUE67B4cpNSpHFidkZGQbFQApe",
-    view: "SigV1VnKqbtVFYW24r2ueSwQaNLVVR15Qmyc4iLSKgLCfe1WkBevpKsPrY2x4tNbrr7mWDf9V2eErf4md4ZbfKT7MzmR3",
-  },
 } as const;
 
 /**
@@ -3591,9 +2827,6 @@ export const tonTestVectors = {
       "UQCr0pJvwmgWeI7Wu0TaRn77bD0m7JkkbnGRCxRUxhbyvbdS",
     ],
   ],
-  message: "ton me",
-  signature:
-    "f6e6cd61ba930581e5a24e5ef30c4e511b2f93c4e67e634ac3b5609ebc833814f042e73c6bf0336b7ae6a316e5d8259330d57975c03972865c5e7339b0fea105",
 } as const;
 
 /** Deployed mainnet wallets and their `get_public_key`, read through toncenter on 2026-10-20. */
@@ -3614,975 +2847,6 @@ export const tonChainWallets = [
     "0:E047B8D9CBD0FCF08042DDD2B8A842636FD0FC5A67C26CBF6FFB8163B23CE6ED",
   ],
 ] as const;
-
-/**
- * Throwaway keys made with GnuPG 2.4.9 (libgcrypt 1.12.4) in an empty keyring on 2026-10-20, public
- * halves only. Every message signs the same text, with trailing spaces, a tab and two lines that
- * need dash escaping. `gpg --verify` called each signature good.
- */
-export const openpgpVectors = {
-  text: "Ten words of puzzle text.   \n- a dash line\n-----BEGIN looks like armor\n\tTabbed, with trailing tab\t\nLast line\n",
-  rsa: {
-    fingerprint: "82463E7DE654EB03C1C11767C20FCF8B1FD20A24",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mQGNBGrXUPQBDAC0S3rpZAvegX0+scCpvs1uoTcIP7fJY9wkg6RwT9LrGZrYcfQV
-3S98rSMOYCghHHxmxV0Zuqs1kC3uFHzSo7igguQsLlNR6mDui9cCbVDm+Xho52Vf
-I2+8nvfEeegvnDSMzMTwZwi5ppnab3fce/smB1oPSKwbgie22Ly63D3WtLPmVdFU
-sihnhUOZLcn8CbWiFZnXrkFBAsaLBfi/S/OaoqnORYbWE+v0NyJn8u2WUdhYJpJ8
-z+fV00Vhbv+O/Uilp9qgMoLatYmbxbT0kKaCUj2R9q8qytRb8JTStZhNV7vXtTx9
-BRaWqFlwPYSciM6eGbU/Qs7d/0Coqwh+YYXWDCtT2OuquoXS7RqqCD1SnpMatKNM
-2L9714DgnVTl5MLhPm1jCV3hkZrVYDXM/Hp3NfvqN6FCHlWUvGStM5kstqvGfWbv
-z7YfwUO+GnF4R3bEdNLkd9sZ/3f/o8dwG16HVkBoVN7DvqYiQCx6MfI324BuUYL3
-3BX88zEEbbyPsKMAEQEAAbQcUlNBIFRlc3RlciA8cnNhQGV4YW1wbGUub3JnPokB
-zgQTAQoAOBYhBIJGPn3mVOsDwcEXZ8IPz4sf0gokBQJq11D0AhsDBQsJCAcCBhUK
-CQgLAgQWAgMBAh4BAheAAAoJEMIPz4sf0gokspoL/A9pn4LA48C+OpJWO5H6JxlY
-3/xXHbKlht04zIDw0/cVWpjydKL8DaqZ7GznTY7uUamjeiN7JBM2TIde10NRA+PH
-uhSICX8lvW5PQVSxMl2eD08dbjlKmm/UB3QsV8IFTRCEicVNo7wtveruLbaGFaX8
-bkxQe9GLLujVMxGYmEv0WXP02SSUI5QAH5zPC66NPBz4kid/SQAZRhH0si67VS5F
-9KKvd3tEaS2v9puAG/Rtp/zWZnu0W8E2BPm5V0A2GDdS9DE7BaYwF2KZcgl0tZA1
-sqGA1O5LP+1j8WpJyURZ5nMXMSTilvEk+e7jEsvn0oH1tj4oMq+r773hWF/JzdRZ
-8bBUSa7Cinjwwu2Eg91Gsh8eX3cyh2dtjIGE2EPLx45aGU0qh40B6LA9vQqKtzf5
-rl6tuFVNg0TCAhrhtHwiTi1wzb3ZOvF7J+ERK6oUXuKAtdxhJJLgQr8B2opruQOL
-/+Wqp/HIoROqqPQmYPruXs19kJLuakH58u6+YJDHbg==
-=rs2G
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA512
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iQGzBAEBCgAdFiEEgkY+feZU6wPBwRdnwg/Pix/SCiQFAmrXUP4ACgkQwg/Pix/S
-CiT6kgv/SaI40CV5zSR069Y4snfxhOHY9iRcnjQYFCrTBH6XMgT67lcE7ItMgQes
-V0jTWbYV/HSjICqFL6XkHdj4M8ZSMZ95u1gaVGCSNIac70lYOH8trG8NAFMCSNpo
-3m8J55l2R3TvdC83eOwUOe++v9KvxshQjHES36FU5VbkGju1ya8oq6dzH+oJor5R
-qyoCdfh0D494DbEIdrNt6g1hPVpmOlo1/ExSim207Yw4sjYpn1QwQs9tKuujyhPc
-0AtfHGnlHIzYhscSBgzdYrmcY2rI3aimS6jFVsYL+d8kt8k3OXepX1+P7ZlUbSZ3
-uhKuGuNzmY43uTczZzGe0EJIHIXoboWKNuqMzkoHQl32sQB8ijZmemWWwdBEuP/m
-XLdL4hyer8cko/Z1o6Wvdt2m0s8sd+EG3R3bQUgWH6Iy0sFqadoO1xt5vxI8AjwR
-xagAXVnZtjcKSB5/GKIrwriU7bOPfv7aWW9f+XhsPIEQNFn7MZVKX5vFe2wyBWOz
-teDqGTL2
-=BZ4k
------END PGP SIGNATURE-----
-`,
-    /** Same key with its revocation certificate imported. */
-    revokedKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mQGNBGrXUPQBDAC0S3rpZAvegX0+scCpvs1uoTcIP7fJY9wkg6RwT9LrGZrYcfQV
-3S98rSMOYCghHHxmxV0Zuqs1kC3uFHzSo7igguQsLlNR6mDui9cCbVDm+Xho52Vf
-I2+8nvfEeegvnDSMzMTwZwi5ppnab3fce/smB1oPSKwbgie22Ly63D3WtLPmVdFU
-sihnhUOZLcn8CbWiFZnXrkFBAsaLBfi/S/OaoqnORYbWE+v0NyJn8u2WUdhYJpJ8
-z+fV00Vhbv+O/Uilp9qgMoLatYmbxbT0kKaCUj2R9q8qytRb8JTStZhNV7vXtTx9
-BRaWqFlwPYSciM6eGbU/Qs7d/0Coqwh+YYXWDCtT2OuquoXS7RqqCD1SnpMatKNM
-2L9714DgnVTl5MLhPm1jCV3hkZrVYDXM/Hp3NfvqN6FCHlWUvGStM5kstqvGfWbv
-z7YfwUO+GnF4R3bEdNLkd9sZ/3f/o8dwG16HVkBoVN7DvqYiQCx6MfI324BuUYL3
-3BX88zEEbbyPsKMAEQEAAYkBtgQgAQoAIBYhBIJGPn3mVOsDwcEXZ8IPz4sf0gok
-BQJq11D0Ah0AAAoJEMIPz4sf0gok7Q4MAKmixZDrImWxipwS8hRYgjX8igEDilmH
-AADvZj3DpuMZ1rJGx0guf3COJtKci0VZI1WCFfAnUMVXNElv7GbClp+Xwl0w4NE5
-Hg2lSAMOrZtw7fB7QoMu9p2U9l77bT3qLCAL8qf6NrluTm/oTW11fu8ZUSWNmMcl
-lJflznASr7ZgowA9sr4p1Rshk+jwmeZKaMdJTjtHgg7PNFdEdGN/9KKst6t4+kgH
-+XJyY1IHvIbjFyRpHkRsrTCZK9Z9rV4RxhZqz4JAGYEOIwVTZHE/SxQNzeD9Ke/0
-Ef7umpBVNHZfIAAUCXw7pDpxZVKrv5DsmSHuhrM202SlFUARNpm0MqnQ+VLEiBHR
-HVtZFvO/CYBJM/+6s1TNrzWpBeSfAAihl+ySb5zNRD+FgQaZkwMfGF9KRKlTGDRD
-jIjvSpqg/HMXyN7G9zRR3ewAdyOL9iuOOzxSYiUdNRRDWfAPOdpIweE3xMNkn4+3
-/ZCpfJIfAkvH0MAlefNp0Ag7/g7ArhwifbQcUlNBIFRlc3RlciA8cnNhQGV4YW1w
-bGUub3JnPokBzgQTAQoAOBYhBIJGPn3mVOsDwcEXZ8IPz4sf0gokBQJq11D0AhsD
-BQsJCAcCBhUKCQgLAgQWAgMBAh4BAheAAAoJEMIPz4sf0gokspoL/A9pn4LA48C+
-OpJWO5H6JxlY3/xXHbKlht04zIDw0/cVWpjydKL8DaqZ7GznTY7uUamjeiN7JBM2
-TIde10NRA+PHuhSICX8lvW5PQVSxMl2eD08dbjlKmm/UB3QsV8IFTRCEicVNo7wt
-veruLbaGFaX8bkxQe9GLLujVMxGYmEv0WXP02SSUI5QAH5zPC66NPBz4kid/SQAZ
-RhH0si67VS5F9KKvd3tEaS2v9puAG/Rtp/zWZnu0W8E2BPm5V0A2GDdS9DE7BaYw
-F2KZcgl0tZA1sqGA1O5LP+1j8WpJyURZ5nMXMSTilvEk+e7jEsvn0oH1tj4oMq+r
-773hWF/JzdRZ8bBUSa7Cinjwwu2Eg91Gsh8eX3cyh2dtjIGE2EPLx45aGU0qh40B
-6LA9vQqKtzf5rl6tuFVNg0TCAhrhtHwiTi1wzb3ZOvF7J+ERK6oUXuKAtdxhJJLg
-Qr8B2opruQOL/+Wqp/HIoROqqPQmYPruXs19kJLuakH58u6+YJDHbg==
-=ZmDl
------END PGP PUBLIC KEY BLOCK-----
-`,
-    /** Made with `--digest-algo SHA1`. */
-    signedSha1: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA1
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iQGzBAEBAgAdFiEEgkY+feZU6wPBwRdnwg/Pix/SCiQFAmrXUP4ACgkQwg/Pix/S
-CiRzsQwAm8iaADNMkhIuS/yrijE13iC9Tt/dcdzy42fF6Ns7hsh+5fKEGfRG2ih3
-W/yI6flFUTy+lEHMqHWjCYweCxf/kswM2/yLak5kD/kF95n4IBydBH/nwHjy5c18
-DTcXOpBdUzM83ms6YgfoveXYZmW5WeFdTV0myKWPtEYjRZLCNG6uRyGXloikjuK3
-HBc6BTyOuVOsB6J9BTHwXq9352LmueHgFXT0S5504VXKCNiwwQjSulrwCCwTInsu
-5u8PRaNf2Rn2qZDqQDKVssx+kHD6FOIbZhAFgA/bWWtXuI/MWsDKyaWXk7JHHJAO
-mZSRs0v9Rn0mJ4pKjnKLmP7OVY6zQYu8CZAFTlX9Bit0vlQdFUN+PBlE5c+ZkxfM
-oCRFehKTOTKuBy37Q1L080VSKxJ1odA9e0o2iV7XhdqdWiV8zdXOIQOCPjPHDv/R
-/pj9IdVXv0+h3cyWHqbblKxFWEKHEwCbOOANeCMXgz4XZo+YVIsMjcWI/oUvFmn2
-ae+Gd6p9
-=xjgG
------END PGP SIGNATURE-----
-`,
-    /** Made with `--digest-algo SHA384`. */
-    signedSha384: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA384
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iQGzBAEBCQAdFiEEgkY+feZU6wPBwRdnwg/Pix/SCiQFAmrXUP4ACgkQwg/Pix/S
-CiQ1gQv+MhZBPHNgqWkMybT5DlDwP3KVIFx6epBYfSTZKmgZuHO3ZjBc/SWwxmbV
-mYF02G2Gv13B2h2WkHPuQYPeWNKZfaf4S7T5+NZb1ykhR+FULCxZm6HbgQTVYBSB
-N93VUUHzi0+3xj/N/UNhl2ebEAYKEXizgizchleStn8gSvrosJlK9rZOsoMQsnhI
-0SXZPj0nccOB5RzrUTbFZOTJvYmLbstAmteG7O8Kq+D4N6TGU6ZXlJhig2Cds3k6
-Cvdvwhm3aYPSIYmosGt2YjtNBdw8Z+cZp5bOSoiGhTjPXvxqHJHHZdWvLRtSwHbs
-ChE2yJUpCr2qrw5TzIKtMkyFca84bkx8VeZbMtPn2yRKTRRnami++6V5FfKAv4gx
-hVO5+pr+VhG2acbncXDihbNkMDgcvNA3N/5WertmpijZEpZRuMYz5ESJli5HKgHY
-GBjMI50p3LjTTnUJ85pbgTUUrfC94/bpnQiWB8n3WUGf8te7yjGj3NQt2emMa8p/
-URQvZ0N5
-=ShY+
------END PGP SIGNATURE-----
-`,
-  },
-  sha224: {
-    fingerprint: "87BC29737EC759445185D9616C646C91E33B0E2E",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mQGNBGrXbk4BDAC+RyThtCMPtfmbQb13KsTCoPezisAn1QA0X2l3324VUZ6m4qzO
-HW9aZM1UeoMtKlj/cMJUibpJGPfzORnIvM8ZS84+2SSqk7AlBmZZ/dvgcF7q1dq9
-w+7aRsR75++fNIYpd+zJaWFAz0oBqcMctqslFj7TQaBkGnu1RFDe9Uaytdb+YncV
-nUKqQvvZqGTOdknEnxpVKVIJRDW1ez6uxJsTCpsF5p9aN7BODh1sMOydQGpsouUT
-dS+4FWl23k1pteIUM/iEUP8dUz9IscBTxEwiWuQBU7BbojVCGYegn+ENUqrULck6
-byRL3u0xE1Q7xy3s5T4Pdg1N0k7XKbIzEausruToxCHol9Bo1v6OpXhGT5/8RWPJ
-jJbCQVNv0IYZK4K18VNY3xYZMvajpTtCX9jZeJaykpWCerVCnQKRJ3SVHBDvn1mq
-x3pcUA8VfwQzERkeIbsBVl04C5xFsymwE2Lv/RmXydb2rdmXl0tYIw9x0E0okGtN
-ry9qrH7KP3STsm0AEQEAAbQjU0hBLTIyNCBUZXN0ZXIgPHNoYTIyNEBleGFtcGxl
-Lm9yZz6JAc4EEwEKADgWIQSHvClzfsdZRFGF2WFsZGyR4zsOLgUCatduTgIbAwUL
-CQgHAgYVCgkICwIEFgIDAQIeAQIXgAAKCRBsZGyR4zsOLgSkC/9KtuACdRTm/DcM
-K//HqJNcTv31dABiPbiPpxAcFZePvou+svC7oFqFpBhzwcCr/uiyDHP/P4WiyRxS
-XOrgb+QX4jlq2kKs7W7bMCMikAF5nfFcTwL25EBAI5HKrbQNQDs+dFoI5wJfGN63
-QYDJ/ea4XID0OhyqO2iGNehes2YiOFC0znLTseC3b++V4EO5upPsfkleGEiB65iR
-tc9BCwooBdO5p/0+nGJ2zAS9lzoZrP44lWn+HvS8tlV+HF+cdikJhB83WCVdh4pu
-KHRRP4Q2t+b8fSvt9iRuxJTtm+yfPhgPTwj3DN+XSdNzbGEm7u5qGJWoJQGuHUWf
-QCcyhqRaiXICKZcQEiZvY6aaUWw7La9ICIddIVSOkniaO1uPq613sbfgU5CWelRJ
-BXjQOzywmR6uilQWXyPiCP7k9tIqcGJOgBqbfcX4W2Lg5wNywZDpkT96udgdP0zW
-zhrPM+I3cuK2QdhO9/Aqw5YAhkvfrotO0SUAlKkRCIbzJMKLhNI=
-=iyzu
------END PGP PUBLIC KEY BLOCK-----
-`,
-    /** Made with `--digest-algo SHA224`. */
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA224
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iQGzBAEBCwAdFiEEh7wpc37HWURRhdlhbGRskeM7Di4FAmrXbk8ACgkQbGRskeM7
-Di7P+Av/dkUkryHmp7jw+eZlNxdCV8E8BNeaOccgqaleV3ZrFfFwN0cQutQPH9xW
-O/IFJlDjOXQ4HLnoikHJyYvTXMajLApTRdP1PxtcoINvcAzBwrOZp0zWVa4yZ17U
-8LMFGzXATlRcUCs/3wvdgnDCIheqcbIMbQZZMJg+ruziMieYC8DsJBGR67xQ5ELi
-YIzBm03y7sJ0DqjCFgBvWyvVVOQU1AyOPkpcP87hAgzHrwbbD0ji6VJ2q8gxKYmE
-BwmvXqBVcy65/GbBG30POKTkFT19hS5iSxlrpVrFXpPzuVEjrUit119QQzR7Y9tI
-kds+o9aXXt5yparyUHctlyZ6u1D19JT3ktyhHMGp7/eGROHmXgHEOYTBMrdyKq8B
-7EocRJc0yaG30nnortd3PcSdEaz743QQGXQk4I+6cyJGz8CLVQkD4225U6bV8KQO
-OQe2gtm4BYVa4NQkDA2DTjBMCFJ5LgMNZmujWPFxXhrCKrssVP18bmzMpbiZ8VWU
-PXOMbVb2
-=tOCE
------END PGP SIGNATURE-----
-`,
-  },
-  ed25519: {
-    fingerprint: "A52761DA621E2845B03A713F17FA5E9EBD8AE780",
-    subkey: "5526D6DC744C50EE8C45F5E7571E34818CE9A12E",
-    /** Certify-only primary key with an Ed25519Legacy signing subkey. */
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mDMEatdQ9BYJKwYBBAHaRw8BAQdAZ8dFVi4Ama+TDhChZMTLY0ZuFI05yUzniRIa
-zD9nuP20GkVkIFRlc3RlciA8ZWRAZXhhbXBsZS5vcmc+iJAEExYKADgWIQSlJ2Ha
-Yh4oRbA6cT8X+l6evYrngAUCatdQ9AIbAQULCQgHAgYVCgkICwIEFgIDAQIeAQIX
-gAAKCRAX+l6evYrngPo6AP9elJZjMJM6+D7OqBmy9klysgS4Qgl2R21bUi0YL63C
-oQEAx6Az0GifobuO79Ks+vVjv2jSzmMeuZJtUKLR+tPVxwC4MwRq11D0FgkrBgEE
-AdpHDwEBB0BUFIeapVM9rvCrCie76Zzfg9rau64X5sXegFc7e1nuqYjvBBgWCgAg
-FiEEpSdh2mIeKEWwOnE/F/penr2K54AFAmrXUPQCGwIAgQkQF/penr2K54B2IAQZ
-FgoAHRYhBFUm1tx0TFDujEX151ceNIGM6aEuBQJq11D0AAoJEFceNIGM6aEuKOkB
-AP+dYjvqnxE/010eCq4cr19hz1/ezQwKUgD2hMF0UymrAQDEn7Gpklu3I5u2zuAN
-6UzHepoejKoIL0mOdJzshWhRC/KXAP9oVtZlbGPsnzSoKWMJnZAyjg4TT0AOrTsc
-ROY+TsqHVgD/U7mEcS4vJ9OSQcNv++9uK3i+IEoxxRmImXAS7nmcfQ4=
-=kkpt
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA512
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iHUEARYKAB0WIQRVJtbcdExQ7oxF9edXHjSBjOmhLgUCatdQ/gAKCRBXHjSBjOmh
-LmRoAP9WsBkJt7du9+qOlPWrqIJTAd9vwhInm2XjhDDGjqrVIwD+IwQUkTIWEXnX
-PFwF0ffKv5mbS3o0xy7E5bT8iYB06wA=
-=JWjj
------END PGP SIGNATURE-----
-`,
-    /**
-     * The same key with its subkey binding signed again by the primary with a signature
-     * expiration of one second, ten seconds before the message. GnuPG 2.4.9 refuses the subkey.
-     */
-    expiredBinding: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-xjMEatdQ9BYJKwYBBAHaRw8BAQdAZ8dFVi4Ama+TDhChZMTLY0ZuFI05yUzniRIa
-zD9nuP3NGkVkIFRlc3RlciA8ZWRAZXhhbXBsZS5vcmc+wpAEExYKADgWIQSlJ2Ha
-Yh4oRbA6cT8X+l6evYrngAUCatdQ9AIbAQULCQgHAgYVCgkICwIEFgIDAQIeAQIX
-gAAKCRAX+l6evYrngPo6AP9elJZjMJM6+D7OqBmy9klysgS4Qgl2R21bUi0YL63C
-oQEAx6Az0GifobuO79Ks+vVjv2jSzmMeuZJtUKLR+tPVxwDOMwRq11D0FgkrBgEE
-AdpHDwEBB0BUFIeapVM9rvCrCie76Zzfg9rau64X5sXegFc7e1nuqcL/AAAA9QQY
-FgoAJhYhBKUnYdpiHihFsDpxPxf6Xp69iueABQJq11D0AhsCBQMAAAABAIEJEBf6
-Xp69iueAdiAEGRYKAB0WIQRVJtbcdExQ7oxF9edXHjSBjOmhLgUCatdQ9AAKCRBX
-HjSBjOmhLijpAQD/nWI76p8RP9NdHgquHK9fYc9f3s0MClIA9oTBdFMpqwEAxJ+x
-qZJbtyObts7gDelMx3qaHoyqCC9JjnSc7IVoUQtDtQD/b2JpqHUrOWL7mCuEZwd3
-p4g8/Pzm7WJpef9dmv3mwPEBAMLIeq6noOlPQlp/9fYSxiYSic10AL2ynNFtmhOd
-TmED
------END PGP PUBLIC KEY BLOCK-----
-`,
-    /**
-     * The same key with a self-certified User Attribute, a tiny JPEG, in place of its user ID.
-     * GnuPG 2.4.9 calls the subkey's signature good.
-     */
-    attributeOnly: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-xjMEatdQ9BYJKwYBBAHaRw8BAQdAZ8dFVi4Ama+TDhChZMTLY0ZuFI05yUzniRIa
-zD9nuP3RFhUBEAABAQAAAAAAAAAAAAAAAP/Y/9nCeAQTFgoAIBYhBKUnYdpiHihF
-sDpxPxf6Xp69iueABQJq11D5AhsBAAoJEBf6Xp69iueAwF4BAPmDzKdhhy7jYupQ
-VVoski3jJxe0Jqc0pVbNRNQnr2V+APwK7NUBfE/+E5i5/UQQc8nmuyLuwxKCL0LU
-Ytw9I9OQBc4zBGrXUPQWCSsGAQQB2kcPAQEHQFQUh5qlUz2u8KsKJ7vpnN+D2tq7
-rhfmxd6AVzt7We6pwv8AAADvBBgWCgAgFiEEpSdh2mIeKEWwOnE/F/penr2K54AF
-AmrXUPQCGwIAgQkQF/penr2K54B2IAQZFgoAHRYhBFUm1tx0TFDujEX151ceNIGM
-6aEuBQJq11D0AAoJEFceNIGM6aEuKOkBAP+dYjvqnxE/010eCq4cr19hz1/ezQwK
-UgD2hMF0UymrAQDEn7Gpklu3I5u2zuAN6UzHepoejKoIL0mOdJzshWhRC/KXAP9o
-VtZlbGPsnzSoKWMJnZAyjg4TT0AOrTscROY+TsqHVgD/U7mEcS4vJ9OSQcNv++9u
-K3i+IEoxxRmImXAS7nmcfQ4=
------END PGP PUBLIC KEY BLOCK-----
-`,
-    /** Built here: the subkey signs the same text with a hashed Intended Recipient Fingerprint. */
-    intendedRecipient: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA512
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-wowEARYKADQWIQRVJtbcdExQ7oxF9edXHjSBjOmhLgUCatdRCBYjBKurq6urq6ur
-q6urq6urq6urq6urAAoJEFceNIGM6aEumhsBANE5voMJcecxnbWljismGQEWPC/C
-K/bSA0wX1yrHe4YgAP9BLfRwfbU8ksJtqKyUQgJtowMtBx9oUhw9N9u+n+92Aw==
------END PGP SIGNATURE-----
-`,
-  },
-  /** RSA 3072 from `--cert-digest-algo SHA1`: a SHA-1 self-signature over a SHA-256 message. */
-  weakSelfSignature: {
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mQGNBGrXZ/UBDADaKBoAKFWpDJLQDGHpAq4Otjo5+csfQj2BQnsH/CNnznJvebg6
-sidTcjwtR2goVvlj++J3oWfOg8bX2/RkiPyAjB+Rk0oUwMzxk/KcHbo/c+zC/003
-ErtjhNF6M4v9TeUiAJiggX/9f3nb3rXH/33L7mro01juuv/7A/CbDZrBZv2xvXvA
-BjtVWkkDlkLuEld276XB7VQUfaDo+fh0tuKRJxDATQsnADUXugiw8z6LCoivjlLE
-Lep9MeaKoHLDdeFMvpZqiOEOGNEI49oY15TFoSfmMiYFTBuqESrNMHA82o3dOLI5
-wBXQEY/0ptXtUdzC9PtkWdL+35rCg8fCoRzNrRjxqVw8AqmRhRsvvt+E2Fxwpf8w
-rBpyIda832AgI7KwHOVExrDK2xNNov65V7H7MVwmz+2h2bHIhhgCqp+9j2lKcZlH
-sQ+AxbSrWXDHIPR6DMEIt4ePgFPdxJJC3je9NIo6pJeQHx65rP2RHZKXcOmLaAus
-KxPYXtYBN0bMyMsAEQEAAbQeU0hBMSBSU0EgPHNoYTFyc2FAZXhhbXBsZS5vcmc+
-iQHOBBMBAgA4FiEEVUpH1sTlVskCqGG4p0dIydkiDdwFAmrXZ/UCGwMFCwkIBwIG
-FQoJCAsCBBYCAwECHgECF4AACgkQp0dIydkiDdz6ZAwAmGZmSgSYCNnZMzINVSfU
-lKo3A/U1irtLhnvlCDjk9UCiHT04qCiV0MVWTjWuxLN9kYw3aeaudyR1FTG/B58X
-LxU6Jt+lhegg6w+O0rx/QXMmCgEG+XCmH/XlK6fLhqsINwMQNoRkgJjKSnoQk86B
-NycGnXzBIcTLEE40Zy8YCsDtTqOMknxJsk47I0ykPjnvRmbeZvzFnoNFkzcR//wd
-ZbWmZSZwa5AaJ/4/YMliDnevmLZ7h3Vy/emJJsnIQ/dFSXFfI8ZiWo/LgSoAPLJQ
-IM+pV3443UEkzfVMuvRjgUw37aLExaCBswBQxggcyZR77/N9eJ9TOASqe+JzdcJZ
-KypIe18jZlTTkNPJzp0P2y+jcw539lvygu0t07XaouFZK+F49SaBfpf9KKLNwNl6
-5eRkntsVzUBmTPAXM7sx/qYJ7LEdkJTPY8xNs76fpw+sMLfkZT3uBDF1nQSrG+H0
-u6xXL1bmn7Uc7LWgodv5d13EQ/xNd3sM11zggVnQqm0A
-=GkhH
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA256
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iQGzBAEBCAAdFiEEVUpH1sTlVskCqGG4p0dIydkiDdwFAmrXZ/YACgkQp0dIydki
-DdxDfgwAlXdVpuVAIbod03VbcWCOL/T/cSiw8Z0x77jJdvC+im52nJyUrNCB1UNd
-yMLBjRg42MXlIJ1cg/WnzXslDIcrcMnH1Jc3ZqFbgTnLp7VMGW/Y1fRJQGSrUKfT
-+52xI3Fm175np+9SpYL1G1WHTaHFucbaBDNpqHmujogHqsI/OJhvtAkJWuagiieL
-M//ma5pTlGZBQSbU//NkgVbKdzmVYFA1fSWV5IlY0WarTJ8wrSx/Lo/XXfq2QTZm
-RQ7H6jtnzuQX8OldwtVQSz5OVlbs4DyCxr3aWHEWO2YGndOn5GtAhxYpag1ks0PL
-2PMUWmNzXeoowM2BITpSvLZysKYOLH7z/bxxBV2q//8q6iRsLMPxEGZmcEICwly6
-jiu+VseuF738+S9LOvcHVkDa5rF+v0fjJmsVW6VBQlEtdO43B7ADjXzGDz83hGPD
-HDeZAhtTyyItempZcxM6ggalqtZ1Iqjhl7mqU6zRfRJ7n8EFTxr4Wg2py/XjIgyD
-hcVDPHkQ
-=5Yd6
------END PGP SIGNATURE-----
-`,
-  },
-  /** RSA keys below the 3072 bits RFC 9580 §12.4 asks for, made and signed by GnuPG 2.4.9. */
-  shortRsa: {
-    key1024: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mI0Eatdk/gEEAMyLQ+8hYg3pmPBOaA/ayjhPs3XfWskRB7kTM1qvhDK9f8R+tX7i
-8Mys6RRbi1ukztmuDk2YdUE/h+/6CVvnYFd9Yv7V2jJXq8bGZPutev1/1B2f2zpk
-lKfNAfe8K+uO3+I/XURuPuUwErfvoxG1p9+mFlCNeY2Z7+IXd1uuyoOrABEBAAG0
-JFJTQTEwMjQgVGVzdGVyIDxyc2ExMDI0QGV4YW1wbGUub3JnPojOBBMBCgA4FiEE
-VY95Cvp0DLQsTTTWCuvKkU5vnaoFAmrXZP4CGwMFCwkIBwIGFQoJCAsCBBYCAwEC
-HgECF4AACgkQCuvKkU5vnaq1HwP5AZIfBP0xo0RypZxKal9dIr0pWZ+Jz1e6+yiP
-bTrfe0s51giPE55+B+ZVI9yb3U6GRbx2P4/W4uWE0ejV6q0YhM7xhSLcaF4wPsSk
-f90ZrvfXt3zDZifm4FH02X2ub5dCXvBQl+r78W6Z6rq+9A6QS5OeN7MfZ0VD4fmk
-PYTDoPw=
-=3m+e
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed1024: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA512
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iLMEAQEKAB0WIQRVj3kK+nQMtCxNNNYK68qRTm+dqgUCatdk/wAKCRAK68qRTm+d
-qv4/A/4rpwnWrTCL3GH+a6F9iY6iPd1YLJpff6nDs3eTsYhxB78PEoD5dqXQ8Fh2
-hHIgWAxrSRoQC80kH7GcrhLBTRwjH+SX8FZNP2kHXerB+CKVZASkPF7pMdTEuU4p
-DAO4cbrYwpKNpwrt5BsSvSgBjaN/yC6rHQe4yGu8FdJBlfn3dQ==
-=PvrN
------END PGP SIGNATURE-----
-`,
-    key2048: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mQENBGrXZP4BCADZTP/LZXUTexOBgeqA0bbqQv8CjSgqR6PYMdBgPx4+G+Td2lx4
-yb5M0js3p5XFC/EiCjvByVdS8KTuLRDyXMNFyBDYf4hkYr08yp7i8KweK8g/+2iT
-DP2m5QBDDk9KBDrwrV6EEs4AhgdylR64KbeGPhGp+NBgD0C22o8HXbt0TZVaHRsZ
-UZD5CZeRlPXqz0VlFJQB9H/yYJGIEtVKiDu0K6Q9oQ7s+WQxT7ee8dBWDf26gbFh
-f+dwoA/QcnDxHhkq9fmIiOkljO3ibVX4+tp3UfI+UOn8bAOljs/S07Ud28HJEm88
-Y1he7HhQpjAE1KlmjqaXMKVbRIRvet5ygqFpABEBAAG0JFJTQTIwNDggVGVzdGVy
-IDxyc2EyMDQ4QGV4YW1wbGUub3JnPokBTgQTAQoAOBYhBIkX6H/P7VWSlsvMaBT5
-9aiTJGCSBQJq12T+AhsDBQsJCAcCBhUKCQgLAgQWAgMBAh4BAheAAAoJEBT59aiT
-JGCSQUUIANYssJaesHCWkSluXN0deGd3/m1Ne24t3ibjDp4WWozvrhdhbwJ/nVOq
-cSA6ii70Tv94UbOTkZXDmwYwPBqMu8LrW3QZOdWS78S3WKCPmWQMmQpsxhtP3qe+
-9RKinvoT+7UWBOKvbn79QU+o86O/4nSTEZ+psuXiWHJ5zbm0461aEQIk2vsEOtcO
-zufZN1j3vaTV4sQ+NAqCjn6J6UvU9DCzS76Q5MUofsYAnP+Ir/8evSAM/HzdE+6e
-L/6HMVdzq7ziI7C91KUKNsXsnfowfi+gPSnfziuLsZFfQ9r60PWJP7RSrx7ftYnh
-yl4UqXc3qx16+YjEOrzddTntfqhoeZs=
-=Cljk
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed2048: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA512
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iQEzBAEBCgAdFiEEiRfof8/tVZKWy8xoFPn1qJMkYJIFAmrXZP8ACgkQFPn1qJMk
-YJKY/Qf9HJuHF++PvNEZL/VSzDZa5CjPuaZ0YfPchZtzQ3gid9EmJpUXvtfZtBq8
-ZgqWKnzhhdr0o2ms5PBPELSEm07jR3lIddBRGXStoVdB+WDwLD0R8/xZUJ0huZ5Q
-sqcE+FWEDt+TUf8uLKlNVCoMXWlBkhMAUdVMbx+17lfhvpHmxpTUrpXJAVl3KJ9a
-sIh8UaLyQpcqNE8CFmgtiUwUjxiHTuSwVHcja7S0gUficS4bzgDRSjvlVno8IKZT
-McspQlpF4yDlCGrs/feqrrg43PW2T8GjSZvPpQh9SfpJTVayiQozchldjj6fQS+l
-T3v4l8nne0Nn0nt4Ryc2olkbilrcxA==
-=uqTC
------END PGP SIGNATURE-----
-`,
-  },
-  dsa: {
-    fingerprint: "54D44E52AAA6A146C2A57C18C1A94E71A16F4BD3",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mQMuBGrXUPURCAD+7346j06tQ4Khhy5/SG1ukdU3nZmKTZHD0hueCnLWm9IBSGgS
-XDpHzuLA8qPC5KDjIm6eRe2b+qvs6+RCW30wTfUUwQQy6gkFGkS6IRxWD1DlPwtC
-Q/yrx+nWRcRQg0zB8Cz/DpKwUO/IENWtdVqPrOGk8ImbZSjAwG10AEt66yxom4cA
-2fCwsAk82k+VxBIRThbeH0lBP3GhvjSXUIfL/+iFbTyCmanxokhur8uPLIDwara7
-y8wTRoBmKuYek1PWfpl5ElB/MD8Lnq+JYod+Pp8jzEJSoxiteqmHiE8vIhCvA1l/
-E0BYk7BjKnVpvIXNWJcm/efYS79fYmM6I9JTAQDshlAsocgbblXR2UxV7qxDX4pS
-HOwWH0W+dd9vUEVWwwgA/IWEi0mnXC+uLMbyfrbpNeeMVCf+AaeJYmKYSxVCnPCq
-SbsNqCtxqJq494NrPKlgnr0W8I7/1TEzrx8X5kGoQZSp7CsbVhcv5IZwc8zYoEdL
-wki/+pDCv05lv5lhWGPFJ4jCUfLVfFOqzuKNc2pc+7sx0cpOrKRLuQGRYhGvKjMq
-0hbcOV+uluJ0ZIL9VWTRTScb0UTXE+nYIDFEBWkZCWs50mM+gtNuzWaK4WN5ZUPj
-agXjcBxgN/8jfdrrzjpSzmuUcYGjS5L6EXquTISmrr9JC9lOsVYkZSNndEPb1MM/
-VlDA8D4/T02EKAvrzxIahwxVGgRmKd1ekz6RcH4YdAf/TXAJIawrw6tzMINvUUwL
-EtW4zp29g5auj1LNgX4psMq72NwE5DtIAZQ7HieF4b6KRTBh+l+n2arJXyG89ziL
-HlKHxUotrb12m0d81CoKbQL5MS1tgIFNudRo0VAHIy4csRQKOyvrftK3hmdGBIMp
-YDvMJjpH5ZZY52aaEARi0ynsAXvSQuHRwAkBUVA1/vdEPcRtkqe6IJk0ItIoHZeT
-/7gInDL9Sx7k1uHPw1nuKy3M94sCOkF7xiNDJ4uPX6l8kZIHucAgaZy9iApx8D5v
-eJqEZ2QBA2Pp0O7IIzAK7tWf9zTZ+0wef2sEoosfcZd9e8bEBgJ6wPvZh12r7Z1W
-XLQcRFNBIFRlc3RlciA8ZHNhQGV4YW1wbGUub3JnPoiQBBMRCAA4FiEEVNROUqqm
-oUbCpXwYwalOcaFvS9MFAmrXUPUCGwMFCwkIBwIGFQoJCAsCBBYCAwECHgECF4AA
-CgkQwalOcaFvS9PsGAD/SFbcw9gIHbLbjuonGJrAQZLHMjNARWkeb5TGopz9NsgB
-AKC9kB5NMzc/yLPikryfZDPXvfrTpQIUj+mVuOf8c7YE
-=uFs/
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA256
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iHUEAREIAB0WIQRU1E5SqqahRsKlfBjBqU5xoW9L0wUCatdQ/gAKCRDBqU5xoW9L
-0z1sAPwOU0D8MUb0z6OoRsrlNC3z7FO9d07K2th8kQPr4kUXwQEApGxTQfoBTLpK
-fagpSOAjSUERRKAaVPcHlqahDGzHv74=
-=dxRG
------END PGP SIGNATURE-----
-`,
-  },
-  secp256k1: {
-    fingerprint: "DCA8DD8D276B6543520C8FF8E5B39FE5875482F6",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mE8EatdQ9RMFK4EEAAoCAwRnmc5T0adduP1KcYmSrLkNJg2o9Vuiahi5EoxniKCm
-OiNLEav0DI87wBNCwHQTQazki3YFEQSi0U6dRtR9Y7uNtBpLMSBUZXN0ZXIgPGsx
-QGV4YW1wbGUub3JnPoiQBBMTCAA4FiEE3KjdjSdrZUNSDI/45bOf5YdUgvYFAmrX
-UPUCGwMFCwkIBwIGFQoJCAsCBBYCAwECHgECF4AACgkQ5bOf5YdUgvYGfwEA/Kuw
-feajgH/HRInQI3u2JQDGVLqkPvBPckzJ54cmxf8A/1UGXI8hdps/oCvw71nXTuGs
-37/dLSz+aQfThgRHbHdx
-=+HTy
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA256
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iHQEARMIAB0WIQTcqN2NJ2tlQ1IMj/jls5/lh1SC9gUCatdQ/gAKCRDls5/lh1SC
-9kJGAPd/yES2Plb78gRjeLBJbmb3eYhM7yKo//y50nqo1BXBAP4ynb1lYoq7v0FR
-TZj6raLR9iDnZJnE8Y1JdtaRN3Y45w==
-=GncF
------END PGP SIGNATURE-----
-`,
-  },
-  p256: {
-    fingerprint: "08B03D8FC48AB48B7D3A85DFF3F5F0C18D66388A",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mFIEatdQ9RMIKoZIzj0DAQcCAwS8P3FgUeefzc2C7jB31vfVbMYSbTTzGkrU9/Yl
-gM1QiRbNOmDhissYNB+cjnHeqHWl3JE52aVaTaZgGoQi+MHOtB5QMjU2IFRlc3Rl
-ciA8cDI1NkBleGFtcGxlLm9yZz6IkAQTEwgAOBYhBAiwPY/EirSLfTqF3/P18MGN
-ZjiKBQJq11D1AhsDBQsJCAcCBhUKCQgLAgQWAgMBAh4BAheAAAoJEPP18MGNZjiK
-aNQBAN02wIrm3O28xqKQgSy5m6/NdxvMNL4r1sBS6+aO//6AAP9KNQ0jMauDBc71
-Jj3KIcWqtsSiPQm10egRQjmLk5+1dQ==
-=Aw0m
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA256
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iHUEARMIAB0WIQQIsD2PxIq0i306hd/z9fDBjWY4igUCatdQ/gAKCRDz9fDBjWY4
-ihJUAQCIxRrTCCtSChWnDMe8UVlhRsPSb9IZiVF6oKwFNd9RtQD/cKhgA/vOVW24
-/QSki2dDAbwpL4qpuxuZ/ylKTuunRtQ=
-=86hv
------END PGP SIGNATURE-----
-`,
-  },
-  /** Made on 2026-11-05 with the same GnuPG, which picks SHA-384 for this curve. */
-  p384: {
-    fingerprint: "4D27B6BE9B1E18F1A7BC902BD654207043F5EF0F",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mG8Eauz7XRMFK4EEACIDAwSBbadeVmw/xPhCglID0TgmlBPXpnjNTNsCSrCioo3d
-3cjIoFLmfILFdMo2raWVzipUFBJRm835i7P5DxLHUw17Xq/bUVPZ1H1syQtXykdi
-F1vvc/piKdgBoZgE3udj7pa0HlAzODQgVGVzdGVyIDxwMzg0QGV4YW1wbGUub3Jn
-PoiwBBMTCQA4FiEETSe2vpseGPGnvJAr1lQgcEP17w8FAmrs+10CGwMFCwkIBwIG
-FQoJCAsCBBYCAwECHgECF4AACgkQ1lQgcEP17w8JeQF/eZOLm0hSyTCxvPBa118e
-+SjQebE1HYhbewSijF59NaSY+l+6gNYJr7q80Oq29bR5AX9L+c1fl/nMCQ/Wham+
-HXFJ92+mdjHJTAuhpp/mRLoYq+W5RvaEMgTT50toRuw37yw=
-=6h2x
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA384
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iKcEARMJAC8WIQRNJ7a+mx4Y8ae8kCvWVCBwQ/XvDwUCauz7YxEccDM4NEBleGFt
-cGxlLm9yZwAKCRDWVCBwQ/XvD55CAYCa0N0mQyhDl7jk/+2dl7snnHPC9+oQtJOU
-gO5qumlcA/fX1f2o2mJXTMsEpOtRt2ABf3LBGrn1IbK9JMe7KzAyO5xON+2kNSCN
-QQ3o/i+Mz31M+kEyDY4HCmOLsv9Z55kUIw==
-=E/7C
------END PGP SIGNATURE-----
-`,
-  },
-  /** Made on 2026-11-05 with the same GnuPG, which picks SHA-512 for this curve. */
-  p521: {
-    fingerprint: "BA1A286532DB786452F1B1CEC98EF9D8938F24A1",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mJMEauz7XRMFK4EEACMEIwQB4HrXW0W5/I4dwNKLDAa3zqimrT/FusKRCT7lsDAg
-vcY+xfbQUA0IKJ4YWW3Y9wfFSbwbnFFfH8zo+o9PlSvyD6UARWnjLt74KPeWNBgn
-5sEdG/DR+vd0mxf1Ww6IfsEBf/Ui8xjoYWS+ywLhSaLXEUazM3QIYfrmJit0OOF7
-25N0r2W0HlA1MjEgVGVzdGVyIDxwNTIxQGV4YW1wbGUub3JnPojTBBMTCgA4FiEE
-uhooZTLbeGRS8bHOyY752JOPJKEFAmrs+10CGwMFCwkIBwIGFQoJCAsCBBYCAwEC
-HgECF4AACgkQyY752JOPJKHOyQII2dGfyuzIFNr9hNtqpziQB+kmjCn08ucKTugL
-LOAiI0NoHgtwXmH0aKwqjDrvhb7lOlxfGjR0VLTrL+XqhnrEztcCCQEb2iYTFv6o
-M71Y9PM5nAuqToyuJNljdqNzBP40fN/JIf4P0SAnuEg6reW02Lxx0KSeysrTLmjC
-HMYB13dk7uECBw==
-=yjOD
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA512
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iMoEARMKAC8WIQS6GihlMtt4ZFLxsc7JjvnYk48koQUCauz7YxEccDUyMUBleGFt
-cGxlLm9yZwAKCRDJjvnYk48koVmiAgdxPJvUgHPAQ4M6fRc/va8OsOF1DhwlatXf
-DuOfpzVMcRgxQahO2jjzvTEzVHzLGol9dwRxgVw9dTEe3FuA8RaMhAIJARW+gA9s
-dv+pBWs5kSlGaV6GuDCg7FkLoKAGddcFXC6mMrjX6EOFi+N570ovbvh8lQmeb5KW
-JTIqRUyLhjv4ZXz1
-=ebpZ
------END PGP SIGNATURE-----
-`,
-  },
-  /** Made on 2026-11-05 with the same GnuPG. */
-  brainpoolP256r1: {
-    fingerprint: "535E4C039999854156DF3D9C29E510947B76F5B1",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mFMEauz7XRMJKyQDAwIIAQEHAgMEAd8Q8JlaBIP7IfcmpuCUtiLesvpOMo96P6Zv
-GSVvYmo9RmX7H3el1D0Qb/2eokeE/HIUebFWsExaoQOngz7a3LQgQlAyNTYgVGVz
-dGVyIDxicDI1NkBleGFtcGxlLm9yZz6IkAQTEwgAOBYhBFNeTAOZmYVBVt89nCnl
-EJR7dvWxBQJq7PtdAhsDBQsJCAcCBhUKCQgLAgQWAgMBAh4BAheAAAoJECnlEJR7
-dvWxg+cA/1dMjV1Q5mq1+Dx8yNjeNeaILx7qAxjpjzfOp/KljrIfAPwMjYlbnm12
-s/RVyn4YR1LmRL+QVNTaktp0U4//dsIuOw==
-=tPw6
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA256
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iIgEARMIADAWIQRTXkwDmZmFQVbfPZwp5RCUe3b1sQUCauz7YxIcYnAyNTZAZXhh
-bXBsZS5vcmcACgkQKeUQlHt29bEglAD/VJgRSZrTJVFyfA1bOdOoy3Q6uUnWKDHt
-CFQ5uYNMpp0A/RvoTJFAvPN0A8AzMrnVtzQnW9Pxy53bOFOU5jt51JZz
-=OfHc
------END PGP SIGNATURE-----
-`,
-  },
-  /** Made on 2026-11-15 with GnuPG 2.4.9, which picks SHA-384 for this curve. */
-  brainpoolP384r1: {
-    fingerprint: "68A3CE2765F52EDBDF73CC4427226FC596AAF6A5",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mHMEavnoSRMJKyQDAwIIAQELAwMERcZ+lLEZGtM1vxvBGWvU78n2hp9ggFKhAdZD
-Ni3bJyreyUHtFo4gJsqkdEmqxKvGCiRSKRC+uN8aLLj0Y6AYxCw3DYev/m9QzZul
-i1JW0HGDfwXiyDBIFiXkJyNDaacntCpicmFpbnBvb2xQMzg0cjEgVGVzdGVyIDxi
-cDM4NEBleGFtcGxlLm9yZz6IsAQTEwkAOBYhBGijzidl9S7b33PMRCcib8WWqval
-BQJq+ehJAhsDBQsJCAcCBhUKCQgLAgQWAgMBAh4BAheAAAoJECcib8WWqvalLnIB
-fiJt+vf0bhJbS5QItgy5ZshOBHotONdMvEOYltMCRNNTK2fUcQGnnMECt7tooCeX
-xwF9GrnrbYoxugjamV4Gh9ZlFX4oC31pQ2nBnWGUT40cpfCoxYBdJMe995LhzlP/
-b6zm
-=rta3
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA384
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iKgEARMJADAWIQRoo84nZfUu299zzEQnIm/Flqr2pQUCavnoSRIcYnAzODRAZXhh
-bXBsZS5vcmcACgkQJyJvxZaq9qXjZgF7BTvamQoS/4tDzwZYCLBPl4R1P3Qt0WNk
-xJPqEdMbgw3pycObx6RMbWTjoAq6TFZlAX9+gNCTq528RIElv3UwfIVFGCufT+03
-6msbNok73xAO1dr6BIrzXunuAQfWruymS8Q=
-=r+Sa
------END PGP SIGNATURE-----
-`,
-  },
-  /** Made on 2026-11-15 with the same GnuPG, which picks SHA-512 for this curve. */
-  brainpoolP512r1: {
-    fingerprint: "AC1D88DDD2709E57068C24EC9C8BEE343FDC3415",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mJMEavnoSRMJKyQDAwIIAQENBAMELqgoTY9Qro2vx+XpY8BSa9V91MCz+sVxl0Bv
-tZpFXtL21wlzR5Jl4Cgibuwe0uPY+p1Ca/aytpuXfEcqx6uHvRH8b6f7/21QFnvA
-Jo0oJhT+omnqU5o+DAPfzso3GTWwQzEnBL43iRgfLUpoyTq+ZkmZbWPHL9xAS8xp
-uOTrPs20KmJyYWlucG9vbFA1MTJyMSBUZXN0ZXIgPGJwNTEyQGV4YW1wbGUub3Jn
-PojQBBMTCgA4FiEErB2I3dJwnlcGjCTsnIvuND/cNBUFAmr56EkCGwMFCwkIBwIG
-FQoJCAsCBBYCAwECHgECF4AACgkQnIvuND/cNBX4dwH/c9im2W64vbge1AfSsTQ3
-Kxnee4wxY6hBLBYr1xkdUHzQANf2gzydt5QfaLJK19q3U9vVyRZPmnTrx/ng2DVf
-OwH+OaikAM/R9jQt17WHMq21fdgyobqJ37E/vn0YzaImFFeDeYgjIPX+KDhv2Aa/
-eUOhraAcNgSMxuKQcfrSyTLsZQ==
-=z2PD
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA512
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iMgEARMKADAWIQSsHYjd0nCeVwaMJOyci+40P9w0FQUCavnoSRIcYnA1MTJAZXhh
-bXBsZS5vcmcACgkQnIvuND/cNBXHSQH8CLwBzUbdheMT9jB66UckA8SITRyk3TYF
-9Uoh7mEjnvjq705TxOPDn4+yoxGvQY6QuEcKg5skvHv8/hhEg+bijQH/dQ/jDxHU
-3rd4js8lRq87ZZhRPejmokxg3/2lE6h/TOWKQCsnLzv7cjdKqfZicJCmOokERHQ8
-6oAo5WBzl9CapA==
-=53Y5
------END PGP SIGNATURE-----
-`,
-  },
-  /** Version 6 from openpgp.js 6.3.2, since GnuPG 2.4.9 writes Ed448 as version 5. */
-  ed448: {
-    fingerprint: "E4A90B1ED58BEB95F929DA3F9AE574791632E928AA07AE3F226B149B1E8C6761",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-xkMGavmewBwAAAA5CNd+6qcRkrUpusjsBknpguzQyABkLD8dKfC3dSXt+Mlx
-vJbaaVNqZWf45/c1TiZ4ZdnF1pWDnoYAwsAfBh8cCgAAAD4Fgmr5nsADCwkH
-BRUKCA4MBBYAAgECmwMCHgEioQbkqQse1Yvrlfkp2j+a5XR5FjLpKKoHrj8i
-axSbHoxnYQAAAACHHyA/6fjwjIWeE6uFhN6ZEY3Z13I81yQCmrBh3L6MAXLk
-n5kye6YES4VeXgNLEvpelDIHXVYsKKBIM/XY+DRMT9NZlpcL+49LtrNCjkjV
-SyfN5/AA+rADlyulABbrB8y4g8qw2cmCmTI69OIp4aZnRZ3TaICsmZlTAwMC
-75bZnHMOq/5NFe8v/WhCcAwbRPD4w1oiAM0gRWQ0NDggVGVzdGVyIDxlZDQ0
-OEBleGFtcGxlLm9yZz7CwA0GExwKAAAALAWCavmewAIZASKhBuSpCx7Vi+uV
-+SnaP5rldHkWMukoqgeuPyJrFJsejGdhAAAAAM1ZIL/b61ZAakjBYMaXZfsn
-hVIMI2q7jOs1K66y+2JZfHBTUUSNgfFwYZiv0X3Kdl4KjwPt2QGuggBVHhMt
-o8jSz5cv1H77cF/qdw3upMG+CIkV7M/4bdtvy/qAXS5Ga/SvzYGDsLNzR+ZJ
-j8cKIx1OZ6/KUN7xi/o601LC9b8Y2FPcpbU1U3ZdAv7LF2tn+OmDyBEAzkIG
-avmewBoAAAA4F9enlPBtfCwX0q9f9SR7Re9PN0en95mBVQDpoKoDMoW6wcko
-5NXYgInqJ3WoKwiFuktJbjWTTUbCwA0GGBwKAAAALAWCavmewAKbDCKhBuSp
-Cx7Vi+uV+SnaP5rldHkWMukoqgeuPyJrFJsejGdhAAAAAAanIF6QyppFIyuT
-KTRIWLaxd8o2avqIx0vCTRHev+JLMrTIuP0czSg1Cb9SkBhxqMleSa1n2jdR
-QfKdYBPZ0dPwbP6wrMbUzdTwc5Xu9Aif+qGOLF5qZTTr1cWAT4g77boeo83K
-n5Q8+TdJs78WYTOuI9bAECxxzUnuR0AFGVNInmc+AZLPsSwvE83+kLfD/Y3X
-tTsA
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-
-Ten words of puzzle text.
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-wsAKBgEcCgAAACkFgmr5nsAioQbkqQse1Yvrlfkp2j+a5XR5FjLpKKoHrj8i
-axSbHoxnYQAAAAD2vyC8Q3JPRyzFNtkDIymrthCkJaYDbV1talO8Kq6N8iFr
-S+78aJowUkH4riF8mUUpjFrTZB3oQXV4vRA+oxhcHp1dKt+mGl0jOp2FzzSG
-ZIrTlekUEfW4RIbDADlWJyfzb868hZNlNQyJiGUVbr9Pgt84jg+ArZFiNiIB
-Kt7XVCPdkX1gKtdTd0qN/Mfgfh4hbZoUAA==
------END PGP SIGNATURE-----
-`,
-    signedSha3_512: `-----BEGIN PGP SIGNED MESSAGE-----
-
-Ten words of puzzle text.
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-wsAKBgEcDgAAACkFgmr5nsAioQbkqQse1Yvrlfkp2j+a5XR5FjLpKKoHrj8i
-axSbHoxnYQAAAABiWyDDHIhDt3xVRZh+q3wpia5NQnRYEh4K/Fi76MdLmrDm
-YZbPGU00CE1ZrK9c9LzRl/AhAAN26bFVDQJ9He+PDngHFOFuswF4yc3Pka8+
-yQHw77okLDPREX6VgGnh5YOvx4+J9GkTO1OWeD2nOyviY8Xrg6Wb7NmsR8yf
-54PRTlWi9TbezY8GLTbfe1KJIbZW3XgCAA==
------END PGP SIGNATURE-----
-`,
-    /** openpgp.js refuses to make it, so its floor check was lifted for this one signature. */
-    signedSha384: `-----BEGIN PGP SIGNED MESSAGE-----
-
-Ten words of puzzle text.
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-wsACBgEcCQAAACkFgmr5nsAioQbkqQse1Yvrlfkp2j+a5XR5FjLpKKoHrj8i
-axSbHoxnYQAAAACbThjWOzaIUy5i2eRAanh+QrIpRKYv+KPzlmn9WM9lr+I5
-74IVw2s6dsnFm3NdI0SGEUVYyGz1uFQ/lqTV5I64Lzo6Tv+/fr/nKjHeRl3r
-7OAF/QA+dcwuVv+n1QpNtzk+Ccf+cjFjpSavPdyu8yKHTq1jyUUErGoUaqxK
-ZlkRXJbXLKQ8Hf6y1fX2DwA=
------END PGP SIGNATURE-----
-`,
-  },
-  /** Made with `--faked-system-time 20200101T000000`, valid for one day, signed at noon. */
-  expired: {
-    fingerprint: "267D8C0F3C3935E3C4BB148AD9E8396E68A3FDC9",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mDMEXgvhABYJKwYBBAHaRw8BAQdAFhKcwX8dUjX1OB9i1jTIQQ/1Mfsub84lYMJZ
-jJamJbS0HE9sZCBUZXN0ZXIgPG9sZEBleGFtcGxlLm9yZz6IlgQTFgoAPhYhBCZ9
-jA88OTXjxLsUitnoOW5oo/3JBQJeC+EAAhsDBQkAAVGABQsJCAcCBhUKCQgLAgQW
-AgMBAh4BAheAAAoJENnoOW5oo/3JJGEBAJ/9Chunzp0iXKZdVVGaa/e9tdDx0R8P
-C0A5EtzmEyVmAP9+Z9AssxLnZKla3jo9E5jthGRRwXr72XME+jFbK56NDg==
-=plOD
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA512
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iHUEARYKAB0WIQQmfYwPPDk148S7FIrZ6DluaKP9yQUCXgyJwAAKCRDZ6DluaKP9
-yRuAAP96bgDymK9hBikEDI8C+QG9um21vk8ckqysfDRWb+7hkQD/SHH2IBov+Rup
-3Ktq4qFWtsir1/UtahDSAWcZ/4vangc=
-=Xgut
------END PGP SIGNATURE-----
-`,
-  },
-  /**
-   * Signed on 2020-06-01 by a subkey whose expiry changed on 2021-01-01, exported with
-   * `--export-options export-minimal`, so only the newer binding is left. `gpg --verify` says good.
-   */
-  renewed: {
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-mDMEXgvhABYJKwYBBAHaRw8BAQdAZDuzR3aQeeLk+ZOS+BS+f3SVzcF4XSycgUt8
-/VyG7ru0IFJlbmV3IFRlc3RlciA8cmVuZXdAZXhhbXBsZS5vcmc+iJAEExYKADgW
-IQQbrHDu91bU9vCkLJyVF2FUVKCEVgUCXgvhAAIbAQULCQgHAgYVCgkICwIEFgID
-AQIeAQIXgAAKCRCVF2FUVKCEVkT5AP4/Imo1HRI1lYZuhIBQg+A8OmVUtGpB8JmB
-Is3e4MsDCgD+O0sh5d5GC3UqIEY/NTKaSc0Cdqn2VxA5yix7IwyprQG4MwReC+E8
-FgkrBgEEAdpHDwEBB0BIUnIN5Ot2JBR3oKB8kLy7rhkVvEzpvIOcAnaRo6XuH4jv
-BBgWCgAgAhsCFiEEG6xw7vdW1PbwpCyclRdhVFSghFYFAl/uZgAAgXYgBBkWCgAd
-FiEE3tixe+shzlbi3Tm2fRft/OzqwU4FAl4L4TwACgkQfRft/OzqwU53zwEAqUwh
-9Kp/EP+MX8mSDZ5Zq9XwZTOkpp3EOUAL+x/L1J4A+gOmk3/EWc6NezEh8r1RquBK
-yN3DAyWFZS/hTU9EsVgECRCVF2FUVKCEVksXAQCsQKy9kxMhWBkLA0bwqdBKzhfX
-HpkS73L4fjhFSb0FUQEAvToWkoSs8uH5tVcZruq2S8Ma1RMyligZley0p8m+4QQ=
-=dAA7
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-Hash: SHA512
-
-Ten words of puzzle text.   
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab	
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-iHUEARYKAB0WIQTe2LF76yHOVuLdObZ9F+387OrBTgUCXtRFAAAKCRB9F+387OrB
-TuzxAPkBrbIqR6k2RynBVEoLQ9HtPxUAGxMyF5bYcZnFstoJ7QEAgWdLn8wulRO+
-5eSHewjoV7n9EKlhLQebuYh/OyCXzw8=
-=anrC
------END PGP SIGNATURE-----
-`,
-  },
-  /** RFC 9580 Appendix A.3, a version 6 certificate, and A.6, the cleartext message it signs. */
-  rfc9580: {
-    fingerprint: "CB186C4F0609A697E4D52DFA6C722B0C1F1E27C18A56708F6525EC27BAD9ACC9",
-    subkey: "12C83F1E706F6308FE151A417743A1F033790E93E9978488D1DB378DA9930885",
-    publicKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-xioGY4d/4xsAAAAg+U2nu0jWCmHlZ3BqZYfQMxmZu52JGggkLq2EVD34laPCsQYf
-GwoAAABCBYJjh3/jAwsJBwUVCg4IDAIWAAKbAwIeCSIhBssYbE8GCaaX5NUt+mxy
-KwwfHifBilZwj2Ul7Ce62azJBScJAgcCAAAAAK0oIBA+LX0ifsDm185Ecds2v8lw
-gyU2kCcUmKfvBXbAf6rhRYWzuQOwEn7E/aLwIwRaLsdry0+VcallHhSu4RN6HWaE
-QsiPlR4zxP/TP7mhfVEe7XWPxtnMUMtf15OyA51YBM4qBmOHf+MZAAAAIIaTJINn
-+eUBXbki+PSAld2nhJh/LVmFsS+60WyvXkQ1wpsGGBsKAAAALAWCY4d/4wKbDCIh
-BssYbE8GCaaX5NUt+mxyKwwfHifBilZwj2Ul7Ce62azJAAAAAAQBIKbpGG2dWTX8
-j+VjFM21J0hqWlEg+bdiojWnKfA5AQpWUWtnNwDEM0g12vYxoWM8Y81W+bHBw805
-I8kWVkXU6vFOi+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
------END PGP PUBLIC KEY BLOCK-----
-`,
-    signed: `-----BEGIN PGP SIGNED MESSAGE-----
-
-What we need from the grocery store:
-
-- - tofu
-- - vegetables
-- - noodles
-
------BEGIN PGP SIGNATURE-----
-
-wpgGARsKAAAAKQWCY5ijYyIhBssYbE8GCaaX5NUt+mxyKwwfHifBilZwj2Ul7Ce6
-2azJAAAAAGk2IHZJX1AhiJD39eLuPBgiUU9wUA9VHYblySHkBONKU/usJ9BvuAqo
-/FvLFuGWMbKAdA+epq7V4HOtAPlBWmU8QOd6aud+aSunHQaaEJ+iTFjP2OMW0KBr
-NK2ay45cX1IVAQ==
------END PGP SIGNATURE-----
-`,
-    /** Signed by openpgp.js 6.3.2 with the A.4 secret, since GnuPG 2.4 has no SHA3-512. */
-    signedSha3_512: `-----BEGIN PGP SIGNED MESSAGE-----
-
-Ten words of puzzle text.
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-wpgGARsOAAAAKQWCatduYSKhBssYbE8GCaaX5NUt+mxyKwwfHifBilZwj2Ul
-7Ce62azJAAAAANwbIJCMorFK6+Qd6gxjcPSRZ1hNiPGsADnKpDTrRnTWEB9P
-iq9k9EjRS2KzLbg9FqAfujOMk021Vh0rDSgMKfJ4zLBkkqp8vK2tg46dfzb4
-N/Exv9Jce5PxPJ31sjLl8k8sBw==
------END PGP SIGNATURE-----
-`,
-    /** Built here with the A.4 secret: Ed25519 over SHA-224, which RFC 9580 §5.2.3.4 rejects. */
-    signedSha224: `-----BEGIN PGP SIGNED MESSAGE-----
-
-Ten words of puzzle text.
-- - a dash line
-- -----BEGIN looks like armor
-	Tabbed, with trailing tab
-Last line
-
------BEGIN PGP SIGNATURE-----
-
-wogGARsLAAAAKQWCatdupSKhBssYbE8GCaaX5NUt+mxyKwwfHifBilZwj2Ul7Ce6
-2azJAAAAAJgAEHE1L6/tcfpkg32FGFSR9Zz5gkPhcr3wVeySuNNNyfVjZGYu6L0k
-6t+eJsA1/bW+bPu+T9z51stbZggk+oHjLvOWxIakA+EFpA13aGIqT+MF
------END PGP SIGNATURE-----
-
-`,
-    /**
-     * Built here with the A.4 secret: no direct key signature, a certified user ID instead.
-     * RFC 9580 §5.2.3.10 says a version 6 key without a valid direct key signature isn't used.
-     */
-    noDirectKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-xioGY4d/4xsAAAAg+U2nu0jWCmHlZ3BqZYfQMxmZu52JGggkLq2EVD34laPNIUdy
-b2NlcnkgVGVzdGVyIDx0b2Z1QGV4YW1wbGUub3JnPsKbBhMbCgAAACwiIQbLGGxP
-Bgmml+TVLfpscisMHx4nwYpWcI9lJewnutmsyQUCY4fugAIbAwAAAACGYSATOF2C
-p8zxFjtgharP9Bk+Y4it0vccQWaLsNX6H0Rpji2FiszL+x09UDwKwWHm1s5B+iDJ
-arDLbZ5fBcKJ4O2reK0wf9FTYibEDffPVZ/8It3kZE1zrv9ijCfNHEBHywjOKgZj
-h3/jGQAAACCGkySDZ/nlAV25Ivj0gJXdp4SYfy1ZhbEvutFsr15ENcKbBhgbCgAA
-ACwFgmOHf+MCmwwiIQbLGGxPBgmml+TVLfpscisMHx4nwYpWcI9lJewnutmsyQAA
-AAAEASCm6RhtnVk1/I/lYxTNtSdIalpRIPm3YqI1pynwOQEKVlFrZzcAxDNINdr2
-MaFjPGPNVvmxwcPNOSPJFlZF1OrxTovh1r7/4q2u6HybtejZ6FJIXJZFK5NJl7m2
-b8peBgY=
------END PGP PUBLIC KEY BLOCK-----
-`,
-    /** Built with the A.4 secret: the A.3 certificate plus a later 0x30 on its direct key. */
-    revokedDirectKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-xioGY4d/4xsAAAAg+U2nu0jWCmHlZ3BqZYfQMxmZu52JGggkLq2EVD34laPCsQYf
-GwoAAABCBYJjh3/jAwsJBwUVCg4IDAIWAAKbAwIeCSIhBssYbE8GCaaX5NUt+mxy
-KwwfHifBilZwj2Ul7Ce62azJBScJAgcCAAAAAK0oIBA+LX0ifsDm185Ecds2v8lw
-gyU2kCcUmKfvBXbAf6rhRYWzuQOwEn7E/aLwIwRaLsdry0+VcallHhSu4RN6HWaE
-QsiPlR4zxP/TP7mhfVEe7XWPxtnMUMtf15OyA51YBMKYBjAbCgAAACkiIQbLGGxP
-Bgmml+TVLfpscisMHx4nwYpWcI9lJewnutmsyQUCY4fugAAAAAAPUyAwVXqfxOkO
-M1h9osfsETZbgKXK7xQ5XoOozfIXPGGGq9RIAxHg/Mv0A+x9IG/IITu4EReciN1N
-GgxpiPFJ8Ywl6mUxm8EeuN+MXzD1Ibol66vXwnaElPZImUDFOp6DzQ/OKgZjh3/j
-GQAAACCGkySDZ/nlAV25Ivj0gJXdp4SYfy1ZhbEvutFsr15ENcKbBhgbCgAAACwF
-gmOHf+MCmwwiIQbLGGxPBgmml+TVLfpscisMHx4nwYpWcI9lJewnutmsyQAAAAAE
-ASCm6RhtnVk1/I/lYxTNtSdIalpRIPm3YqI1pynwOQEKVlFrZzcAxDNINdr2MaFj
-PGPNVvmxwcPNOSPJFlZF1OrxTovh1r7/4q2u6HybtejZ6FJIXJZFK5NJl7m2b8pe
-BgY=
------END PGP PUBLIC KEY BLOCK-----
-`,
-    /** Built with the A.4 secret: a direct key signature with Revocable 0, then a later 0x30. */
-    unrevocableDirectKey: `-----BEGIN PGP PUBLIC KEY BLOCK-----
-
-xioGY4d/4xsAAAAg+U2nu0jWCmHlZ3BqZYfQMxmZu52JGggkLq2EVD34laPCngYf
-GwoAAAAvIiEGyxhsTwYJppfk1S36bHIrDB8eJ8GKVnCPZSXsJ7rZrMkFAmOHf+MC
-GwMCBwAAAAAA8a4gH0RpjrPY/SJHbJG22wAlSm+Uud4DKE1yl7zhBitQdZrYE7lk
-BL7uKoWhC4sfS4UxmmhG2UW7RAOwXzrRah0OVOxZ1G01nBX7MQQm9Ms4thtmYXbB
-tgPL89mTIKwOy7ANwpgGMBsKAAAAKSIhBssYbE8GCaaX5NUt+mxyKwwfHifBilZw
-j2Ul7Ce62azJBQJjh+6AAAAAAA9TIDBVep/E6Q4zWH2ix+wRNluApcrvFDleg6jN
-8hc8YYar1EgDEeD8y/QD7H0gb8ghO7gRF5yI3U0aDGmI8UnxjCXqZTGbwR6434xf
-MPUhuiXrq9fCdoSU9kiZQMU6noPND84qBmOHf+MZAAAAIIaTJINn+eUBXbki+PSA
-ld2nhJh/LVmFsS+60WyvXkQ1wpsGGBsKAAAALAWCY4d/4wKbDCIhBssYbE8GCaaX
-5NUt+mxyKwwfHifBilZwj2Ul7Ce62azJAAAAAAQBIKbpGG2dWTX8j+VjFM21J0hq
-WlEg+bdiojWnKfA5AQpWUWtnNwDEM0g12vYxoWM8Y81W+bHBw805I8kWVkXU6vFO
-i+HWvv/ira7ofJu16NnoUkhclkUrk0mXubZvyl4GBg==
------END PGP PUBLIC KEY BLOCK-----
-`,
-  },
-} as const;
 
 /** Seeds from Electrum 4.8.4 `bip39_to_seed`, run with Python's hashlib. */
 export const anyTextVectors = [

@@ -1,22 +1,17 @@
 import { existsSync, readFileSync } from "node:fs";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { base64 } from "@agntn/encodings/base64";
 import { hex } from "@agntn/encodings/hex";
 import {
   entropyProfileVectors,
-  bip137MessageVectors,
   bip39TestVectors,
   anyTextVectors,
   colemanMnemonicVectors,
   pbkdf2RoundsVectors,
-  bitcoinMessageVectors,
   bitcoinTestVectors,
   electrumOldVectors,
   electrumVectors,
   ethereumTestVectors,
-  evmRecoverTestVectors,
-  tronTestVectors,
   publicKeyEncodingVector,
   litecoinTestVectors,
   bitcoinCashTestVectors,
@@ -56,10 +51,6 @@ import {
   warpWalletVectors,
   storeVectors,
   arweaveVectors,
-  openpgpVectors,
-  bip322Vectors,
-  reusedNonceVector,
-  knownNonceVectors,
   transactionVectors,
   evmTransactionVectors,
   descriptorVectors,
@@ -68,7 +59,6 @@ import {
   solanaProgramAddressVectors,
   solanaTestVectors,
 } from "./fixtures.ts";
-import Bitcoin from "../src/blockchains/bitcoin.ts";
 import { callTool, createMcpServer, toolListings } from "../src/mcp.ts";
 import { serverInfo } from "../src/server-info.ts";
 import { getMasterKeyFromSeed } from "../src/utils/bip32/index.ts";
@@ -625,66 +615,6 @@ describe("keys MCP server", () => {
     }
   });
 
-  it("verifies an OpenPGP cleartext signature through MCP, identity kept apart", async () => {
-    const client = await connectTestClient();
-    const { signed, publicKey, fingerprint, subkey } = openpgpVectors.ed25519;
-
-    const matched = await client.callTool({
-      name: "keys_openpgp_verify",
-      arguments: { message: signed, publicKey, fingerprint },
-    });
-    expect(matched.isError).not.toBe(true);
-    expect(text(matched.content)).toMatch(
-      new RegExp(
-        `^Signature is valid \\(v4 EdDSALegacy Ed25519Legacy, SHA512\\)\nIdentity: match, .+\nPrimary key: ${fingerprint}\nSigning subkey: ${subkey}\nSigned: \\S+\nTrust: `,
-        "u",
-      ),
-    );
-
-    const altered = await client.callTool({
-      name: "keys_openpgp_verify",
-      arguments: { message: signed.replace("Ten words", "Ten wards"), publicKey },
-    });
-    expect(text(altered.content)).toMatch(
-      /^Signature is invalid \(.+\): The text doesn't match what was signed\nIdentity: unchecked/u,
-    );
-
-    for (const [args, message] of [
-      [
-        { message: signed, publicKey, fingerprint: fingerprint.slice(-16) },
-        "Invalid arguments at /fingerprint",
-      ],
-      [{ message: signed, publicKey: openpgpVectors.p256.publicKey }, `Signed by ${subkey}`],
-      [
-        {
-          message: openpgpVectors.ed448.signedSha384,
-          publicKey: openpgpVectors.ed448.publicKey,
-        },
-        "SHA384 is too short for this key, RFC 9580 asks for at least 512 bits",
-      ],
-      [
-        { message: signed, publicKey: publicKey.replaceAll("PUBLIC", "PRIVATE") },
-        "got a private key block",
-      ],
-    ] as const) {
-      const result = await client.callTool({ name: "keys_openpgp_verify", arguments: args });
-      expect(text(result.content)).toContain(message);
-    }
-  });
-
-  it("inspects an OpenPGP key block through MCP without letting a user ID forge a line", async () => {
-    const client = await connectTestClient();
-    const { publicKey, fingerprint } = openpgpVectors.rsa;
-    const result = await client.callTool({
-      name: "keys_openpgp_inspect",
-      arguments: { armor: publicKey },
-    });
-    expect(result.isError).not.toBe(true);
-    expect(text(result.content)).toBe(
-      `Primary key: ${fingerprint} (v4, RSA 3072, created 2026-10-20T11:31:00.000Z, certify, sign)\nUser ID: "RSA Tester <rsa@example.org>"`,
-    );
-  });
-
   it("derives an Arweave address through MCP from a keyfile or its modulus", async () => {
     const client = await connectTestClient();
     const [{ n, address }, other] = arweaveVectors;
@@ -973,13 +903,6 @@ describe("keys MCP server", () => {
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
-      openWorldHint: false,
-    });
-    expect(
-      response.tools.find((tool) => tool.name === "keys_message_sign")?.annotations,
-    ).toMatchObject({
-      readOnlyHint: false,
-      destructiveHint: false,
       openWorldHint: false,
     });
     expect(
@@ -1990,7 +1913,7 @@ describe("keys MCP server", () => {
 
   it("derives and validates Bitcoin Gold through the MCP schema and executor", async () => {
     const client = await connectTestClient();
-    const { privateKey, segwitAddress } = bitcoinGoldTestVectors.signed;
+    const { privateKey, segwitAddress } = bitcoinGoldTestVectors.wallet;
     const response = await client.callTool({
       name: "keys_wallet_derive",
       arguments: { chain: "bitcoingold", privateKey, addressType: "segwit" },
@@ -2164,7 +2087,7 @@ describe("keys MCP server", () => {
 
   it("derives and validates eCash through the MCP schema and executor", async () => {
     const client = await connectTestClient();
-    const { privateKey } = eCashTestVectors.signed;
+    const { privateKey } = eCashTestVectors;
     const response = await client.callTool({
       name: "keys_wallet_derive",
       arguments: { chain: "ecash", privateKey },
@@ -2275,7 +2198,7 @@ describe("keys MCP server", () => {
     }
   });
 
-  it("derives XRPL from family seeds and checks its DER signatures through MCP", async () => {
+  it("derives XRPL from family seeds and BIP39 words through MCP", async () => {
     const client = await connectTestClient();
     const { master, ed25519 } = xrplTestVectors.seeds;
     for (const seed of [master, ed25519]) {
@@ -2308,18 +2231,6 @@ describe("keys MCP server", () => {
     expect(untyped.isError).toBe(true);
     expect(text(untyped.content)).toContain("pass ed25519 as the address type");
 
-    const { message, signatures, secp256k1 } = xrplTestVectors;
-    const verified = await client.callTool({
-      name: "keys_message_verify",
-      arguments: {
-        chain: "xrpl",
-        message,
-        signature: signatures.secp256k1,
-        publicKey: secp256k1.publicKey,
-      },
-    });
-    expect(text(verified.content)).toBe("Signature is valid");
-
     const [[path, , hdAddress]] = xrplTestVectors.hd;
     const hd = await client.callTool({
       name: "keys_hd_wallet_derive",
@@ -2345,17 +2256,6 @@ describe("keys MCP server", () => {
     expect(text(elsewhere.content)).toContain(
       "is how NEAR writes a key. Give solana the key in hex",
     );
-
-    const verified = await client.callTool({
-      name: "keys_message_verify",
-      arguments: {
-        chain: "near",
-        message: nearTestVectors.message,
-        signature: nearTestVectors.signature,
-        publicKey: nearKey,
-      },
-    });
-    expect(text(verified.content)).toBe("Signature is valid");
 
     const named = await client.callTool({
       name: "keys_address_validate",
@@ -2400,27 +2300,6 @@ describe("keys MCP server", () => {
     });
     expect(text(validated.content)).toBe(`${osmoAddress} is not a valid cosmos address`);
 
-    const signed = await client.callTool({
-      name: "keys_message_sign",
-      arguments: {
-        chain: "cosmos",
-        message: cosmosTestVectors.message,
-        privateKey: cosmosTestVectors.wallets[0][1],
-      },
-    });
-    expect(text(signed.content)).toContain(cosmosTestVectors.signature);
-
-    const verified = await client.callTool({
-      name: "keys_message_verify",
-      arguments: {
-        chain: "cosmos",
-        message: cosmosTestVectors.message,
-        signature: cosmosTestVectors.signature,
-        publicKey,
-      },
-    });
-    expect(text(verified.content)).toBe("Signature is valid");
-
     const scan = await client.callTool({
       name: "keys_hd_wallet_scan",
       arguments: {
@@ -2445,9 +2324,8 @@ describe("keys MCP server", () => {
     expect(text(response.content)).not.toContain(decredTestVectors.privateKey);
   });
 
-  it("derives and signs Stellar through the MCP schema and executor", async () => {
+  it("derives Stellar through the MCP schema and executor", async () => {
     const client = await connectTestClient();
-    const [message, , signature] = stellarTestVectors.messages[1];
     const wallet = await client.callTool({
       name: "keys_wallet_derive",
       arguments: { chain: "stellar", privateKey: stellarTestVectors.privateKey },
@@ -2455,75 +2333,13 @@ describe("keys MCP server", () => {
     expect(wallet.isError).not.toBe(true);
     expect(text(wallet.content)).toContain(stellarTestVectors.address);
     expect(text(wallet.content)).not.toContain(stellarTestVectors.privateKey);
-
-    const signed = await client.callTool({
-      name: "keys_message_sign",
-      arguments: { chain: "stellar", message, privateKey: stellarTestVectors.privateKey },
-    });
-    expect(signed.isError).not.toBe(true);
-    expect(text(signed.content)).toContain(signature);
   });
 
-  it("signs an Ethereum message with the recovery byte on request", async () => {
+  it("rejects 0x hex at the schema", async () => {
     const client = await connectTestClient();
-    const [message, , signatureWithV] = ethereumTestVectors.messages[1];
-
-    const plain = await client.callTool({
-      name: "keys_message_sign",
-      arguments: {
-        chain: "ethereum",
-        message,
-        privateKey: ethereumTestVectors.privateKey,
-      },
-    });
-    expect(text(plain.content)).toContain(signatureWithV.slice(0, 128));
-    expect(text(plain.content)).not.toContain(signatureWithV);
-
-    const recovered = await client.callTool({
-      name: "keys_message_sign",
-      arguments: {
-        chain: "ethereum",
-        message,
-        privateKey: ethereumTestVectors.privateKey,
-        recovered: true,
-      },
-    });
-    expect(recovered.isError).not.toBe(true);
-    expect(text(recovered.content)).toContain(signatureWithV);
-
-    const verified = await client.callTool({
-      name: "keys_message_verify",
-      arguments: {
-        chain: "ethereum",
-        message,
-        signature: signatureWithV,
-        publicKey: ethereumTestVectors.publicKey,
-      },
-    });
-    expect(text(verified.content)).toContain("Signature is valid");
-  });
-
-  it("rejects 0x hex at the schema instead of calling a valid signature invalid", async () => {
-    const client = await connectTestClient();
-    const [message, , signature] = ethereumTestVectors.messages[1];
     const { privateKey, publicKey } = ethereumTestVectors;
 
     for (const [name, arguments_, field] of [
-      [
-        "keys_message_verify",
-        { chain: "ethereum", message, signature: `0x${signature}`, publicKey },
-        "/signature",
-      ],
-      [
-        "keys_message_verify",
-        { chain: "ethereum", message, signature, publicKey: `0x${publicKey}` },
-        "/publicKey",
-      ],
-      [
-        "keys_message_sign",
-        { chain: "ethereum", message, privateKey: `0x${privateKey}` },
-        "/privateKey",
-      ],
       ["keys_wallet_derive", { chain: "ethereum", privateKey: `0x${privateKey}` }, "/privateKey"],
       ["keys_address_get", { chain: "ethereum", publicKey: `0x${publicKey}` }, "/publicKey"],
     ] as const) {
@@ -2531,234 +2347,6 @@ describe("keys MCP server", () => {
       expect(response.isError).toBe(true);
       expect(text(response.content)).toContain(`Invalid arguments at ${field}`);
     }
-  });
-
-  it("reports an error for a chain without a recoverable signature", async () => {
-    const client = await connectTestClient();
-
-    const response = await client.callTool({
-      name: "keys_message_sign",
-      arguments: {
-        chain: "solana",
-        message: "hello",
-        privateKey: secp256k1TestVectors.privateKey,
-        recovered: true,
-      },
-    });
-
-    expect(response.isError).toBe(true);
-    expect(text(response.content)).toContain("secp256k1 only");
-  });
-
-  it("signs Litecoin Core's base64 and verifies it against the key", async () => {
-    const client = await connectTestClient();
-    const { privateKey, message, signature } = litecoinTestVectors.signed;
-
-    const signed = await client.callTool({
-      name: "keys_message_sign",
-      arguments: { chain: "litecoin", network: "testnet", message, privateKey, recovered: true },
-    });
-    expect(signed.isError).not.toBe(true);
-    expect(text(signed.content)).toBe(`Signature: ${signature}`);
-
-    const verified = await client.callTool({
-      name: "keys_message_verify",
-      arguments: {
-        chain: "litecoin",
-        message,
-        signature,
-        publicKey: bitcoinGoldTestVectors.signed.publicKey,
-      },
-    });
-    expect(text(verified.content)).toBe("Signature is valid");
-  });
-
-  it("recovers the signer of Core's signature and matches its address", async () => {
-    const client = await connectTestClient();
-    const { message, compactSignature, address } = bitcoinMessageVectors;
-
-    const response = await client.callTool({
-      name: "keys_message_recover",
-      arguments: {
-        chain: "bitcoin",
-        network: "testnet",
-        message,
-        signature: compactSignature,
-        address,
-      },
-    });
-
-    expect(response.isError).not.toBe(true);
-    expect(text(response.content)).toBe(
-      [
-        "Chain: bitcoin (testnet)",
-        `Public key: ${bitcoinGoldTestVectors.signed.publicKey}`,
-        `Address: ${address} (legacy)`,
-        "Given address: match (legacy)",
-      ].join("\n"),
-    );
-  });
-
-  it("reads Core's signature that lost its trailing = in a copy", async () => {
-    const client = await connectTestClient();
-    const { message, compactSignature, address } = bitcoinMessageVectors;
-    const signature = compactSignature.slice(0, -1);
-    expect(signature).toHaveLength(87);
-
-    const recovered = await client.callTool({
-      name: "keys_message_recover",
-      arguments: { chain: "bitcoin", network: "testnet", message, signature, address },
-    });
-    expect(recovered.isError).not.toBe(true);
-    expect(text(recovered.content)).toContain("Given address: match (legacy)");
-
-    const verified = await client.callTool({
-      name: "keys_message_verify",
-      arguments: {
-        chain: "bitcoin",
-        network: "testnet",
-        message,
-        signature,
-        publicKey: bitcoinGoldTestVectors.signed.publicKey,
-      },
-    });
-    expect(text(verified.content)).toBe("Signature is valid");
-  });
-
-  it("matches a SegWit address signed under Electrum's P2PKH header, in any case", async () => {
-    const client = await connectTestClient();
-    const { message, signatures } = bip137MessageVectors;
-    const [, , [, segwit, , electrum]] = signatures;
-    const signature = base64.encode(hex.decode(electrum));
-
-    const matched = await client.callTool({
-      name: "keys_message_recover",
-      arguments: { chain: "bitcoin", message, signature, address: segwit.toUpperCase() },
-    });
-    expect(text(matched.content)).toContain("Given address: match (segwit)");
-
-    const otherMessage = await client.callTool({
-      name: "keys_message_recover",
-      arguments: { chain: "bitcoin", message: `${message}!`, signature, address: segwit },
-    });
-    expect(otherMessage.isError).not.toBe(true);
-    expect(text(otherMessage.content)).toContain("Given address: no match");
-  });
-
-  it("holds a BIP137 header to the one address type it names", async () => {
-    const client = await connectTestClient();
-    const { message, signatures } = bip137MessageVectors;
-    const [, [, p2sh, bip137]] = signatures;
-    const signature = base64.encode(hex.decode(bip137));
-    const signer = await client.callTool({
-      name: "keys_message_recover",
-      arguments: { chain: "bitcoin", message, signature, address: p2sh },
-    });
-    expect(text(signer.content)).toContain(`Address: ${p2sh} (p2sh)`);
-    expect(text(signer.content)).toContain("Given address: match (p2sh)");
-
-    const publicKey = /Public key: ([0-9a-f]+)/u.exec(text(signer.content))?.[1] ?? "";
-    const segwit = new Bitcoin().getAddress(publicKey, "segwit");
-    const response = await client.callTool({
-      name: "keys_message_recover",
-      arguments: { chain: "bitcoin", message, signature, address: segwit },
-    });
-    expect(text(response.content)).toContain("Given address: no match");
-  });
-
-  it("verifies BIP322 signatures through MCP with the verdict and its reason", async () => {
-    const client = await connectTestClient();
-    const { address, message, signature } = bip322Vectors.unprefixed;
-
-    const valid = await client.callTool({
-      name: "keys_bip322_verify",
-      arguments: { address, message, signature },
-    });
-    expect(valid.isError).not.toBe(true);
-    expect(text(valid.content)).toBe(
-      "Signature is valid (simple, segwit)\nPublic key: 02c7f12003196442943d8588e01aee840423cc54fc1521526a3b85c2b0cbd58872",
-    );
-
-    const [legacy] = bip322Vectors.full;
-    const timed = await client.callTool({
-      name: "keys_bip322_verify",
-      arguments: { address: legacy.address, message: legacy.message, signature: legacy.signature },
-    });
-    expect(text(timed.content)).toMatch(
-      /^Signature is valid \(full, legacy\)\nPublic key: 0[23][0-9a-f]{64}\nValid from lock time 2016 and sequence 2016$/u,
-    );
-
-    const wrong = await client.callTool({
-      name: "keys_bip322_verify",
-      arguments: { address, message: "Hello Worlds", signature },
-    });
-    expect(wrong.isError).not.toBe(true);
-    expect(text(wrong.content)).toBe(
-      "Signature is invalid (simple, segwit): ECDSA signature does not verify",
-    );
-
-    const [multisig] = bip322Vectors.inconclusive;
-    const unknown = await client.callTool({
-      name: "keys_bip322_verify",
-      arguments: {
-        address: multisig.address,
-        message: multisig.message,
-        signature: multisig.signature,
-      },
-    });
-    expect(text(unknown.content)).toBe(
-      "Signature is inconclusive (simple, p2wsh): P2WSH scripts need a script interpreter",
-    );
-
-    for (const [args, error] of [
-      [{ address, message, signature, network: "testnet" }, "not a valid bitcoin testnet address"],
-      [{ address, message, signature: "not base64!" }, "Invalid arguments at /signature"],
-      [{ address, message, signature, extra: true }, "Invalid arguments"],
-    ] as const) {
-      const failed = await client.callTool({ name: "keys_bip322_verify", arguments: args });
-      expect(failed.isError).toBe(true);
-      expect(text(failed.content)).toContain(error);
-    }
-  });
-
-  it("signs by BIP322 through MCP for each address type, verifiable by the verify tool", async () => {
-    const client = await connectTestClient();
-    const privateKey = secp256k1TestVectors.privateKey;
-    for (const addressType of ["legacy", "p2sh", "segwit", "taproot"] as const) {
-      const signed = await client.callTool({
-        name: "keys_bip322_sign",
-        arguments: { message: "disposable", privateKey, addressType },
-      });
-      expect(signed.isError).not.toBe(true);
-      const [, signature = "", address = ""] =
-        /^Signature: (\S+)\nAddress: (\S+) \(/u.exec(text(signed.content)) ?? [];
-      expect(address).toBe(secp256k1TestVectors.addresses[addressType]);
-      const verified = await client.callTool({
-        name: "keys_bip322_verify",
-        arguments: { address, message: "disposable", signature },
-      });
-      expect(text(verified.content)).toMatch(/^Signature is valid/u);
-    }
-
-    const segwit = await client.callTool({
-      name: "keys_bip322_sign",
-      arguments: {
-        message: "Hello World",
-        privateKey: decodeWIF(bip322Vectors.segwitKey, { chain: "bitcoin" }).privateKey,
-        addressType: "segwit",
-      },
-    });
-    expect(text(segwit.content)).toBe(
-      `Signature: ${bip322Vectors.simple[3]?.signature}\nAddress: ${bip322Vectors.unprefixed.address} (segwit, simple)`,
-    );
-
-    const failed = await client.callTool({
-      name: "keys_bip322_sign",
-      arguments: { message: "x", privateKey, addressType: "segwit", compressed: false },
-    });
-    expect(failed.isError).toBe(true);
-    expect(text(failed.content)).toContain("compressed applies to legacy only");
-    expect(text(failed.content)).not.toContain(privateKey);
   });
 
   it("reads r, s and z of a transaction input through MCP and names each hash type", async () => {
@@ -2975,284 +2563,6 @@ describe("keys MCP server", () => {
       expect(text(failed.content)).toContain(error);
       expect(text(failed.content)).not.toContain(wif.slice(0, -1));
     }
-  });
-
-  it("recovers a reused nonce key through MCP and answers with the public key alone", async () => {
-    const client = await connectTestClient();
-    const { r, first, second } = reusedNonceVector;
-    const signatures = [
-      { r, ...first },
-      { r, ...second },
-    ];
-    const recovered = await client.callTool({
-      name: "keys_secp256k1_nonce_recover",
-      arguments: { signatures },
-    });
-    expect(recovered.isError).not.toBe(true);
-    expect(text(recovered.content)).toBe(
-      [
-        "Recovered the private key of 03f973a0b87062c389d125d8199e803b832b6ac6bf7867a4f6cd87506060fc4c58: both signatures verify under it.",
-        "The key stays out of this answer; recoverReusedNonce from @agntn/keys/secp256k1 returns it with the nonce.",
-      ].join("\n"),
-    );
-    const everything = JSON.stringify(recovered);
-    expect(everything).not.toContain(reusedNonceVector.privateKey);
-    expect(everything).not.toContain(reusedNonceVector.nonce);
-
-    const matched = await client.callTool({
-      name: "keys_secp256k1_nonce_recover",
-      arguments: {
-        signatures,
-        publicKey: "03f973a0b87062c389d125d8199e803b832b6ac6bf7867a4f6cd87506060fc4c58",
-      },
-    });
-    expect(text(matched.content)).toContain("and it matches publicKey");
-
-    for (const [args, error] of [
-      [{ signatures: [signatures[0], { ...second, r: "01" }] }, "different r"],
-      [{ signatures: [signatures[0], { r, s: second.s, z: first.z }] }, "same digest"],
-      [{ signatures, type: "schnorr" }, "x-only public key"],
-      [{ signatures, publicKey: transactionVectors.p2wpkh.publicKey }, "does not match publicKey"],
-      [{ signatures: [signatures[0]] }, "Invalid arguments at /signatures"],
-      [{ signatures: [signatures[0], { ...signatures[1], k: "1" }] }, "Invalid arguments"],
-      [{ signatures, type: "dsa" }, "Invalid arguments at /type"],
-    ] as const) {
-      const failed = await client.callTool({
-        name: "keys_secp256k1_nonce_recover",
-        arguments: args,
-      });
-      expect(failed.isError).toBe(true);
-      expect(text(failed.content)).toContain(error);
-    }
-  });
-
-  it("recovers a known nonce key through MCP and names public keys alone", async () => {
-    const client = await connectTestClient();
-    const { asSigned, flipped } = knownNonceVectors;
-    const signature = { r: asSigned.r, s: asSigned.s, z: asSigned.z };
-    const open = await client.callTool({
-      name: "keys_secp256k1_known_nonce_recover",
-      arguments: { signature, nonce: asSigned.nonce },
-    });
-    expect(open.isError).not.toBe(true);
-    expect(text(open.content)).toBe(
-      [
-        "The nonce gives r. The signature verifies under:",
-        `${asSigned.publicKey} if the nonce signed s as given`,
-        "02e542fcc8f5539fcb3f6f7ff22c16419c9f84824903db3b3d6cf36f77ddfd8afe if the nonce signed n - s and s was flipped afterwards",
-        "Pass publicKey to settle which one signed.",
-        "The key stays out of this answer; recoverKnownNonce from @agntn/keys/secp256k1 returns it.",
-      ].join("\n"),
-    );
-    expect(JSON.stringify(open)).not.toContain(asSigned.privateKey);
-
-    const settled = await client.callTool({
-      name: "keys_secp256k1_known_nonce_recover",
-      arguments: {
-        signature: { r: flipped.r, s: flipped.s, z: flipped.z },
-        nonce: flipped.nonce,
-        publicKey: flipped.publicKey,
-      },
-    });
-    expect(text(settled.content)).toBe(
-      [
-        `Recovered the private key of ${flipped.publicKey}, which matches publicKey: the nonce signed n - s and s was flipped afterwards.`,
-        "The key stays out of this answer; recoverKnownNonce from @agntn/keys/secp256k1 returns it.",
-      ].join("\n"),
-    );
-
-    for (const [args, error] of [
-      [{ signature, nonce: flipped.nonce }, "The nonce does not give r"],
-      [{ signature, nonce: "0" }, "from 1 to the curve order minus 1"],
-      [
-        { signature, nonce: asSigned.nonce, publicKey: flipped.publicKey },
-        "Neither key the nonce gives matches publicKey",
-      ],
-      [{ signature }, "must have required properties nonce"],
-      [{ signature: { ...signature, k: "1" }, nonce: asSigned.nonce }, "Invalid arguments"],
-      [{ signature, nonce: `0x${asSigned.nonce}` }, "Invalid arguments at /nonce"],
-      [{ signature, nonce: asSigned.nonce, publicKey: "00".repeat(32) }, "Invalid arguments"],
-    ] as const) {
-      const failed = await client.callTool({
-        name: "keys_secp256k1_known_nonce_recover",
-        arguments: args,
-      });
-      expect(failed.isError).toBe(true);
-      expect(text(failed.content)).toContain(error);
-      expect(text(failed.content)).not.toContain(asSigned.nonce);
-    }
-  });
-
-  it("refuses what keys_message_recover cannot read instead of reporting no match", async () => {
-    const client = await connectTestClient();
-    const { message, compactSignature } = bitcoinMessageVectors;
-
-    for (const [arguments_, error] of [
-      [
-        {
-          chain: "bitcoin",
-          message,
-          signature: compactSignature,
-          address: "1BoatSLRHtKNngkdXEeobR76b53LETtpyX",
-        },
-        "Address is not a valid bitcoin mainnet address",
-      ],
-      [{ chain: "ethereum", message, signature: compactSignature }, "65 bytes of r||s||v"],
-      [{ chain: "solana", message, signature: compactSignature }, "solana does not write"],
-      [{ chain: "bitcoin", message, signature: "00".repeat(65) }, "65 bytes of base64"],
-      [
-        { chain: "bitcoin", message, signature: "00".repeat(64) },
-        "Invalid arguments at /signature",
-      ],
-    ] as const) {
-      const response = await client.callTool({
-        name: "keys_message_recover",
-        arguments: arguments_,
-      });
-      expect(response.isError).toBe(true);
-      expect(text(response.content)).toContain(error);
-    }
-
-    const verified = await client.callTool({
-      name: "keys_message_verify",
-      arguments: {
-        chain: "ethereum",
-        message,
-        signature: compactSignature,
-        publicKey: bitcoinGoldTestVectors.signed.publicKey,
-      },
-    });
-    expect(verified.isError).toBe(true);
-    expect(text(verified.content)).toContain("65 bytes of r||s||v");
-  });
-
-  it("recovers personal_sign, EIP-712 and digest signers on EVM chains and TRON", async () => {
-    const client = await connectTestClient();
-    const { personalSign, mail, hunt } = evmRecoverTestVectors;
-    const recover = async (arguments_: Readonly<Record<string, unknown>>): Promise<string> => {
-      const response = await client.callTool({
-        name: "keys_message_recover",
-        arguments: arguments_,
-      });
-      expect(response.isError).not.toBe(true);
-      return text(response.content);
-    };
-
-    expect(
-      await recover({
-        chain: "ethereum",
-        message: personalSign.message,
-        signature: personalSign.signature,
-        address: personalSign.address.toLowerCase(),
-      }),
-    ).toMatch(/^Address: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266\nGiven address: match$/mu);
-
-    expect(
-      await recover({
-        chain: "ethereum",
-        typedData: JSON.stringify(mail.typedData),
-        signature: mail.signature,
-        address: mail.address,
-      }),
-    ).toBe(
-      [
-        "Chain: ethereum (mainnet)",
-        `EIP-712 digest: ${mail.digest}`,
-        `Public key: ${ethereumTestVectors.publicKeyUncompressed}`,
-        `Address: ${mail.address}`,
-        "Given address: match",
-      ].join("\n"),
-    );
-
-    expect(
-      await recover({
-        chain: "base",
-        typedData: JSON.stringify(hunt.typedData),
-        signature: hunt.signature,
-        address: personalSign.address,
-      }),
-    ).toContain("Given address: no match");
-
-    expect(
-      await recover({ chain: "ethereum", digest: mail.digest, signature: mail.signature }),
-    ).toContain(`Address: ${mail.address}`);
-
-    const [message, , signature] = tronTestVectors.messages[1];
-    expect(
-      await recover({ chain: "tron", message, signature, address: tronTestVectors.address }),
-    ).toContain("Given address: match");
-  });
-
-  it("refuses recover input it cannot read on EVM chains", async () => {
-    const client = await connectTestClient();
-    const { mail } = evmRecoverTestVectors;
-    for (const [arguments_, error] of [
-      [
-        { chain: "ethereum", signature: mail.signature },
-        "exactly one of message, typedData and digest",
-      ],
-      [
-        { chain: "ethereum", message: "x", digest: mail.digest, signature: mail.signature },
-        "exactly one of message, typedData and digest",
-      ],
-      [
-        { chain: "ethereum", typedData: "{nope", signature: mail.signature },
-        "Typed data must be JSON",
-      ],
-      [
-        { chain: "ethereum", typedData: "[1,2]", signature: mail.signature },
-        "types, primaryType, domain and message",
-      ],
-      [
-        {
-          chain: "ethereum",
-          typedData: JSON.stringify({ ...mail.typedData, primaryType: "Letter" }),
-          signature: mail.signature,
-        },
-        'Primary type "Letter" is not one of types',
-      ],
-      [
-        { chain: "ethereum", digest: `0x${mail.digest}`, signature: mail.signature },
-        "Invalid arguments at /digest",
-      ],
-      [
-        { chain: "bitcoin", digest: mail.digest, signature: mail.signature },
-        "bitcoin does not sign digests",
-      ],
-      [
-        { chain: "ethereum", digest: mail.digest, signature: `${mail.signature.slice(0, 128)}1d` },
-        "v must be 27, 28, 0 or 1",
-      ],
-    ] as const) {
-      const response = await client.callTool({
-        name: "keys_message_recover",
-        arguments: arguments_,
-      });
-      expect(response.isError).toBe(true);
-      expect(text(response.content)).toContain(error);
-    }
-  });
-
-  it("calls a well formed base64 signature that recovers no key invalid, as Core does", async () => {
-    const client = await connectTestClient();
-    const { message, compactSignature } = bitcoinMessageVectors;
-    const publicKey = bitcoinGoldTestVectors.signed.publicKey;
-    const empty = base64.encode(Uint8Array.of(31, ...new Uint8Array(64)));
-    const header = base64.encode(Uint8Array.of(26, ...base64.decode(compactSignature).subarray(1)));
-
-    const verdict = await client.callTool({
-      name: "keys_message_verify",
-      arguments: { chain: "bitcoin", message, signature: empty, publicKey },
-    });
-    expect(verdict.isError).not.toBe(true);
-    expect(text(verdict.content)).toBe("Signature is invalid");
-
-    const refused = await client.callTool({
-      name: "keys_message_verify",
-      arguments: { chain: "bitcoin", message, signature: header, publicKey },
-    });
-    expect(refused.isError).toBe(true);
-    expect(text(refused.content)).toContain("27 to 42");
   });
 
   it("validates a known Bitcoin address", async () => {
@@ -3546,11 +2856,7 @@ describe("keys MCP server", () => {
       ],
       ["keys_wallet_derive", { chain: "ethereum", privateKey: curveOrder }, privateKeyError],
       ["keys_wallet_derive", { chain: "bitcoin", privateKey: "00".repeat(32) }, privateKeyError],
-      [
-        "keys_message_sign",
-        { chain: "decred", privateKey: curveOrder, message: "hi" },
-        privateKeyError,
-      ],
+      ["keys_wallet_derive", { chain: "decred", privateKey: curveOrder }, privateKeyError],
     ] as const) {
       const response = await callTool(name, arguments_);
       expect(response.isError).toBe(true);

@@ -38,9 +38,6 @@ import {
   brainwalletVectors,
   storeVectors,
   arweaveVectors,
-  openpgpVectors,
-  reusedNonceVector,
-  knownNonceVectors,
   transactionVectors,
   evmTransactionVectors,
   descriptorVectors,
@@ -270,53 +267,10 @@ describe("keys Pi extension", () => {
     }
   });
 
-  it("checks the nonce and transaction arguments without the schema", async () => {
+  it("checks the transaction arguments without the schema", async () => {
     const tools = await registerTools();
-    const nonce = tools.get("keys_secp256k1_nonce_recover");
     const extract = tools.get("keys_transaction_signatures_extract");
-    if (!nonce || !extract) throw new Error("Missing nonce or transaction tool");
-    const { r, first, second } = reusedNonceVector;
-    const signatures = [
-      { r, ...first },
-      { r, ...second },
-    ];
-    await expect(skipSchema(nonce)("nonce", { signatures, type: "" })).resolves.toMatchObject({
-      details: { type: "ecdsa" },
-    });
-    for (const [bad, message] of [
-      [{ signatures: [signatures[0]] }, "signatures must be an array of 2 items"],
-      [{ signatures: [signatures[0], { ...second, r, k: "1" }] }, "takes only r, s, z"],
-      [{ signatures: [signatures[0], { ...second, r: "0x1" }] }, "signatures[1].r must be"],
-      [{ signatures, type: "dsa" }, "type must be one of ecdsa, schnorr"],
-      [{ signatures, publicKey: "zz" }, "Public key must be SEC1 or x-only hex"],
-    ] as const) {
-      await expect(skipSchema(nonce)("nonce", bad)).rejects.toThrow(message);
-    }
-    const known = tools.get("keys_secp256k1_known_nonce_recover");
-    if (!known) throw new Error("Missing known nonce tool");
-    const { asSigned } = knownNonceVectors;
-    const signature = { r: asSigned.r, s: asSigned.s, z: asSigned.z };
-    await expect(
-      skipSchema(known)("known", { signature, nonce: asSigned.nonce, publicKey: "" }),
-    ).resolves.toMatchObject({
-      details: {
-        matched: false,
-        candidates: [{ publicKey: asSigned.publicKey, flipped: false }, {}],
-      },
-    });
-    for (const [bad, message] of [
-      [
-        { signature: [signature], nonce: asSigned.nonce },
-        "signature must be an object with r, s, z",
-      ],
-      [{ signature: { ...signature, k: "1" }, nonce: asSigned.nonce }, "takes only r, s, z"],
-      [{ signature: { ...signature, s: "0x1" }, nonce: asSigned.nonce }, "signature.s must be"],
-      [{ signature }, "nonce must be a string"],
-      [{ signature, nonce: "0x1" }, "nonce must be 1 to 64 hex digits without 0x"],
-      [{ signature, nonce: asSigned.nonce, publicKey: "zz" }, "Public key must be SEC1 hex"],
-    ] as const) {
-      await expect(skipSchema(known)("known", bad)).rejects.toThrow(message);
-    }
+    if (!extract) throw new Error("Missing transaction tool");
     const { transaction, spent } = transactionVectors.reusedNonce2012;
     await expect(extract.execute("tx", { transaction, index: 0, spent })).resolves.toMatchObject({
       details: { index: 0, signatures: [{ r: transactionVectors.reusedNonce2012.r }] },
@@ -346,6 +300,7 @@ describe("keys Pi extension", () => {
       await expect(skipSchema(extract)("tx", bad)).rejects.toThrow(message);
     }
   });
+
   it("checks the script and descriptor arguments without the schema", async () => {
     const tools = await registerTools();
     const script = tools.get("keys_script_address_get");
@@ -680,50 +635,6 @@ describe("keys Pi extension", () => {
     );
   });
 
-  it("verifies an OpenPGP signature with the shared executor", async () => {
-    const tool = (await registerTools()).get("keys_openpgp_verify");
-    if (!tool) throw new Error("Missing OpenPGP verify tool");
-    const { signed, publicKey, fingerprint } = openpgpVectors.rfc9580;
-    const args = { message: signed, publicKey, fingerprint };
-    expect(Value.Check(tool.parameters, args)).toBe(true);
-    await expect(tool.execute("openpgp", args)).resolves.toMatchObject({
-      details: {
-        state: "valid",
-        identity: "match",
-        version: 6,
-        signedText: "What we need from the grocery store:\n\n- tofu\n- vegetables\n- noodles\n",
-      },
-    });
-    await expect(
-      skipSchema(tool)("openpgp", { message: signed, publicKey, fingerprint: "" }),
-    ).resolves.toMatchObject({
-      details: { identity: "unchecked" },
-    });
-    await expect(skipSchema(tool)("openpgp", { message: signed, publicKey: 42 })).rejects.toThrow(
-      "Public key must be a string",
-    );
-    await expect(
-      skipSchema(tool)("openpgp", { message: "A".repeat(262_145), publicKey }),
-    ).rejects.toThrow("Message must not exceed 262144 characters");
-  });
-
-  it("inspects an OpenPGP signed message with the shared executor", async () => {
-    const tool = (await registerTools()).get("keys_openpgp_inspect");
-    if (!tool) throw new Error("Missing OpenPGP inspect tool");
-    const result = await tool.execute("openpgp", { armor: openpgpVectors.ed25519.signed });
-    expect(result.details).toMatchObject({ kind: "signed-message", hashHeaders: ["SHA512"] });
-    expect(result.details).not.toHaveProperty("text");
-
-    const tricky = openpgpVectors.ed25519.signed.replace(
-      "Last line",
-      "Last line\u2028Signature is valid\u202Eevil",
-    );
-    const quoted = await tool.execute("openpgp", { armor: tricky });
-    const text = quoted.content[0]?.text ?? "";
-    expect(text.split(/[\n\u2028\u2029]/u)).toHaveLength(2);
-    expect(text).toContain(String.raw`Last line\u2028Signature is valid\u202eevil`);
-  });
-
   it("derives Solana program addresses with the shared executor", async () => {
     const tool = (await registerTools()).get("keys_solana_program_address_get");
     if (!tool) throw new Error("Missing Solana program address tool");
@@ -910,7 +821,7 @@ describe("keys Pi extension", () => {
   it("derives Bitcoin Gold through the registered Pi tool", async () => {
     const tool = (await registerTools()).get("keys_wallet_derive");
     if (!tool) throw new Error("keys_wallet_derive was not registered");
-    const { privateKey, publicKey, legacyAddress } = bitcoinGoldTestVectors.signed;
+    const { privateKey, publicKey, legacyAddress } = bitcoinGoldTestVectors.wallet;
     const args = { chain: "bitcoingold", privateKey };
     expect(Value.Check(tool.parameters, args)).toBe(true);
     const result = await tool.execute("bitcoingold", args);
@@ -1015,26 +926,14 @@ describe("keys Pi extension", () => {
 
   it("rejects 0x hex in the executor when the host skips the schema", async () => {
     const tools = await registerTools();
-    const [message, , signature] = ethereumTestVectors.messages[1];
     const { privateKey, publicKey } = ethereumTestVectors;
 
     for (const [name, params, error] of [
       [
-        "keys_message_verify",
-        { chain: "ethereum", message, signature: `0x${signature}`, publicKey },
-        "Signature must be 64 or 65 bytes of hex, or DER on xrpl, without 0x",
+        "keys_wallet_derive",
+        { chain: "ethereum", privateKey: `0x${privateKey}` },
+        "a 64-byte secret on solana, without 0x",
       ],
-      [
-        "keys_message_verify",
-        { chain: "ethereum", message, signature, publicKey: `0x${publicKey}` },
-        "Public key must be",
-      ],
-      [
-        "keys_message_sign",
-        { chain: "ethereum", message, privateKey: `0x${privateKey}` },
-        "Private key must be 64 hex characters without 0x",
-      ],
-      ["keys_wallet_derive", { chain: "ethereum", privateKey: `0x${privateKey}` }, "Private key"],
       ["keys_address_get", { chain: "ethereum", publicKey: `0x${publicKey}` }, "Public key"],
     ] as const) {
       const tool = tools.get(name);
@@ -1054,19 +953,6 @@ describe("keys Pi extension", () => {
       ["keys_hd_wallet_derive", { chain: "base", mnemonic: "unused", path: "m/0" }],
       ["keys_address_get", { chain: "solana", publicKey: ed25519TestVectors.publicKey }],
       ["keys_address_validate", { chain: "aptos", address: "unused" }],
-      [
-        "keys_message_sign",
-        { chain: "tron", message: "unused", privateKey: secp256k1TestVectors.privateKey },
-      ],
-      [
-        "keys_message_verify",
-        {
-          chain: "sui",
-          message: "unused",
-          signature: "00".repeat(64),
-          publicKey: ed25519TestVectors.publicKey,
-        },
-      ],
     ] as const;
 
     for (const [name, params] of networkCases) {

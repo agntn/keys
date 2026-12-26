@@ -74,10 +74,6 @@ On testnet `getDerivationPath` writes coin type 1, the same `m/44'/1'/0'/0/0` zc
 
 WIF works without a Zcash entry. Zcash kept Bitcoin's `0x80` and `0xef`, so `decode(wif, { chain: "bitcoin" })` from `@agntn/keys/wif` reads a key exported from zcashd.
 
-## Signing
-
-zcashd signs under `"\x16Zcash Signed Message:\n"`, then does what Bitcoin does: compact size lengths, double SHA-256, secp256k1. Only the preamble differs, and that's enough for a Bitcoin signature to fail here. The tests take the signature from Zallet's `verifymessage` test, recover its key, check that `recoverMessageSigner` finds the same one, get Zallet's `t1` address back and verify it. `{ recovered: true }` writes that same base64 form.
-
 ## Where it lives
 
-`src/blockchains/zcash.ts` has the version bytes, the preamble and the address rules. It extends `AbstractBitcoinMessageBlockchain` in `src/utils/bitcoin.ts`, the part of the Bitcoin base with keys and signed messages and none of the address formats. The base58 helpers in `src/utils/address.ts` take one version byte, so the driver puts its two bytes on the hash itself.
+`src/blockchains/zcash.ts` has the version bytes and the address rules. It extends `AbstractBitcoinKeyBlockchain` in `src/utils/bitcoin.ts`, the part of the Bitcoin base with the keys and none of the address formats. The base58 helpers in `src/utils/address.ts` take one version byte, so the driver puts its two bytes on the hash itself.

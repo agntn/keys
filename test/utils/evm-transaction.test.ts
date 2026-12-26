@@ -3,7 +3,6 @@ import { type RlpInput, rlp } from "@agntn/encodings/rlp";
 import { keccak256 } from "@agntn/hashes";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { describe, expect, it } from "vite-plus/test";
-import { recoverReusedNonce } from "../../src/utils/secp256k1/index.ts";
 import { type EvmTransactionJson, recoverSigner } from "../../src/utils/transaction/index.ts";
 import { evmTransactionVectors } from "../fixtures.ts";
 
@@ -107,17 +106,19 @@ describe("recoverSigner", () => {
     }
   });
 
-  it("hands two signers with one r straight to recoverReusedNonce", () => {
+  it("gives r, s and z that solve for the key when two transactions share a nonce", () => {
     const pair = [0x11, 0x22].map((byte) =>
       recoverSigner(signType2(new Uint8Array(20).fill(byte), 0xc0ffeen)),
     );
     const [first, second] = pair;
     if (first === undefined || second === undefined) throw new Error("missing signer");
     expect(first.r).toBe(second.r);
-    expect(recoverReusedNonce([first, second])).toMatchObject({
-      privateKey: hex.encode(SECRET),
-      publicKey: hex.encode(secp256k1.getPublicKey(SECRET, true)),
-    });
+    const { Fn } = secp256k1.Point;
+    const [r, s1, s2, z1, z2] = [first.r, first.s, second.s, first.z, second.z].map((value) =>
+      Fn.create(BigInt(`0x${value}`)),
+    ) as [bigint, bigint, bigint, bigint, bigint];
+    const k = Fn.div(Fn.sub(z1, z2), Fn.sub(s1, s2));
+    expect(Fn.toBytes(Fn.div(Fn.sub(Fn.mul(s1, k), z1), r))).toEqual(SECRET);
   });
 
   it("reads JSON from a node that predates the type field, and skips the block fields", () => {

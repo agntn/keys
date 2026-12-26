@@ -51,7 +51,3 @@ bech32 decode, then the header byte has to match the driver's network, and the l
 ## Mnemonics
 
 `deriveHDWallet` throws. Cardano wallets follow CIP-1852, which starts from the BIP39 entropy and runs it through a different key derivation than BIP32 or SLIP-10. Faking it from the BIP39 seed would produce addresses that Daedalus, Lace, and Eternl have never heard of, and a library that quietly does that is worse than one that refuses. So it refuses. `deriveWallet` with a private key works, and that's the way in.
-
-## Signing
-
-Plain ed25519 over the message bytes, hex out. Not the CIP-8 envelope that dapps use for wallet login.

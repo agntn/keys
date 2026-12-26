@@ -37,7 +37,7 @@ export interface EvmAccessListEntry {
 
 /** Who signed an EVM transaction, with the r, s and z of the signature. */
 export interface TransactionSigner {
-  /** EIP-2718 type, 0 for legacy. Not `type`, which `recoverReusedNonce` reads as the scheme. */
+  /** EIP-2718 type, 0 for legacy. Not `type`, which `@agntn/signatures` reads as the scheme. */
   readonly transactionType: 0 | 1 | 2;
   /** Absent only for a legacy transaction from before EIP-155. */
   readonly chainId?: bigint;

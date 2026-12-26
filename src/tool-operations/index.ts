@@ -54,32 +54,14 @@ export type {
 } from "./bip39-words.ts";
 export { getAddress, validateAddress } from "./address.ts";
 export type { AddressDetails, AddressValidationDetails } from "./address.ts";
-export { signMessage, verifyMessage, recoverMessageSigner } from "./message.ts";
-export type {
-  SignatureDetails,
-  SignatureVerificationDetails,
-  MessageSignerDetails,
-} from "./message.ts";
-export { signBip322, verifyBip322 } from "./bip322.ts";
-export type { BIP322SignatureDetails, BIP322VerificationDetails } from "./bip322.ts";
-export { inspectOpenpgp, verifyOpenpgp } from "./openpgp.ts";
-export type { OpenPGPInspectionDetails, OpenPGPVerificationDetails } from "./openpgp.ts";
 export { getScriptAddress, deriveDescriptor } from "./script.ts";
 export type { ScriptAddressDetails, DescriptorDetails } from "./script.ts";
 export { parseBip44Path, generateBip44Path } from "./bip44.ts";
 export type { BIP44PathDetails } from "./bip44.ts";
 export { encodeWif, decodeWif } from "./wif.ts";
 export type { EncodedWIFDetails } from "./wif.ts";
-export {
-  convertPublicKey,
-  recoverSecp256k1KnownNonce,
-  recoverSecp256k1Nonce,
-} from "./secp256k1.ts";
-export type {
-  ConvertedPublicKeyDetails,
-  KnownNonceDetails,
-  RecoveredNonceDetails,
-} from "./secp256k1.ts";
+export { convertPublicKey } from "./secp256k1.ts";
+export type { ConvertedPublicKeyDetails } from "./secp256k1.ts";
 export { extractTransactionSignatures, recoverTransactionSigner } from "./transaction.ts";
 export type { TransactionSignaturesDetails, TransactionSignerDetails } from "./transaction.ts";
 export { inspectBip38, decryptBip38 } from "./bip38.ts";

@@ -16,9 +16,7 @@ import {
   generateBip44Path,
   getAddress,
   scanHdWallet,
-  signMessage,
   validateAddress,
-  verifyMessage,
 } from "../../src/tool-operations/index.ts";
 
 describe("Polkadot", () => {
@@ -56,9 +54,6 @@ describe("Polkadot", () => {
       expect(() => blockchain.getKeyPublic(sr.key.secret, { scheme: "ed25519" })).toThrow(
         "is an sr25519 key",
       );
-      expect(() =>
-        blockchain.signMessage(vector.message, { privateKey: sr.key.secret, scheme: "ed25519" }),
-      ).toThrow("is an sr25519 key");
     });
 
     it.each([["00"], ["00".repeat(48)]])("refuses an sr25519 key of %j", (privateKey) => {
@@ -124,97 +119,6 @@ describe("Polkadot", () => {
     });
   });
 
-  describe("Message signing", () => {
-    const { privateKey } = ed25519TestVectors;
-
-    it("signs ed25519 wrapped in <Bytes> like the polkadot.js extension", () => {
-      const signature = blockchain.signMessage(vector.message, { privateKey, scheme: "ed25519" });
-      expect(signature).toBe(vector.signature);
-    });
-
-    it("does not wrap a message twice", () => {
-      const wrapped = `<Bytes>${vector.message}</Bytes>`;
-      expect(blockchain.signMessage(wrapped, { privateKey, scheme: "ed25519" })).toBe(
-        vector.signature,
-      );
-    });
-
-    it("signs sr25519 by default, wrapped and with a fresh nonce each time", () => {
-      const first = blockchain.signMessage(vector.message, { privateKey });
-      const second = blockchain.signMessage(vector.message, { privateKey: sr.key.secret });
-      expect(first).not.toBe(second);
-      for (const signature of [first, second]) {
-        const options = { signature, publicKey: sr.key.publicKey, scheme: "sr25519" };
-        expect(blockchain.verifyMessage(vector.message, options)).toBe(true);
-        expect(blockchain.verifyMessage(`<Bytes>${vector.message}</Bytes>`, options)).toBe(true);
-      }
-    });
-
-    it("verifies polkadot.js sr25519 signatures, wrapped and raw", () => {
-      for (const signature of [sr.signature, sr.rawSignature]) {
-        expect(
-          blockchain.verifyMessage(vector.message, { signature, publicKey: sr.key.publicKey }),
-        ).toBe(true);
-      }
-      expect(
-        blockchain.verifyMessage(`${vector.message}!`, {
-          signature: sr.signature,
-          publicKey: sr.key.publicKey,
-        }),
-      ).toBe(false);
-    });
-
-    it("checks only the scheme it is told", () => {
-      const publicKey = ed25519TestVectors.publicKey;
-      const { signature } = vector;
-      expect(blockchain.verifyMessage(vector.message, { signature, publicKey })).toBe(true);
-      expect(
-        blockchain.verifyMessage(vector.message, { signature, publicKey, scheme: "sr25519" }),
-      ).toBe(false);
-      expect(
-        blockchain.verifyMessage(vector.message, {
-          signature: sr.signature,
-          publicKey: sr.key.publicKey,
-          scheme: "ed25519",
-        }),
-      ).toBe(false);
-    });
-
-    it("refuses the recovery byte on either scheme", () => {
-      expect(() => blockchain.signMessage(vector.message, { privateKey, recovered: true })).toThrow(
-        "secp256k1 only",
-      );
-    });
-
-    it("verifies the wrapped and the raw signature, nothing else", () => {
-      const key = ed25519TestVectors.publicKey;
-      expect(
-        blockchain.verifyMessage(vector.message, { signature: vector.signature, publicKey: key }),
-      ).toBe(true);
-      expect(
-        blockchain.verifyMessage(vector.message, {
-          signature: vector.rawSignature,
-          publicKey: key,
-        }),
-      ).toBe(true);
-      expect(
-        blockchain.verifyMessage(`${vector.message}!`, {
-          signature: vector.signature,
-          publicKey: key,
-        }),
-      ).toBe(false);
-      expect(
-        blockchain.verifyMessage(vector.message, {
-          signature: vector.signature,
-          publicKey: rootPublic,
-        }),
-      ).toBe(false);
-      expect(
-        blockchain.verifyMessage(vector.message, { signature: vector.signature, publicKey: "02" }),
-      ).toBe(false);
-    });
-  });
-
   describe("HD derivation", () => {
     it.each(sr.wallets)(
       "derives %s on sr25519 like polkadot.js",
@@ -271,12 +175,11 @@ describe("Polkadot", () => {
       },
     );
 
-    it("lands a soft path on one secret every time, which signs for its account", () => {
+    it("lands a soft path on one secret every time, the one behind its account", () => {
       const [path, publicKey] = sr.wallets[6];
       const first = blockchain.deriveHDWallet(mnemonic, { path });
       expect(blockchain.deriveHDWallet(mnemonic, { path })).toEqual(first);
-      const signature = blockchain.signMessage(vector.message, { privateKey: first.keys.private });
-      expect(blockchain.verifyMessage(vector.message, { signature, publicKey })).toBe(true);
+      expect(blockchain.getKeyPublic(first.keys.private)).toBe(publicKey);
     });
 
     it("takes the ///password of a Substrate URI as the passphrase", () => {
@@ -389,33 +292,6 @@ describe("Polkadot", () => {
       await expect(deriveWallet("solana", { privateKey: sr.hardSecret })).rejects.toThrow(
         "64 hex characters",
       );
-    });
-
-    it("sign under the scheme addressType names, sr25519 by default", async () => {
-      const privateKey = sr.hardSecret;
-      const [, [, publicKey]] = sr.wallets;
-      const { details } = await signMessage("polkadot", { message: vector.message, privateKey });
-      const check = { message: vector.message, signature: details.signature, publicKey };
-      expect((await verifyMessage("polkadot", check)).details.valid).toBe(true);
-      const ed = await signMessage("polkadot", {
-        message: vector.message,
-        privateKey: ed25519TestVectors.privateKey,
-        addressType: "ed25519",
-      });
-      expect(ed.details.signature).toBe(vector.signature);
-    });
-
-    it("refuse a signing scheme off polkadot, and a 64-byte key there", async () => {
-      await expect(
-        signMessage("bitcoin", {
-          message: vector.message,
-          privateKey: ed25519TestVectors.privateKey,
-          addressType: "segwit",
-        }),
-      ).rejects.toThrow("addressType picks the Polkadot scheme");
-      await expect(
-        signMessage("ethereum", { message: vector.message, privateKey: sr.hardSecret }),
-      ).rejects.toThrow("64 hex characters");
     });
 
     it("say why there is no path to generate or scan", async () => {

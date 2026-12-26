@@ -96,17 +96,6 @@ Trust Wallet and Coin Wallet stop at the account, so that's what `getDerivationP
 
 Tonkeeper's 24 words in `deriveHDWallet` fail BIP39's checksum. The error then points you at `deriveSeedWallet`, instead of just shrugging.
 
-## Signing a message
-
-Raw ed25519 over the message bytes, like Solana and NEAR.
-
-```js
-const signature = ton.signMessage("ton me", { privateKey: wallet.keys.private });
-ton.verifyMessage("ton me", { signature, publicKey: wallet.keys.public }); // true
-```
-
-That's what `sign` in `@ton/crypto` writes too. TON Connect's `signData` wraps the message in its own envelope first, so a wallet's `signData` signature won't check out here.
-
 ## Where these vectors come from
 
 The phrase and every address above come from `@ton/crypto` 3.3.0 and `@ton/ton` 16.3.0, frozen in the tests. Three deployed mainnet wallets back them up. Their keys came from `get_public_key` on chain, and keys lands on each account.

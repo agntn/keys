@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ed25519 } from "@noble/curves/ed25519.js";
-import { hex } from "@agntn/encodings/hex";
 import { stellarTestVectors } from "../fixtures";
 import Stellar from "../../src/blockchains/stellar";
 import { useBlockchain } from "../../src/blockchain";
@@ -59,44 +57,6 @@ describe("Stellar", () => {
       ["an empty string", ""],
     ])("rejects %s", (_label, address) => {
       expect(blockchain.validateAddress(address)).toBe(false);
-    });
-  });
-
-  describe("Message signing", () => {
-    it.each(vector.messages)(
-      "signs @stellar/stellar-sdk signMessage vector %#",
-      (message, digest, signature) => {
-        expect(
-          ed25519.verify(hex.decode(signature), hex.decode(digest), hex.decode(vector.publicKey)),
-        ).toBe(true);
-
-        expect(blockchain.signMessage(message, { privateKey: vector.privateKey })).toBe(signature);
-        expect(
-          blockchain.signMessage(new TextEncoder().encode(message), {
-            privateKey: vector.privateKey,
-          }),
-        ).toBe(signature);
-        expect(blockchain.verifyMessage(message, { signature, publicKey: vector.publicKey })).toBe(
-          true,
-        );
-        expect(
-          blockchain.verifyMessage(message + "!", { signature, publicKey: vector.publicKey }),
-        ).toBe(false);
-        expect(
-          blockchain.verifyMessage(message, { signature: "invalid", publicKey: vector.publicKey }),
-        ).toBe(false);
-      },
-    );
-
-    it("rejects a raw ed25519 signature over the message bytes", () => {
-      const [message, , signature] = vector.messages[1];
-      const raw = hex.encode(
-        ed25519.sign(new TextEncoder().encode(message), hex.decode(vector.privateKey)),
-      );
-      expect(raw).not.toBe(signature);
-      expect(
-        blockchain.verifyMessage(message, { signature: raw, publicKey: vector.publicKey }),
-      ).toBe(false);
     });
   });
 

@@ -1,6 +1,5 @@
 import {
   PRIVATE_KEY_SCHEMA_PATTERN,
-  SIGNING_KEY_SCHEMA_PATTERN,
   CHAIN_PUBLIC_KEY_SCHEMA_PATTERN,
   SEED_WORDS_SCHEMA_PATTERN,
   KDF_COST_LIMITS,
@@ -15,7 +14,8 @@ export function requiredString(value: unknown, name: string): string {
 
 export const PRIVATE_KEY_HEX = new RegExp(PRIVATE_KEY_SCHEMA_PATTERN, "u");
 
-const SIGNING_KEY_HEX = new RegExp(SIGNING_KEY_SCHEMA_PATTERN, "u");
+/** A Polkadot private key: 32 bytes, or 64 for a derived sr25519 account. */
+const POLKADOT_PRIVATE_KEY = /^(?:[0-9A-Fa-f]{64}){1,2}$/u;
 
 const CHAIN_PUBLIC_KEY = new RegExp(CHAIN_PUBLIC_KEY_SCHEMA_PATTERN, "u");
 
@@ -25,15 +25,15 @@ export const SEED_WORDS = new RegExp(SEED_WORDS_SCHEMA_PATTERN, "u");
 const MONERO_PUBLIC_KEY = /^[0-9A-Fa-f]{128}$/u;
 
 /** A hex argument: its name for the error, the schema's pattern and the form the error states. */
-export interface HexArgument {
+interface HexArgument {
   readonly name: string;
   readonly pattern: Readonly<RegExp>;
   readonly shape: string;
 }
 
 /**
- * Applies a schema's hex pattern for hosts that skip the schema, so a `0x` prefix fails as input
- * instead of reaching a verifier that reports it as a bad signature. The value is never echoed.
+ * Applies a schema's hex pattern for hosts that skip the schema, so a `0x` prefix fails as input.
+ * The value is never echoed.
  * @param value - Raw argument.
  * @param argument - Name, pattern and accepted form.
  * @returns {string} The argument unchanged.
@@ -46,29 +46,21 @@ export function hexArgument(value: unknown, argument: HexArgument): string {
 }
 
 /**
- * Reads a hex private key, on polkadot also the 64-byte sr25519 secret past a /soft junction.
+ * Reads a Polkadot private key, the 64-byte sr25519 secret past a /soft junction too.
  * @param value - Argument as the host passed it.
- * @param chain - Name of the chain the key belongs to.
  * @returns {string} The key as given.
  * @throws {TypeError} On any other shape.
  */
-export function chainPrivateKey(value: unknown, chain: string): string {
-  if (chain !== "polkadot") {
-    return hexArgument(value, {
-      name: "Private key",
-      pattern: PRIVATE_KEY_HEX,
-      shape: "64 hex characters",
-    });
-  }
+export function polkadotPrivateKey(value: unknown): string {
   return hexArgument(value, {
     name: "Private key",
-    pattern: SIGNING_KEY_HEX,
+    pattern: POLKADOT_PRIVATE_KEY,
     shape: "64 hex characters, or 128 for the sr25519 secret past a /soft junction,",
   });
 }
 
 /**
- * Reads the key for an address or a signature check, the `ed25519:` form on near only.
+ * Reads the key for an address, the `ed25519:` form on near only.
  * @param value - Argument as the host passed it.
  * @param chain - Name of the chain that reads the key.
  * @returns {string} The key as given.

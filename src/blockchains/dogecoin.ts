@@ -9,15 +9,13 @@ const NETWORK_PARAMS = {
 } as const;
 
 /**
- * Dogecoin P2PKH wallets in base58, such as `DSpgzjPyfQB6ZzeSbMWpaZiTTxGf2oBCs4`, and Core
- * message signatures under its own preamble. Dogecoin never activated SegWit, so it has no
- * bech32 and `legacy` is the only type it writes. Validation accepts P2PKH (`D`) and P2SH
- * (`9` and `A`).
+ * Dogecoin P2PKH wallets in base58, such as `DSpgzjPyfQB6ZzeSbMWpaZiTTxGf2oBCs4`. Dogecoin never
+ * activated SegWit, so it has no bech32 and `legacy` is the only type it writes. Validation
+ * accepts P2PKH (`D`) and P2SH (`9` and `A`).
  */
 export class Dogecoin extends AbstractBitcoinP2PKHBlockchain {
   override readonly name = "dogecoin";
   override readonly bip44 = BIP44.DOGECOIN;
-  protected override readonly messagePreamble = "\u0019Dogecoin Signed Message:\n";
 
   constructor(options?: Options) {
     super(options, { label: "Dogecoin", networks: NETWORK_PARAMS });

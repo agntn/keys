@@ -75,7 +75,7 @@ function spentOutput(value: unknown, position: number): { script: string; value:
  * @param position - Its place in the input, from 1
  * @returns {string} Its lines
  */
-export function signatureText(signature: Readonly<InputSignature>, position: number): string {
+function signatureText(signature: Readonly<InputSignature>, position: number): string {
   const key =
     signature.publicKey ?? "none of the keys in the input or the spent script verifies it";
   return [

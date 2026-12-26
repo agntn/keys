@@ -1,8 +1,5 @@
 import { expect, describe, it } from "vite-plus/test";
-import { secp256k1 } from "@noble/curves/secp256k1.js";
-import { hex } from "@agntn/encodings/hex";
-import { bip39TestVectors, tronTestVectors } from "../fixtures";
-import Ethereum from "../../src/blockchains/ethereum";
+import { bip39TestVectors } from "../fixtures";
 import Tron from "../../src/blockchains/tron";
 import { useBlockchain } from "../../src/blockchain";
 
@@ -111,88 +108,5 @@ describe("TRON Blockchain", () => {
         blockchain.deriveHDWallet(bip39TestVectors.mnemonic, { path: "m/44'/195'/0'/0/0" }).address,
       ).toBe("TUEZSdKsoDHQMeZwihtdoBiN46zxhGWYdH");
     });
-  });
-
-  describe("Message signing", () => {
-    const vector = tronTestVectors;
-
-    it.each(vector.messages)(
-      "signs TronWeb signMessageV2 vector %# over the same digest",
-      (message, digest, signatureWithV) => {
-        const signature = signatureWithV.slice(0, 128);
-        const publicKey = hex.decode(vector.publicKey);
-        expect(blockchain.signMessage(message, { privateKey: vector.privateKey })).toBe(signature);
-        expect(
-          blockchain.signMessage(new TextEncoder().encode(message), {
-            privateKey: vector.privateKey,
-          }),
-        ).toBe(signature);
-        expect(
-          secp256k1.verify(hex.decode(signature), hex.decode(digest), publicKey, {
-            prehash: false,
-          }),
-        ).toBe(true);
-        expect(blockchain.verifyMessage(message, { signature, publicKey: vector.publicKey })).toBe(
-          true,
-        );
-        expect(
-          blockchain.verifyMessage(message + "!", { signature, publicKey: vector.publicKey }),
-        ).toBe(false);
-        expect(
-          blockchain.verifyMessage(message, { signature: "invalid", publicKey: vector.publicKey }),
-        ).toBe(false);
-      },
-    );
-
-    it.each(vector.messages)(
-      "matches the whole TronWeb signature %# when asked for the recovery byte",
-      (message, _digest, signatureWithV) => {
-        const recovered = blockchain.signMessage(message, {
-          privateKey: vector.privateKey,
-          recovered: true,
-        });
-        expect(recovered).toBe(signatureWithV);
-        expect(hex.decode(recovered).length).toBe(65);
-        expect(
-          blockchain.verifyMessage(message, { signature: recovered, publicKey: vector.publicKey }),
-        ).toBe(true);
-      },
-    );
-
-    it("rejects a signature made under the Ethereum preamble", () => {
-      const [message] = vector.messages[1];
-      const ethereum = new Ethereum();
-      const signature = blockchain.signMessage(message, { privateKey: vector.privateKey });
-      const ethereumSignature = ethereum.signMessage(message, { privateKey: vector.privateKey });
-      expect(signature).not.toBe(ethereumSignature);
-      expect(
-        blockchain.verifyMessage(message, {
-          signature: ethereumSignature,
-          publicKey: vector.publicKey,
-        }),
-      ).toBe(false);
-      expect(ethereum.verifyMessage(message, { signature, publicKey: vector.publicKey })).toBe(
-        false,
-      );
-    });
-
-    it.each(vector.messages)(
-      "recovers the signer of TronWeb signature %# under TIP-191",
-      (message, digest, signatureWithV) => {
-        expect(
-          blockchain.getAddress(blockchain.recoverMessageSigner(message, signatureWithV).publicKey),
-        ).toBe(vector.address);
-        expect(
-          blockchain.getAddress(
-            blockchain.recoverDigestSigner(hex.decode(digest), signatureWithV).publicKey,
-          ),
-        ).toBe(vector.address);
-        expect(
-          blockchain.getAddress(
-            new Ethereum().recoverMessageSigner(message, signatureWithV).publicKey,
-          ),
-        ).not.toBe(new Ethereum().getAddress(vector.publicKey));
-      },
-    );
   });
 });

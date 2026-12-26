@@ -87,7 +87,7 @@ const withScriptSig = (scriptSig: string): string => {
   const inputs = unsigned2012.inputs.map((input, index) =>
     index === 0 ? { ...input, scriptSig: hex.decode(scriptSig) } : input,
   );
-  return hex.encode(serializeTransaction({ ...unsigned2012, inputs }, false));
+  return hex.encode(serializeTransaction({ ...unsigned2012, inputs }));
 };
 
 describe("decode", () => {
@@ -210,7 +210,7 @@ describe("extractSignatures", () => {
     const inputs = decoded.inputs.map((input, index) =>
       index === 0 ? { ...input, scriptSig } : input,
     );
-    const stretched = hex.encode(serializeTransaction({ ...decoded, inputs }, false));
+    const stretched = hex.encode(serializeTransaction({ ...decoded, inputs }));
     expect(extractSignatures(stretched, { index: 0, spent })).toEqual([original]);
   });
 
@@ -227,7 +227,7 @@ describe("extractSignatures", () => {
     const inputs = decoded.inputs.map((input, index) =>
       index === 0 ? { ...input, scriptSig: hex.decode(push) } : input,
     );
-    const transaction = hex.encode(serializeTransaction({ ...decoded, inputs }, false));
+    const transaction = hex.encode(serializeTransaction({ ...decoded, inputs }));
     const spent = [{ script: `${push}${hex.encode(tail)}`, value: 130000 }];
     const [signature] = extractSignatures(transaction, { index: 0, spent });
     expect(signature?.z).toBe(hex.encode(digest));
@@ -281,7 +281,7 @@ describe("extractSignatures", () => {
       scriptSig: new Uint8Array(0),
       witness: [],
     }));
-    const unsigned = hex.encode(serializeTransaction({ ...signed, inputs }, true));
+    const unsigned = hex.encode(serializeTransaction({ ...signed, inputs }));
     expect(extractSignatures(unsigned, { index: 0, spent: p2shP2wsh.spent })).toEqual([]);
     const native = [{ script: `0020${"00".repeat(32)}`, value: 1 }];
     expect(extractSignatures(unsigned, { index: 0, spent: native })).toEqual([]);

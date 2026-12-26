@@ -1,7 +1,7 @@
 ---
 title: Bitcoin Cash
 icon: i-token-bch
-description: Bitcoin's key and hash written as CashAddr. One address type and Bitcoin's message preamble. Base58 stays out on purpose.
+description: Bitcoin's key and hash written as CashAddr. One address type. Base58 stays out on purpose.
 ---
 
 ::chain-facts{driver="bitcoincash" curve="secp256k1" formats="legacy P2PKH in CashAddr" coin="145"}
@@ -87,10 +87,6 @@ bchChain.deriveHDWallet(mnemonic, { path: "m/44'/145'/0'/0/0" }).address;
 
 WIF is Bitcoin's too, prefix `0x80`. `encode(privateKey, { chain: "bitcoin" })` from `@agntn/keys/wif` gives the string a Bitcoin Cash wallet imports.
 
-## Signing
-
-Bitcoin Cash Node kept Bitcoin's `"\x18Bitcoin Signed Message:\n"`, so the digest is identical: compact size lengths, double SHA-256, secp256k1. A Bitcoin Cash signature and a Bitcoin signature over the same key and message are the same 64 bytes of `r||s` hex. Same story with `{ recovered: true }`: you get the base64 with a header byte, the string Bitcoin gives. `recoverMessageSigner` reads the key back, and `getAddress` turns it into the CashAddr.
-
 ## Where it lives
 
-`src/blockchains/bitcoincash.ts` has the prefixes and the address rules. It extends `AbstractCashAddrBlockchain` in `src/utils/bitcoin.ts`: CashAddr P2PKH under one prefix per network, on top of the keys and signed messages of the Bitcoin base. The CashAddr codec is in `src/utils/cashaddr.ts`, script addresses in `src/utils/script/`.
+`src/blockchains/bitcoincash.ts` has the prefixes and the address rules. It extends `AbstractCashAddrBlockchain` in `src/utils/bitcoin.ts`: CashAddr P2PKH under one prefix per network, on top of the keys of the Bitcoin base. The CashAddr codec is in `src/utils/cashaddr.ts`, script addresses in `src/utils/script/`.

@@ -59,10 +59,6 @@ decode(wif, { chain: "decred" }).privateKey;
 
 Decred WIF has its own layout: two prefix bytes, a scheme byte that's `0x00` for ECDSA, the key, and a single BLAKE-256 checksum. Only the compressed form exists, `compressed: false` throws.
 
-## Signing
-
-`"Decred Signed Message:\n"` with compact size lengths in front of the preamble and the message, one round of BLAKE-256, then secp256k1. 64 bytes of `r||s` in hex, verified with `verifyMessage` on the same driver. `{ recovered: true }` gives dcrd's base64 with a header byte, and both of dcrd's `verifymessage` vectors come out byte for byte. dcrd stops at header 34, so `recoverMessageSigner` throws on the BIP137 headers above it.
-
 ## Where it lives
 
 `src/blockchains/decred.ts`, all of it. It extends `AbstractBlockchain` directly, not the Bitcoin base, because nothing except the curve is shared.

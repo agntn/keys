@@ -40,12 +40,3 @@ export {
   subtractScalars,
 } from "@agntn/curves/secp256k1";
 export type { LiftedPoints, Scalar } from "@agntn/curves/secp256k1";
-export { recoverKnownNonce, recoverReusedNonce } from "./nonce.ts";
-export type {
-  KnownNonceKey,
-  KnownNonceOptions,
-  NonceRecoveryOptions,
-  NonceSignature,
-  NonceSignaturePair,
-  RecoveredNonceKey,
-} from "./nonce.ts";

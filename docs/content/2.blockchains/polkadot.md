@@ -87,7 +87,7 @@ They're the sr25519 party trick. A soft child's public key follows from its pare
 
 At the root and on `//hard` paths, it's the 32-byte mini secret. That's 64 hex characters, matching the "Secret seed" from `subkey inspect`. Nice, you can put them side by side.
 
-The first `/soft` junction leaves the seed behind. From there, it's 64 bytes: the key, then the nonce schnorrkel signs with. A later `//hard` junction keeps it at 64 bytes. Both forms go straight back into `deriveWallet` and `signMessage`.
+The first `/soft` junction leaves the seed behind. From there, it's 64 bytes: the key, then the nonce schnorrkel signs with. A later `//hard` junction keeps it at 64 bytes. Both forms go straight back into `deriveWallet`.
 
 polkadot.js rolls a fresh nonce on every soft step, so that second half never repeats there. Here it's pinned, and the same path gives the same secret twice. The key half and the address match polkadot.js either way.
 
@@ -103,24 +103,11 @@ Here's a fun one. The checksum never gets into the entropy. Twelve times `abando
 
 There's no BIP44 path to build, so `getDerivationPath()` throws. `keys_hd_wallet_scan` won't walk Polkadot either. Wallets name their own junctions, so there's no list to walk.
 
-## Signing
-
-`signMessage` wraps the message in `<Bytes>` and `</Bytes>` first. That's what the polkadot.js extension does in `signRaw`, so polkadot.js verifies what you get back. 64 bytes in hex, on either curve.
-
-```js
-const signature = polkadot.signMessage("Hello, Polkadot!", { privateKey });
-polkadot.verifyMessage("Hello, Polkadot!", { signature, publicKey }); // true
-```
-
-Sign the same message twice on sr25519 and you get two different signatures. That's the random nonce, not a bug. Both verify, so compare verdicts, not bytes. ed25519 with `scheme: "ed25519"` stays deterministic.
-
-`verifyMessage` takes a signature over the raw message too, like polkadot.js `signatureVerify`. Got one from a script that never wrapped anything? It still checks out. Without a `scheme` it tries sr25519 and ed25519, so either kind of account passes.
-
 ## Agents
 
 On `chain: "polkadot"` the `prefix` argument is the SS58 number as text, `"2"` for Kusama. `keys_hd_wallet_derive` takes junctions or `m` as its path, and `passphrase` is the URI password.
 
-`addressType` picks the curve on `keys_wallet_generate`, `keys_wallet_derive`, `keys_hd_wallet_derive` and `keys_message_sign`, sr25519 when you leave it out. Whatever the derived account hands back goes into `privateKey`: 64 hex characters on hard paths, 128 past a soft junction.
+`addressType` picks the curve on `keys_wallet_generate`, `keys_wallet_derive` and `keys_hd_wallet_derive`, sr25519 when you leave it out. Whatever the derived account hands back goes into `privateKey`: 64 hex characters on hard paths, 128 past a soft junction.
 
 ## Where it lives
 

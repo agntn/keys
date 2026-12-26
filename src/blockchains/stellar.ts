@@ -1,4 +1,4 @@
-import { crc16Xmodem, sha256 } from "@agntn/hashes";
+import { crc16Xmodem } from "@agntn/hashes";
 import { concatBytes } from "../utils/bytes.ts";
 import { base32 } from "@agntn/encodings/base32";
 import { BIP44 } from "../utils/bip44/index.ts";
@@ -6,13 +6,7 @@ import { getHardenedPath } from "../utils/bip44/paths.ts";
 import { decodeKeyPublic } from "../utils/ed25519.ts";
 import { AbstractEd25519Blockchain } from "../utils/ed25519-chains.ts";
 import { readPathOptions } from "../utils/options.ts";
-import type {
-  AddressType,
-  DerivationPathOptions,
-  KeyOptions,
-  SignMessageOptions,
-  VerifyMessageOptions,
-} from "../types.ts";
+import type { AddressType, DerivationPathOptions } from "../types.ts";
 
 /** SEP-23 StrKey address types: the version byte and the decoded length, checksum included. */
 const STRKEY_TYPES: Readonly<
@@ -24,9 +18,6 @@ const STRKEY_TYPES: Readonly<
 };
 
 const ACCOUNT_VERSION = 6 << 3;
-
-/** SEP-53 prefix, the one `Keypair.signMessage` in the Stellar SDK hashes under. */
-const MESSAGE_PREFIX = new TextEncoder().encode("Stellar Signed Message:\n");
 
 /**
  * Computes the CRC16-XModem checksum a StrKey carries in its last two bytes, little-endian.
@@ -47,16 +38,6 @@ function strKeyChecksum(payload: Uint8Array): Uint8Array {
 function encodeStrKey(version: number, payload: Uint8Array): string {
   const data = concatBytes(Uint8Array.from([version]), payload);
   return base32.encode(concatBytes(data, strKeyChecksum(data)), { padding: false });
-}
-
-/**
- * Digests a message the way SEP-53 does: SHA-256 over the prefix and the message bytes.
- * @param message - The message to digest
- * @returns {Uint8Array} The 32-byte digest every Stellar signer signs
- */
-function hashMessage(message: string | Uint8Array): Uint8Array {
-  const bytes = typeof message === "string" ? new TextEncoder().encode(message) : message;
-  return sha256(concatBytes(MESSAGE_PREFIX, bytes));
 }
 
 /**
@@ -115,26 +96,6 @@ export class Stellar extends AbstractEd25519Blockchain {
 
     const [low, high] = strKeyChecksum(decoded.subarray(0, -2));
     return decoded[type.bytes - 2] === low && decoded[type.bytes - 1] === high;
-  }
-
-  /**
-   * Signs the SEP-53 digest of the message, what the Stellar SDK's `signMessage` signs.
-   * @param message - The message to sign
-   * @param options - The private key as hex
-   * @returns {string} The 64-byte ed25519 signature as hex
-   */
-  override signMessage(
-    message: string | Uint8Array,
-    options: SignMessageOptions<KeyOptions>,
-  ): string {
-    return super.signMessage(hashMessage(message), options);
-  }
-
-  override verifyMessage(
-    message: string | Uint8Array,
-    options: VerifyMessageOptions<KeyOptions>,
-  ): boolean {
-    return super.verifyMessage(hashMessage(message), options);
   }
 }
 
