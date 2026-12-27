@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { hex } from "@agntn/encodings/hex";
 import {
+  encodeLegacyHash,
   hash160,
   generateAddressLegacy,
   validateAddressLegacy,
@@ -24,6 +25,29 @@ describe("Address utilities", () => {
   it("keeps a custom SegWit prefix out of the mainnet registry", () => {
     expect(generateAddressSegWit(testPublicKey, { hrp: "custom", witnessVersion: 0 })).toBe(
       "custom1q7lhf4defwy62pnx8du74p62daut53rev4mqr26",
+    );
+  });
+
+  it("keeps all twenty leading zero bytes in a Bitcoin key hash", () => {
+    expect(encodeLegacyHash(new Uint8Array(20), "p2pkh", { chain: "bitcoin" })).toBe(
+      "1111111111111111111114oLvT2",
+    );
+  });
+
+  it("selects both Litecoin prefixes by chain name", () => {
+    const network = { chain: "litecoin" };
+    expect(generateAddressLegacy(testPublicKey, network)).toBe(
+      "Lhpu17iD8dPJJNUkmeUEBf8m2u7gxQc5VS",
+    );
+    expect(generateAddressP2SH(testPublicKey, network)).toBe("MRFaL4BuRcPiEprFsmzDnQvAgbTTpukssX");
+  });
+
+  it("keeps explicit version bytes outside the mainnet registry", () => {
+    expect(generateAddressLegacy(testPublicKey, { bytesVersion: 0xff })).toBe(
+      "2mznkpbQr6yJfb6LgqVRCZcUcKKSxCs7CKW",
+    );
+    expect(generateAddressP2SH(testPublicKey, { bytesVersion: 0xff })).toBe(
+      "2muYEBKHxybPKtgS1tnGZC7iSi1GqeDGKHQ",
     );
   });
 

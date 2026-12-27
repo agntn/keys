@@ -251,7 +251,7 @@ export function decrypt(encrypted: string, passphrase: string): DecryptedBIP38 {
       : decryptEcMultiply(payload, { passphrase: password, hasLotSequence });
   if (!isSecretKey(privateKey)) throw new BIP38PassphraseError();
   const publicKey = publicKeyOf(privateKey, { compressed }).toHex();
-  const address = generateAddressLegacy(publicKey, { bytesVersion: 0x00 });
+  const address = generateAddressLegacy(publicKey, { chain: "bitcoin" });
   if (!equalBytes(addressHashOf(address), payload.slice(3, 7))) throw new BIP38PassphraseError();
   return {
     privateKey,
