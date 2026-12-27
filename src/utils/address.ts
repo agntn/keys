@@ -1,3 +1,4 @@
+import { encodeAddress, type DecodedAddress } from "@agntn/chains";
 import { ripemd160, sha256 } from "@agntn/hashes";
 import { secp256k1 as curve } from "@agntn/curves/secp256k1";
 import { bytesToNumberBE } from "./bytes.ts";
@@ -171,6 +172,43 @@ export function validateAddressP2SH(address: string, options: OptionsAddressP2SH
   return validateBase58Check(address, { bytesVersion: options.bytesVersion, prefix });
 }
 
+function segwitMainnet(hrp: string): string | undefined {
+  if (hrp === "bc") return "bitcoin";
+  if (hrp === "ltc") return "litecoin";
+  if (hrp === "btg") return "bitcoingold";
+  return undefined;
+}
+
+function witnessProgram(version: number, program: Uint8Array): DecodedAddress | undefined {
+  const { length } = program;
+  if (version === 0) {
+    if (length === 20) return { kind: "p2wpkh", payload: program.toHex() };
+    if (length === 32) return { kind: "p2wsh", payload: program.toHex() };
+    return undefined;
+  }
+  if (version !== 1 || length < 2 || length > 40) return undefined;
+  const payload = program.toHex();
+  if (length === 32) return { kind: "p2tr", payload };
+  if (payload === "4e73") return { kind: "p2a", payload };
+  return { kind: "witness", version, payload };
+}
+
+/**
+ * Leave custom prefixes, future versions and length errors to the original codec.
+ * @param program - Witness program, without the version
+ * @param options - Network prefix and witness version
+ * @returns {string} The Bech32 or Bech32m address
+ */
+export function encodeWitnessProgram(program: Uint8Array, options: OptionsAddressSegWit): string {
+  const { hrp, witnessVersion: version } = options;
+  const chain = segwitMainnet(hrp);
+  if (chain) {
+    const address = witnessProgram(version, program);
+    if (address) return encodeAddress(chain, address);
+  }
+  return segwit.encode(hrp, version, program);
+}
+
 /**
  * Generate SegWit (bech32 or bech32m) address for Bitcoin-like blockchains
  * @param keyPublic - The public key as a hex string
@@ -202,7 +240,7 @@ export function generateAddressSegWit(
     programBytes = hash160(bytesKeyPublic);
   }
 
-  return segwit.encode(options.hrp, options.witnessVersion, programBytes);
+  return encodeWitnessProgram(programBytes, options);
 }
 
 /**
