@@ -1,3 +1,4 @@
+import { encodeAddress } from "@agntn/chains";
 import { AbstractBlockchain } from "../blockchain.ts";
 import { BIP44 } from "./bip44/index.ts";
 import {
@@ -317,8 +318,11 @@ export abstract class AbstractCashAddrBlockchain extends AbstractBitcoinKeyBlock
   override getAddress(keyPublic: string, type = "legacy"): string {
     if (type !== "legacy") throw new RangeError(`${this.label} supports legacy P2PKH only`);
     decodePublicKey(keyPublic);
-    const bytesKeyPublic = Uint8Array.fromHex(keyPublic);
-    return encodeCashAddr(hash160(bytesKeyPublic), { prefix: this.prefix, type: 0 });
+    const hash = hash160(Uint8Array.fromHex(keyPublic));
+    if (this.prefix === "bitcoincash" || this.prefix === "ecash") {
+      return encodeAddress(this.prefix, { kind: "p2pkh", payload: hash.toHex() });
+    }
+    return encodeCashAddr(hash, { prefix: this.prefix, type: 0 });
   }
 
   /**

@@ -13,6 +13,9 @@ catalogs:
       specifier: 1.4.0
       version: 1.4.0
   deps:
+    '@agntn/chains':
+      specifier: 0.6.2
+      version: 0.6.2
     '@agntn/ciphers':
       specifier: 0.8.2
       version: 0.8.2
@@ -153,6 +156,9 @@ importers:
 
   .:
     dependencies:
+      '@agntn/chains':
+        specifier: catalog:deps
+        version: 0.6.2(@earendil-works/pi-coding-agent@0.99.2(@aws-sdk/credential-provider-node@3.972.89)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.7))(@smithy/signature-v4@5.7.4)(supports-color@10.2.2)(ws@8.22.0)(zod@4.6.7))(@oh-my-pi/pi-coding-agent@18.22.2)(ai@7.0.184(zod@4.6.7))(zod@4.6.7)
       '@agntn/ciphers':
         specifier: catalog:deps
         version: 0.8.2(@earendil-works/pi-coding-agent@0.99.2(@aws-sdk/credential-provider-node@3.972.89)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.7))(@smithy/signature-v4@5.7.4)(supports-color@10.2.2)(ws@8.22.0)(zod@4.6.7))(@oh-my-pi/pi-coding-agent@18.22.2)(ai@7.0.184(zod@4.6.7))(zod@4.6.7)
@@ -301,6 +307,19 @@ importers:
         version: 4.152.0(@types/node@26.6.6)
 
 packages:
+
+  '@agntn/chains@0.6.2':
+    resolution: {integrity: sha512-bH1YsIn5GY+456oIPISFdZI3wb+fWvWBNjMiNfvuGI4DUNfpRyRTURes8YAwy9jMCaYSFfxVMIq8njITRjcVLw==}
+    engines: {node: '>=26'}
+    hasBin: true
+    peerDependencies:
+      '@earendil-works/pi-coding-agent': '>=0.84.2 <2'
+      ai: '>=7.0.0 <8'
+    peerDependenciesMeta:
+      '@earendil-works/pi-coding-agent':
+        optional: true
+      ai:
+        optional: true
 
   '@agntn/ciphers@0.8.2':
     resolution: {integrity: sha512-F+Jf+jzt2rKBqKiKGSND1pSjQ73qiua8KIKCwulwJPyOzSBP8/M2QAAdD8h8+omsZLHQDr3bvVknBpsTVIaAPw==}
@@ -9239,6 +9258,21 @@ packages:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
 snapshots:
+
+  '@agntn/chains@0.6.2(@earendil-works/pi-coding-agent@0.99.2(@aws-sdk/credential-provider-node@3.972.89)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.7))(@smithy/signature-v4@5.7.4)(supports-color@10.2.2)(ws@8.22.0)(zod@4.6.7))(@oh-my-pi/pi-coding-agent@18.22.2)(ai@7.0.184(zod@4.6.7))(zod@4.6.7)':
+    dependencies:
+      '@agntn/encodings': 0.2.2(@earendil-works/pi-coding-agent@0.99.2(@aws-sdk/credential-provider-node@3.972.89)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.7))(@smithy/signature-v4@5.7.4)(supports-color@10.2.2)(ws@8.22.0)(zod@4.6.7))(@oh-my-pi/pi-coding-agent@18.22.2)(ai@7.0.184(zod@4.6.7))(zod@4.6.7)
+      '@agntn/hashes': 0.7.3(@earendil-works/pi-coding-agent@0.99.2(@aws-sdk/credential-provider-node@3.972.89)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.7))(@smithy/signature-v4@5.7.4)(supports-color@10.2.2)(ws@8.22.0)(zod@4.6.7))(@oh-my-pi/pi-coding-agent@18.22.2)(ai@7.0.184(zod@4.6.7))(zod@4.6.7)
+      '@agntn/tools': 0.4.2(@earendil-works/pi-coding-agent@0.99.2(@aws-sdk/credential-provider-node@3.972.89)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.7))(@smithy/signature-v4@5.7.4)(supports-color@10.2.2)(ws@8.22.0)(zod@4.6.7))(@modelcontextprotocol/server@2.4.0)(@oh-my-pi/pi-coding-agent@18.22.2)(ai@7.0.184(zod@4.6.7))(zod@4.6.7)
+      '@modelcontextprotocol/server': 2.4.0
+    optionalDependencies:
+      '@earendil-works/pi-coding-agent': 0.99.2(@aws-sdk/credential-provider-node@3.972.89)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.7))(@smithy/signature-v4@5.7.4)(supports-color@10.2.2)(ws@8.22.0)(zod@4.6.7)
+      ai: 7.0.184(zod@4.6.7)
+    transitivePeerDependencies:
+      - '@oh-my-pi/pi-coding-agent'
+      - '@opencode/plugin'
+      - h3-mcp
+      - zod
 
   '@agntn/ciphers@0.8.2(@earendil-works/pi-coding-agent@0.99.2(@aws-sdk/credential-provider-node@3.972.89)(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.6.7))(@smithy/signature-v4@5.7.4)(supports-color@10.2.2)(ws@8.22.0)(zod@4.6.7))(@oh-my-pi/pi-coding-agent@18.22.2)(ai@7.0.184(zod@4.6.7))(zod@4.6.7)':
     dependencies:

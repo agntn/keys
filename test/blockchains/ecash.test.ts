@@ -1,3 +1,4 @@
+import { encodeAddress } from "@agntn/chains";
 import { hex } from "@agntn/encodings/hex";
 import { describe, expect, it } from "vite-plus/test";
 import { blockchains, getBlockchainPath } from "../../src/index.ts";
@@ -24,6 +25,20 @@ describe("eCash", () => {
     expect(() => new ECash({ network: "regtest" })).toThrow(
       "eCash supports mainnet and testnet only",
     );
+  });
+
+  it("keeps the two mainnets apart even when both key hashes are zero", () => {
+    const keyHash = { kind: "p2pkh", payload: "00".repeat(20) } as const;
+    const bch = encodeAddress("bitcoincash", keyHash);
+    const xec = encodeAddress("ecash", keyHash);
+    expect(bch).toBe(`bitcoincash:${"q".repeat(34)}fnhks603`);
+    expect(xec).toBe(`ecash:${"q".repeat(34)}s7ratqfx`);
+    const bitcoinCash = new BitcoinCash();
+    const ecash = new ECash();
+    expect(bitcoinCash.validateAddress(bch)).toBe(true);
+    expect(ecash.validateAddress(xec)).toBe(true);
+    expect(bitcoinCash.validateAddress(xec.slice("ecash:".length))).toBe(false);
+    expect(ecash.validateAddress(bch.slice("bitcoincash:".length))).toBe(false);
   });
 
   it("writes the P2PKH address Bitcoin ABC gives the key's hash", () => {
