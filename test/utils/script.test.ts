@@ -1,12 +1,32 @@
 import { hex } from "@agntn/encodings/hex";
 import { describe, expect, it } from "vite-plus/test";
 import { address, multisig } from "../../src/utils/script/index.ts";
+import { segwitAddress } from "../../src/utils/script/script.ts";
 import { cashMultisigVector, multisigVector } from "../fixtures.ts";
 
 const [g, double] = multisigVector.keys;
 const types = ["p2sh", "p2wsh", "p2sh-p2wsh"] as const;
 const uncompressedKey =
   "04a34b99f22c790c4e36b2b3c2c35a36db06226e41c692fc82b8b56ac1c540c5bd5b8dec5235a0fa8722476c7709c02559e3aa73aa03918ba2d492eea75abea235";
+
+describe("Bitcoin witness programs", () => {
+  it.each([
+    [1, "4e73", "bc1pfeessrawgf"],
+    [1, "4e74", "bc1pfe6q5vy3qs"],
+    [2, "4e73", "bc1zfeesuqhy82"],
+  ] as const)(
+    "only treats the exact v1 anchor as an anchor (v%i, %s)",
+    (version, program, expected) => {
+      expect(segwitAddress(hex.decode(program), { network: "mainnet", version })).toBe(expected);
+    },
+  );
+
+  it("keeps the codec's length error for a short v0 program", () => {
+    expect(() => segwitAddress(new Uint8Array(2), { network: "mainnet", version: 0 })).toThrow(
+      "version 0 program of 2 bytes is not 20 or 32",
+    );
+  });
+});
 
 describe("Multisig scripts", () => {
   it("writes the 2-of-2 of G and 2G that Core decodes", () => {

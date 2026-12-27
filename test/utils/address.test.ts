@@ -21,6 +21,12 @@ describe("Address utilities", () => {
     });
   });
 
+  it("keeps a custom SegWit prefix out of the mainnet registry", () => {
+    expect(generateAddressSegWit(testPublicKey, { hrp: "custom", witnessVersion: 0 })).toBe(
+      "custom1q7lhf4defwy62pnx8du74p62daut53rev4mqr26",
+    );
+  });
+
   describe("Legacy addresses (P2PKH)", () => {
     it("should generate a valid Legacy address with correct version byte", () => {
       const address = generateAddressLegacy(testPublicKey, { bytesVersion: 0x00 });

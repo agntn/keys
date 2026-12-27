@@ -1,6 +1,5 @@
 import { sha256 } from "@agntn/hashes";
-import { segwit } from "@agntn/encodings/bech32";
-import { hash160 } from "../address.ts";
+import { encodeWitnessProgram, hash160 } from "../address.ts";
 import { concatBytes } from "../bytes.ts";
 import { BITCOIN_CASH_PREFIXES, encodeCashAddr } from "../cashaddr.ts";
 import { encodeBase58Check } from "../encoding.ts";
@@ -154,7 +153,10 @@ export function segwitAddress(
   options: { readonly version: number; readonly network: ScriptNetwork },
 ): string {
   const { version, network } = options;
-  return segwit.encode(SCRIPT_NETWORKS[network].hrp, version, program);
+  return encodeWitnessProgram(program, {
+    hrp: SCRIPT_NETWORKS[network].hrp,
+    witnessVersion: version,
+  });
 }
 
 /**
