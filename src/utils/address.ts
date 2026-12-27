@@ -67,7 +67,7 @@ export type OptionsAddressVersioned = {
   readonly bytesVersion: number;
 };
 
-// Use the unified type for both legacy and P2SH addresses
+type LegacyNetwork = { readonly chain: string } | OptionsAddressVersioned;
 export type OptionsAddressLegacy = OptionsAddressVersioned;
 export type OptionsAddressP2SH = OptionsAddressVersioned;
 
@@ -98,22 +98,28 @@ export function createVersionedHash(hash: Uint8Array, bytesVersion: number): Uin
 }
 
 /**
- * Generate Legacy (P2PKH) address for Bitcoin-like blockchains
- * @param keyPublic - The public key as a hex string
- * @param options - Options for address generation with version byte
- * @returns {string} Legacy address
+ * Mainnets go by name. A version byte alone can't tell Bitcoin from Bitcoin SV.
+ * @param hash - HASH160 of the key or redeem script
+ * @param kind - What the hash pays to
+ * @param network - Mainnet chain or explicit version byte
+ * @returns {string} The Base58Check address
  */
-export function generateAddressLegacy(keyPublic: string, options: OptionsAddressLegacy): string {
-  const bytesKeyPublic = publicKeyBytes(keyPublic);
+export function encodeLegacyHash(
+  hash: Uint8Array,
+  kind: "p2pkh" | "p2sh",
+  network: LegacyNetwork,
+): string {
+  if ("chain" in network) return encodeAddress(network.chain, { kind, payload: hash.toHex() });
+  return encodeBase58Check(createVersionedHash(hash, network.bytesVersion));
+}
 
-  // Hash the public key with hash160 (RIPEMD160(SHA256(pubkey)))
-  const hashPubKey = hash160(bytesKeyPublic);
-
-  // Create versioned hash
-  const hashVersioned = createVersionedHash(hashPubKey, options.bytesVersion);
-
-  // Encode with Base58Check
-  return encodeBase58Check(hashVersioned);
+/**
+ * @param keyPublic - SEC1 public key in hex
+ * @param network - Mainnet chain or explicit version byte
+ * @returns {string} The P2PKH address
+ */
+export function generateAddressLegacy(keyPublic: string, network: LegacyNetwork): string {
+  return encodeLegacyHash(hash160(publicKeyBytes(keyPublic)), "p2pkh", network);
 }
 
 /**
@@ -131,31 +137,15 @@ export function validateAddressLegacy(address: string, options: OptionsAddressLe
 }
 
 /**
- * Generate P2SH address for Bitcoin-like blockchains
- * @param keyPublic - The public key as a hex string
- * @param options - Options for address generation with version byte
- * @returns {string} P2SH address
+ * @param keyPublic - Compressed SEC1 public key in hex
+ * @param network - Mainnet chain or explicit version byte
+ * @returns {string} The P2SH address of the P2WPKH redeem script
  */
-export function generateAddressP2SH(keyPublic: string, options: OptionsAddressP2SH): string {
-  const bytesKeyPublic = publicKeyBytes(keyPublic, true);
-
-  // Hash the public key with hash160 (RIPEMD160(SHA256(pubkey)))
-  const hashPubKey = hash160(bytesKeyPublic);
-
-  // Create redeem script (simplification, real P2SH would be more complex)
-  const redeemScript = new Uint8Array(hashPubKey.length + 2);
-  redeemScript[0] = 0x00; // OP_0
-  redeemScript[1] = 0x14; // 20 bytes length
-  redeemScript.set(hashPubKey, 2);
-
-  // Hash the redeem script
-  const hashRedeemScript = hash160(redeemScript);
-
-  // Create versioned hash
-  const hashVersioned = createVersionedHash(hashRedeemScript, options.bytesVersion);
-
-  // Encode with Base58Check
-  return encodeBase58Check(hashVersioned);
+export function generateAddressP2SH(keyPublic: string, network: LegacyNetwork): string {
+  const redeemScript = new Uint8Array(22);
+  redeemScript[1] = 0x14;
+  redeemScript.set(hash160(publicKeyBytes(keyPublic, true)), 2);
+  return encodeLegacyHash(hash160(redeemScript), "p2sh", network);
 }
 
 /**

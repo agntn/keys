@@ -1,7 +1,6 @@
 import { sha256 } from "@agntn/hashes";
-import { hash160, taggedHash } from "../address.ts";
+import { encodeLegacyHash, hash160, taggedHash } from "../address.ts";
 import { concatBytes } from "../bytes.ts";
-import { encodeBase58Check } from "../encoding.ts";
 import { HARDENED_OFFSET } from "../hd-index.ts";
 import { MAX_MULTISIG_KEYS, MAX_P2SH_SCRIPT_SIZE } from "../script/limits.ts";
 import {
@@ -162,13 +161,13 @@ function joined(
 
 /**
  * The script `pkh` writes for a key.
- * @param key - The key as the script holds it
+ * @param hash - HASH160 of the serialized public key
  * @returns {Uint8Array} `OP_DUP OP_HASH160 <hash> OP_EQUALVERIFY OP_CHECKSIG`
  */
-function pkhScript(key: Uint8Array): Uint8Array {
+function pkhScript(hash: Uint8Array): Uint8Array {
   return concatBytes(
     Uint8Array.of(OP.DUP, OP.HASH160),
-    pushOf(hash160(key)),
+    pushOf(hash),
     Uint8Array.of(OP.EQUALVERIFY, OP.CHECKSIG),
   );
 }
@@ -213,7 +212,7 @@ function innerScript(text: string, scope: KeyScope): Part {
     );
   }
   if (name === "pkh") {
-    return mapped(singleKey(args, { name, context, network }), pkhScript);
+    return mapped(singleKey(args, { name, context, network }), (key) => pkhScript(hash160(key)));
   }
   if (name === "multi" || name === "sortedmulti") {
     const [threshold, keys] = multisigArguments(args, { name, context, network });
@@ -364,10 +363,8 @@ function top(
       at: (index) => {
         const hash = hash160(key.at(index));
         return {
-          script: pkhScript(key.at(index)),
-          address: encodeBase58Check(
-            concatBytes(Uint8Array.of(SCRIPT_NETWORKS[network].p2pkh), hash),
-          ),
+          script: pkhScript(hash),
+          address: encodeLegacyHash(hash, "p2pkh", SCRIPT_NETWORKS[network].p2pkh),
         };
       },
     };

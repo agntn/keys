@@ -1,8 +1,7 @@
 import { sha256 } from "@agntn/hashes";
-import { encodeWitnessProgram, hash160 } from "../address.ts";
+import { encodeLegacyHash, encodeWitnessProgram, hash160 } from "../address.ts";
 import { concatBytes } from "../bytes.ts";
 import { BITCOIN_CASH_PREFIXES, encodeCashAddr } from "../cashaddr.ts";
-import { encodeBase58Check } from "../encoding.ts";
 import { assertOptions } from "../options.ts";
 import { decodePublicKey } from "../secp256k1/public.ts";
 import { pushOf } from "../transaction/script.ts";
@@ -44,10 +43,10 @@ export interface MultisigOptions {
   readonly sorted?: boolean;
 }
 
-/** Address version bytes and the bech32 prefix of each network. */
+/** Only testnet needs explicit Base58 versions. */
 export const SCRIPT_NETWORKS = {
-  mainnet: { p2pkh: 0x00, p2sh: 0x05, hrp: "bc" },
-  testnet: { p2pkh: 0x6f, p2sh: 0xc4, hrp: "tb" },
+  mainnet: { p2pkh: { chain: "bitcoin" }, p2sh: { chain: "bitcoin" }, hrp: "bc" },
+  testnet: { p2pkh: { bytesVersion: 0x6f }, p2sh: { bytesVersion: 0xc4 }, hrp: "tb" },
 } as const;
 
 /** CashAddr type of a script hash, 20 or 32 bytes long. */
@@ -137,9 +136,7 @@ export function multisig(publicKeys: readonly string[], options: MultisigOptions
  * @returns {string} The base58 address
  */
 export function p2shAddress(script: Uint8Array, network: ScriptNetwork): string {
-  return encodeBase58Check(
-    concatBytes(Uint8Array.of(SCRIPT_NETWORKS[network].p2sh), hash160(script)),
-  );
+  return encodeLegacyHash(hash160(script), "p2sh", SCRIPT_NETWORKS[network].p2sh);
 }
 
 /**

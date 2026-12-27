@@ -172,14 +172,20 @@ export abstract class AbstractBitcoinBlockchain extends AbstractBitcoinKeyBlockc
     }
 
     if (type === "p2sh") {
-      return generateAddressP2SH(keyPublic, {
-        bytesVersion: this.params.bytesVersionP2SH,
-      });
+      return generateAddressP2SH(
+        keyPublic,
+        this.network === "mainnet"
+          ? { chain: this.name }
+          : { bytesVersion: this.params.bytesVersionP2SH },
+      );
     }
 
-    return generateAddressLegacy(keyPublic, {
-      bytesVersion: this.params.bytesVersionP2PKH,
-    });
+    return generateAddressLegacy(
+      keyPublic,
+      this.network === "mainnet"
+        ? { chain: this.name }
+        : { bytesVersion: this.params.bytesVersionP2PKH },
+    );
   }
 
   /**
@@ -264,7 +270,12 @@ export abstract class AbstractBitcoinP2PKHBlockchain extends AbstractBitcoinKeyB
    */
   override getAddress(keyPublic: string, type = "legacy"): string {
     if (type !== "legacy") throw new RangeError(`${this.label} supports legacy P2PKH only`);
-    return generateAddressLegacy(keyPublic, { bytesVersion: this.params.bytesVersionP2PKH });
+    return generateAddressLegacy(
+      keyPublic,
+      this.network === "mainnet"
+        ? { chain: this.name }
+        : { bytesVersion: this.params.bytesVersionP2PKH },
+    );
   }
 
   /**
