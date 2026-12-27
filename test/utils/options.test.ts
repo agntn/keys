@@ -5,11 +5,8 @@ import { recoverParent } from "../../src/utils/bip32/index.ts";
 import * as bip39 from "../../src/utils/bip39/index.ts";
 import { getPath } from "../../src/utils/bip44/index.ts";
 import { deriveOldMasterPublicKey, deriveOldPublicKey } from "../../src/utils/electrum/index.ts";
-import * as script from "../../src/utils/script/index.ts";
 import { deriveHDKey, getMasterKeyFromSeed } from "../../src/utils/slip10/index.ts";
 import { encrypt } from "../../src/utils/store/index.ts";
-import { extractSignatures } from "../../src/utils/transaction/index.ts";
-import { multisigVector, transactionVectors } from "../fixtures.ts";
 
 const mnemonic =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
@@ -32,9 +29,6 @@ const positionalCalls: [string, (...args: readonly never[]) => unknown, unknown[
   ["slip10 deriveHDKey", deriveHDKey, [master, "m/0'", false]],
   ["deriveOldPublicKey", deriveOldPublicKey, [masterPublicKey, 0, 5]],
   ["recoverParent", recoverParent, [xpub, new Uint8Array(32).fill(1), 0]],
-  ["multisig", script.multisig, [2, multisigVector.keys]],
-  ["script address", script.address, [Uint8Array.of(0x51), "p2wsh"]],
-  ["extractSignatures", extractSignatures, [transactionVectors.reusedNonce2012.transaction, 0, []]],
 ];
 
 const names = Object.keys(blockchains) as (keyof typeof blockchains)[];

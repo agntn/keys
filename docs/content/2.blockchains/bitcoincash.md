@@ -53,10 +53,10 @@ Base58 is refused even though the node still takes it. Its bytes say Bitcoin, an
 
 ## Multisig and other scripts
 
-The driver knows one key at a time. A multisig goes through `@agntn/keys/script`, same as on [Bitcoin](/blockchains/bitcoin#multisig-and-other-scripts), only with the chain named:
+The driver knows one key at a time. A multisig goes through [@agntn/transactions](https://github.com/agntn/transactions), same as on [Bitcoin](/blockchains/bitcoin#multisig-and-other-scripts), only with the chain named:
 
 ```js
-import { address, multisig } from "@agntn/keys/script";
+import { address, multisig } from "@agntn/transactions/bitcoin/script";
 
 const one = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"; // public key of 1
 const two = "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"; // public key of 2
@@ -72,7 +72,7 @@ One script, two addresses, and both can be spent. `p2sh` is the 20 byte HASH160 
 
 Leave `chain` out of the `p2sh` call and a `3...` address comes back: the same 20 bytes, dressed for Bitcoin.
 
-Bitcoin stops a P2SH script at 520 bytes. Here it's 9,997, an odd number with a boring reason. The node caps the whole `scriptSig` at 10,000 and pushing the script costs 3. `p2wsh` throws, because there's no segwit to wrap. Agents get both addresses from `keys_script_address_get` with `chain: "bitcoincash"`.
+Bitcoin stops a P2SH script at 520 bytes. Here it's 9,997, an odd number with a boring reason. The node caps the whole `scriptSig` at 10,000 and pushing the script costs 3. `p2wsh` throws, because there's no segwit to wrap. Agents get both addresses from `transactions_script_address_get` with `chain: "bitcoincash"`.
 
 ## Mnemonics
 

@@ -82,33 +82,17 @@ Version `0x80` on mainnet, `0xef` on testnet, a trailing `0x01` when the public 
 
 ## Reading r, s and z out of a transaction
 
-ECDSA has one rule. Every signature gets a fresh nonce. Reuse it once and the key is gone. Two signatures with the same `r` over different digests, a bit of algebra, done. Sounds rare? Transaction `9ec4bc49...` from 2012 signs both of its inputs with one `r`.
-
-The algebra is the easy part. The real work is `z`, the sighash each signature signs. `@agntn/keys/transaction` reads it out of the raw transaction:
-
-```js
-import { extractSignatures } from "@agntn/keys/transaction";
-
-const p2pkh = "76a91470792fb74a5df745bac07df6fe020f871cbb293b88ac";
-const spent = [{ script: p2pkh, value: 130000 }, { script: p2pkh, value: 20000 }];
-const [first] = extractSignatures(rawTx, { index: 0, spent });
-const [second] = extractSignatures(rawTx, { index: 1, spent });
-// both: { type: "ecdsa", r: "d47ce4c0...", s, z, hashType: 1, publicKey: "04dbd0c6..." }
-```
-
-`spent` is what each input spends. Grab the script and the value from any explorer. Legacy, SegWit v0 and Taproot key path all work, with every hash type. That 2012 transaction even has DER from before BIP66, and it reads fine. Taproot wants every spent output, unless it signs with `ANYONECANPAY`. Script paths and `OP_CODESEPARATOR` get refused, not guessed.
-
-Same `r` twice? Hand both objects to `recoverReusedNonce` from `@agntn/signatures/secp256k1` as they are. It does the algebra. Agents read a transaction with `keys_transaction_signatures_extract`. The next step is `signatures_secp256k1_nonce_recover` in [@agntn/signatures](https://github.com/agntn/signatures).
+For a signed input use `extractSignatures` from `@agntn/transactions/bitcoin`. You'll need the output it spends too. Agents get `transactions_signatures_extract` from [@agntn/transactions](https://github.com/agntn/transactions).
 
 ## Multisig and other scripts
 
-One key, one address. Easy. But a 2-of-2? Or a bounty that publishes its `redeemScript`? Those pay to a script, not a key. `@agntn/keys/script` builds the script and hashes it into an address:
+A 2-of-2 pays to a script. Which of the two keys do you pass to `getAddress`? Neither. Build the script with both:
 
 ```js
-import { address, multisig } from "@agntn/keys/script";
+import { address, multisig } from "@agntn/transactions/bitcoin/script";
 
-const one = "0279be66...f81798"; // the public key of 1, the generator
-const two = "02c6047f...709ee5"; // the public key of 2
+const one = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
+const two = "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5";
 
 const script = multisig([one, two], { threshold: 2 }); // OP_2 <one> <two> OP_2 OP_CHECKMULTISIG
 address(script, { addressType: "p2wsh" }); // "bc1qnwvyc7aw8m7acw3lpgs0lqdlaz0drls8luf72cs5nmn9f0kcghdse7d78q"
@@ -118,26 +102,23 @@ address(script, { addressType: "p2sh-p2wsh" }); // "3FN44kGaMLLdhxsFgedfBBzjwUtZ
 
 Order matters. Same keys, other order, other address. Add `sorted: true` next to the threshold and the keys line up by their bytes, as BIP67 and `sortedmulti` want. Any other script goes in as bytes. P2SH stops at 520 bytes, the witness types at 10,000. A bigger script throws. No address nobody can spend.
 
-Bitcoin Cash writes script addresses its own way, and that's [one option away](/blockchains/bitcoincash#multisig-and-other-scripts).
+Agents get all three addresses from `transactions_script_address_get`. Bitcoin Cash writes script addresses its own way, and that's [one option away](/blockchains/bitcoincash#multisig-and-other-scripts).
+
+If you used `ScriptNetwork`, import `Network` from `@agntn/transactions/bitcoin/script` instead.
 
 ### Descriptors
 
-Wallets export something else these days. `wsh(sortedmulti(2,[d34db33f/48h/0h/0h/2h]xpub.../0/*,...))#...` says it all in one line. Keys, scripts, path, checksum. `@agntn/keys/descriptor` reads it:
+If your wallet gave you a descriptor, keep it. It already says which script to build and in what order. Here's the same 2-of-2 with the keys from above:
 
 ```js
-import { checksum, parse } from "@agntn/keys/descriptor";
+import { parse } from "@agntn/transactions/bitcoin/descriptor";
 
-const multisig = parse(`wsh(multi(2,${one},${two}))`);
-multisig.checksum; // "e7d75zev"
-multisig.derive(); // { script: Uint8Array, address: "bc1qnwvyc7..." }
-
-const wallet = parse("wpkh([d34db33f/84h/0h/0h]xpub6ERApfZw.../0/*)");
-wallet.derive(5).address; // the sixth receiving address
+const descriptor = parse(`wsh(multi(2,${one},${two}))`);
+descriptor.checksum; // "e7d75zev"
+descriptor.derive().address; // "bc1qnwvyc7aw8m7acw3lpgs0lqdlaz0drls8luf72cs5nmn9f0kcghdse7d78q"
 ```
 
-`pkh`, `wpkh`, `sh`, `wsh` and `tr`, nested the way Bitcoin Core nests them. `sh()` and `wsh()` take `pk`, `pkh`, `multi` and `sortedmulti`. A `tr()` tree takes `pk`, `pkh`, `multi_a` and `sortedmulti_a` leaves. Keys are hex, WIF, xpub or xprv, with an origin and steps. A wrong `#checksum` throws. `checksum()` writes one for a descriptor that has none. Does it match Core? The tests check it against the BIP test vectors and against `deriveaddresses`.
-
-Some things it won't do. Hardened steps after an xpub need the xprv. Multipath `<0;1>` isn't read, so write one descriptor per branch. Bare `pk()` and `multi()` have no address, so they're refused. Agents get `keys_script_address_get`, all three wrappers in one call, and `keys_descriptor_derive`, up to 100 addresses at a time. A WIF or xprv in there lands in the transcript, so keep those disposable.
+Agents get `transactions_descriptor_derive`. A WIF or xprv in the descriptor lands in the transcript, so keep those disposable.
 
 ## Where it lives
 
@@ -145,4 +126,4 @@ Some things it won't do. Hardened steps after an xpub need the xprv. Multipath `
 
 One level down, `AbstractBitcoinKeyBlockchain` handles the keys. Zcash uses it directly. Bitcoin SV, Dash, Dogecoin and Pepecoin get it through `AbstractBitcoinP2PKHBlockchain`. Bitcoin Cash and eCash go through `AbstractCashAddrBlockchain`.
 
-Even TRON borrows the hashing and encoding helpers in `src/utils/address.ts` and `src/utils/encoding.ts`. So does the custom chain example. Multisig and script addresses live in `src/utils/script/`, descriptors in `src/utils/descriptor/`.
+Even TRON borrows the hashing and encoding helpers in `src/utils/address.ts` and `src/utils/encoding.ts`. So does the custom chain example.

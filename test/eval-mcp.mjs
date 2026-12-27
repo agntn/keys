@@ -23,11 +23,7 @@ import {
   bip39WordRepairVectors,
   bip39TextScanVectors,
   bip39WordSegmentVectors,
-  transactionVectors,
-  evmTransactionVectors,
-  descriptorVectors,
   solanaProgramAddressVectors,
-  multisigVector,
 } from "./fixtures.ts";
 import { serverInfo } from "../src/server-info.ts";
 import { TOOL_NAMES } from "../src/tool-parameters.ts";
@@ -333,34 +329,6 @@ try {
     "keys_address_validate",
     { chain: "bitcoin", address: "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu" },
     /is a valid bitcoin address/,
-  );
-  await call(
-    "keys_transaction_signatures_extract",
-    {
-      transaction: transactionVectors.reusedNonce2012.transaction,
-      index: 1,
-      spent: transactionVectors.reusedNonce2012.spent,
-    },
-    new RegExp(
-      `^Input 1: 1 signature\n1\\. ecdsa SIGHASH_ALL\n   r: ${transactionVectors.reusedNonce2012.r}\n`,
-    ),
-  );
-  await call(
-    "keys_transaction_signer_recover",
-    { transaction: evmTransactionVectors.eip155.raw },
-    new RegExp(
-      `^Type: legacy with EIP-155, chain 1\nHash: ${evmTransactionVectors.eip155.hash}\nPublic key: ${evmTransactionVectors.eip155.publicKey}\nAddress: ${evmTransactionVectors.eip155.address}\n`,
-    ),
-  );
-  await call(
-    "keys_script_address_get",
-    { threshold: 2, publicKeys: multisigVector.keys },
-    new RegExp(`^P2WSH: ${multisigVector.mainnet.p2wsh}$`, "m"),
-  );
-  await call(
-    "keys_descriptor_derive",
-    { descriptor: descriptorVectors.core[3].descriptor, index: 5 },
-    new RegExp(`^Index 5: ${descriptorVectors.core[3].addresses[0]}$`, "m"),
   );
   {
     const { programId, found, token } = solanaProgramAddressVectors;

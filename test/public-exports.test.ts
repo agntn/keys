@@ -31,9 +31,6 @@ import {
   bip39WordSegmentVectors,
   publicKeyEncodingVector,
   secp256k1MathVectors,
-  transactionVectors,
-  evmTransactionVectors,
-  multisigVector,
   curveVectors,
   slip132Vectors,
 } from "./fixtures.ts";
@@ -49,12 +46,9 @@ const EXPORTS = [
   ["@agntn/keys/bip39", "/dist/utils/bip39/index.mjs"],
   ["@agntn/keys/brainwallet", "/dist/utils/brainwallet/index.mjs"],
   ["@agntn/keys/curve", "/dist/utils/curve/index.mjs"],
-  ["@agntn/keys/descriptor", "/dist/utils/descriptor/index.mjs"],
   ["@agntn/keys/bip44", "/dist/utils/bip44/index.mjs"],
   ["@agntn/keys/electrum", "/dist/utils/electrum/index.mjs"],
-  ["@agntn/keys/script", "/dist/utils/script/index.mjs"],
   ["@agntn/keys/secp256k1", "/dist/utils/secp256k1/index.mjs"],
-  ["@agntn/keys/transaction", "/dist/utils/transaction/index.mjs"],
   ["@agntn/keys/slip10", "/dist/utils/slip10/index.mjs"],
   ["@agntn/keys/store", "/dist/utils/store/index.mjs"],
   ["@agntn/keys/wif", "/dist/utils/wif/index.mjs"],
@@ -215,133 +209,6 @@ describe("Public BIP38 exports", () => {
     );
     expect(await import("@agntn/keys")).not.toHaveProperty("BIP38PassphraseError");
   }, 20_000);
-});
-
-describe("Public script and descriptor exports", () => {
-  it("builds the 2-of-2 of #192 both ways from the built package, outside the root", async () => {
-    const script = await import("@agntn/keys/script");
-    const descriptor = await import("@agntn/keys/descriptor");
-    const [g, double] = multisigVector.keys;
-    expect(
-      script.address(script.multisig([g, double], { threshold: 2 }), { addressType: "p2wsh" }),
-    ).toBe(multisigVector.mainnet.p2wsh);
-    expect(descriptor.parse(`wsh(multi(2,${g},${double}))`).derive().address).toBe(
-      multisigVector.mainnet.p2wsh,
-    );
-    expect(new Set(Object.keys(script))).toEqual(
-      new Set([
-        "address",
-        "multisig",
-        "MAX_MULTISIG_KEYS",
-        "MAX_P2SH_SCRIPT_SIZE",
-        "MAX_P2WSH_SCRIPT_SIZE",
-      ]),
-    );
-    expect(new Set(Object.keys(descriptor))).toEqual(new Set(["checksum", "parse"]));
-    expect(await import("@agntn/keys")).not.toHaveProperty("multisig");
-  });
-});
-
-describe("Public transaction exports", () => {
-  it("reads the reused r of 2012 from the built package", async () => {
-    const transaction = await import("@agntn/keys/transaction");
-    const { spent, r } = transactionVectors.reusedNonce2012;
-    const [a, b] = [0, 1].flatMap((index) =>
-      transaction.extractSignatures(transactionVectors.reusedNonce2012.transaction, {
-        index,
-        spent,
-      }),
-    );
-    expect([a?.r, b?.r]).toEqual([r, r]);
-    expect(a?.z).not.toBe(b?.z);
-    expect(new Set(Object.keys(transaction))).toEqual(
-      new Set([
-        "SIGHASH_ALL",
-        "SIGHASH_ANYONECANPAY",
-        "SIGHASH_DEFAULT",
-        "SIGHASH_NONE",
-        "SIGHASH_SINGLE",
-        "decode",
-        "extractSignatures",
-        "legacySighash",
-        "recoverSigner",
-        "segwitSighash",
-        "taprootSighash",
-      ]),
-    );
-    expect(await import("@agntn/keys")).not.toHaveProperty("extractSignatures");
-  });
-
-  it("reads the outputs of a SegWit transaction from the built package", async () => {
-    const { decode } = await import("@agntn/keys/transaction");
-    const [first] = decode(transactionVectors.p2wpkh.transaction).outputs;
-    expect(first?.value).toBe(112_340_000n);
-    expect(await import("@agntn/keys")).not.toHaveProperty("decode");
-  });
-
-  it("matches Core's legacy sighashes from the built package", async () => {
-    const { decode, legacySighash } = await import("@agntn/keys/transaction");
-    for (const row of Object.values(transactionVectors.legacy)) {
-      const digest = legacySighash(decode(row.transaction), {
-        index: row.index,
-        scriptCode: hex.decode(row.script),
-        hashType: row.hashType,
-      });
-      expect(hex.encode(Uint8Array.from(digest).reverse())).toBe(row.sighash);
-    }
-  });
-
-  it("matches BIP143 for P2WPKH and every hash type of the 6-of-6 from the built package", async () => {
-    const { decode, segwitSighash, SIGHASH_ALL } = await import("@agntn/keys/transaction");
-    const { p2wpkh, p2shP2wsh } = transactionVectors;
-    const witnessOutput = p2wpkh.spent[1];
-    if (witnessOutput === undefined) throw new Error("missing P2WPKH output");
-    const keyHash = hex.decode(witnessOutput.script).subarray(2);
-    const digest = segwitSighash(decode(p2wpkh.transaction), {
-      index: 1,
-      scriptCode: Uint8Array.of(0x76, 0xa9, 0x14, ...keyHash, 0x88, 0xac),
-      amount: BigInt(witnessOutput.value),
-      hashType: SIGHASH_ALL,
-    });
-    expect(hex.encode(digest)).toBe(p2wpkh.sighash);
-
-    const multisig = decode(p2shP2wsh.transaction);
-    const witnessScript = multisig.inputs[0]?.witness.at(-1) ?? new Uint8Array(0);
-    const digests = p2shP2wsh.signatures.map(([hashType]) =>
-      hex.encode(
-        segwitSighash(multisig, {
-          index: 0,
-          scriptCode: witnessScript,
-          amount: BigInt(p2shP2wsh.spent[0]?.value ?? 0),
-          hashType,
-        }),
-      ),
-    );
-    expect(digests).toEqual(p2shP2wsh.signatures.map(([, z]) => z));
-  });
-
-  it("matches every BIP341 key path input from the built package", async () => {
-    const { decode, taprootSighash } = await import("@agntn/keys/transaction");
-    const { taproot } = transactionVectors;
-    const unsigned = decode(taproot.unsigned);
-    const spent = taproot.spent.map((output) => ({
-      value: BigInt(output.value),
-      script: hex.decode(output.script),
-    }));
-    const digests = taproot.inputs.map((input) =>
-      hex.encode(taprootSighash(unsigned, { index: input.index, spent, hashType: input.hashType })),
-    );
-    expect(digests).toEqual(taproot.inputs.map((input) => input.sighash));
-    expect(await import("@agntn/keys")).not.toHaveProperty("taprootSighash");
-  });
-
-  it("recovers an EVM transaction signer from the built package", async () => {
-    const { recoverSigner } = await import("@agntn/keys/transaction");
-    const { type2 } = evmTransactionVectors;
-    expect(recoverSigner(type2.raw)).toMatchObject({ publicKey: type2.publicKey, chainId: 1n });
-    expect(recoverSigner(type2.json).address).toBe(type2.address);
-    expect(await import("@agntn/keys")).not.toHaveProperty("recoverSigner");
-  });
 });
 
 describe("Public BIP32 exports", () => {
@@ -582,6 +449,15 @@ describe("Public derivation exports", () => {
     expect(import.meta.resolve(specifier).endsWith(path)).toBe(true);
   });
 
+  it.each(["@agntn/keys/descriptor", "@agntn/keys/script", "@agntn/keys/transaction"])(
+    "does not export %s",
+    (specifier) => {
+      expect(() => import.meta.resolve(specifier)).toThrow(
+        expect.objectContaining({ code: "ERR_PACKAGE_PATH_NOT_EXPORTED" }),
+      );
+    },
+  );
+
   it("imports no Node builtin anywhere the library entry reaches", () => {
     const specifiers = new Set<string>();
     const visited = new Set<string>();
@@ -682,12 +558,6 @@ describe("Consumer bundles", () => {
     ["getAddress", "@agntn/keys/arweave"],
     ["decrypt", "@agntn/keys/bip38"],
     ["deriveWif", "@agntn/keys/bip85"],
-    ["decode", "@agntn/keys/transaction"],
-    ["extractSignatures", "@agntn/keys/transaction"],
-    ["recoverSigner", "@agntn/keys/transaction"],
-    ["taprootSighash", "@agntn/keys/transaction"],
-    ["multisig", "@agntn/keys/script"],
-    ["parse", "@agntn/keys/descriptor"],
   ])(
     "leaves the chain registry, the Electrum list and duplicate @agntn packages out of an app importing %s from %s",
     async (name, from) => {

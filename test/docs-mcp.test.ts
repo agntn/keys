@@ -114,9 +114,6 @@ describe("docs MCP tools", () => {
     const generated = await client.callTool({ name: "keys_bip39_generate" });
     expect(generated.isError).toBeFalsy();
 
-    const refused = await client.callTool({ name: "keys_script_address_get" });
-    expect(refused).toEqual(await callTool("keys_script_address_get", {}));
-
     const required = await client.callTool({ name: "keys_wif_decode" });
     expect(required.isError).toBe(true);
     expect(required).toEqual(await callTool("keys_wif_decode", {}));

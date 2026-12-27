@@ -9,8 +9,6 @@ import {
   DECRYPT_STORE_PARAMETERS,
   GET_ARWEAVE_ADDRESS_PARAMETERS,
   DERIVE_BIP39_SEED_PARAMETERS,
-  DERIVE_DESCRIPTOR_PARAMETERS,
-  GET_SCRIPT_ADDRESS_PARAMETERS,
   GET_SOLANA_PROGRAM_ADDRESS_PARAMETERS,
   GET_SOLANA_TOKEN_ADDRESS_PARAMETERS,
   RECOVER_BIP32_PARENT_PARAMETERS,
@@ -21,8 +19,6 @@ import {
   DERIVE_HD_WALLET_PARAMETERS,
   DERIVE_WALLET_PARAMETERS,
   DERIVE_XPUB_WALLET_PARAMETERS,
-  EXTRACT_TRANSACTION_SIGNATURES_PARAMETERS,
-  RECOVER_TRANSACTION_SIGNER_PARAMETERS,
   ENCODE_BIP39_ENTROPY_PARAMETERS,
   GENERATE_MNEMONIC_PARAMETERS,
   GENERATE_WALLET_PARAMETERS,
@@ -518,40 +514,6 @@ export const addressValidateTool = defineTool({
     (await loadOperations(signal)).validateAddress(chain, options),
 });
 
-export const scriptAddressGetTool = defineTool({
-  name: "keys_script_address_get",
-  title: "Get Script Address",
-  description:
-    "Get the addresses that pay to a script, all at once: P2SH, P2WSH and P2SH-P2WSH on Bitcoin, P2SH and P2SH32 on Bitcoin Cash. Pass a redeem or witness script as hex, or build an m-of-n OP_CHECKMULTISIG from public keys, in the given order or sorted as BIP67 does. A script too large for a wrapper gets the reason in place of that address.",
-  snippet: "Use to check a multisig or a known redeemScript against a target address.",
-  guidelines: [
-    "Pass script, or publicKeys with threshold; sorted: true for BIP67 and sortedmulti",
-    "Every wrapper comes back in one call, so compare the target against each",
-    "keys_descriptor_derive takes the same Bitcoin scripts written as sh(), wsh() or sh(wsh())",
-  ],
-  effect: "read",
-  input: GET_SCRIPT_ADDRESS_PARAMETERS,
-  execute: async ({ script, ...options }, { signal }) =>
-    (await loadOperations(signal)).getScriptAddress(script, options),
-});
-
-export const descriptorDeriveTool = defineTool({
-  name: "keys_descriptor_derive",
-  title: "Derive Descriptor Addresses",
-  description:
-    "Derive Bitcoin addresses from an output descriptor as Core writes it: pkh, wpkh, sh(wpkh), sh and wsh over pk, pkh, multi and sortedmulti, and tr with a script tree of pk, pkh, multi_a and sortedmulti_a leaves. Checks the #checksum when the descriptor carries one and gives it either way. Keys are hex, WIF, xpub or xprv with key origins, derivation steps and a final /* for a range; hardened steps after an xpub need the xprv. Bare pk(), multi(), raw(), addr() and multipath <0;1> steps are refused. A WIF or xprv enters the transcript, so use only public or disposable keys.",
-  snippet:
-    "Use to turn a wallet's descriptor into its addresses or to get a descriptor's checksum.",
-  guidelines: [
-    "A descriptor ending in /* is ranged: index picks the first child and count how many, 100 at most",
-    "Write a multipath <0;1> descriptor as one descriptor per branch",
-  ],
-  effect: "read",
-  input: DERIVE_DESCRIPTOR_PARAMETERS,
-  execute: async ({ descriptor, ...options }, { signal }) =>
-    (await loadOperations(signal)).deriveDescriptor(descriptor, options),
-});
-
 export const solanaProgramAddressGetTool = defineTool({
   name: "keys_solana_program_address_get",
   title: "Get Solana Program Address",
@@ -581,42 +543,6 @@ export const solanaTokenAddressGetTool = defineTool({
   input: GET_SOLANA_TOKEN_ADDRESS_PARAMETERS,
   execute: async ({ owner, ...options }, { signal }) =>
     (await loadOperations(signal)).getSolanaTokenAddress(owner, options),
-});
-
-export const transactionSignaturesExtractTool = defineTool({
-  name: "keys_transaction_signatures_extract",
-  title: "Extract Transaction Signatures",
-  description:
-    "Read the signatures of one Bitcoin transaction input with the sighash z each one signs, the r, s and z that nonce reuse analysis starts from. The spent script picks the rules: legacy for P2PKH, P2PK, bare multisig and P2SH, BIP143 for P2WPKH and P2WSH, native or nested, and BIP341 for a Taproot key path. Every hash type is read, ANYONECANPAY included, and each signature names the key it verifies under. Taproot script paths and scripts with OP_CODESEPARATOR are refused.",
-  snippet:
-    "Use to get r, s and z of a transaction input, for example to check two inputs for a reused r.",
-  guidelines: [
-    "Pass the raw signed transaction hex, the input index and the output it spends; an explorer gives the scriptPubKey and value",
-    "Signatures from before BIP66 with loose DER are read too",
-    "Two signatures with the same r go to signatures_secp256k1_nonce_recover of @agntn/signatures",
-  ],
-  effect: "read",
-  input: EXTRACT_TRANSACTION_SIGNATURES_PARAMETERS,
-  execute: async ({ transaction, ...options }, { signal }) =>
-    (await loadOperations(signal)).extractTransactionSignatures(transaction, options),
-});
-
-export const transactionSignerRecoverTool = defineTool({
-  name: "keys_transaction_signer_recover",
-  title: "Recover Transaction Signer",
-  description:
-    "Recover who signed an EVM transaction: the public key and address, the hash, and r, s and the digest z the signature signs. Takes the raw hex eth_getRawTransactionByHash gives or the JSON eth_getTransactionByHash gives. Reads legacy before and after EIP-155, type 1 (EIP-2930) and type 2 (EIP-1559). Type 3 blob and type 4 set code transactions are refused. A JSON transaction is rebuilt, and a hash or from that disagrees with the rebuild is an error, not a quiet wrong key.",
-  snippet:
-    "Use to get the public key of an EVM address that has sent a transaction, or r, s and z for nonce reuse analysis.",
-  guidelines: [
-    "Pass the hex or the JSON as it comes from the node. Extra fields such as blockHash are ignored",
-    "Any EVM chain works: the chain id, when there is one, comes from the transaction itself",
-    "Two transactions with the same r go to signatures_secp256k1_nonce_recover of @agntn/signatures with their r, s and z",
-  ],
-  effect: "read",
-  input: RECOVER_TRANSACTION_SIGNER_PARAMETERS,
-  execute: async (params, { signal }) =>
-    (await loadOperations(signal)).recoverTransactionSigner(params.transaction),
 });
 
 export const bip44ParseTool = defineTool({
@@ -680,12 +606,8 @@ export const keysTools = [
   bip39WordsSegmentTool,
   addressGetTool,
   addressValidateTool,
-  scriptAddressGetTool,
-  descriptorDeriveTool,
   solanaProgramAddressGetTool,
   solanaTokenAddressGetTool,
-  transactionSignaturesExtractTool,
-  transactionSignerRecoverTool,
   bip44ParseTool,
   bip44GenerateTool,
 ] as const satisfies readonly ToolDefinition[];
