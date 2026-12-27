@@ -154,6 +154,7 @@
     "docs:build": "pnpm --dir docs build"
   },
   "dependencies": {
+    "@agntn/chains": "catalog:deps",
     "@agntn/ciphers": "catalog:deps",
     "@agntn/curves": "catalog:deps",
     "@agntn/encodings": "catalog:deps",
