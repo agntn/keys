@@ -1,7 +1,7 @@
 ---
 title: Ethereum
 icon: i-token-eth
-description: secp256k1 with EIP-55 checksummed addresses. Validates any casing and names the signer of a transaction.
+description: secp256k1 with EIP-55 checksummed addresses. Validates any casing.
 ---
 
 ::chain-facts{driver="ethereum" curve="secp256k1" formats="EIP-55 hex" coin="60"}
@@ -40,7 +40,7 @@ Lowercase and uppercase pass, mixed case has to match. A rejected mixed case add
 
 ## Who signed this transaction?
 
-Every transaction carries its sender's public key inside the signature. [`recoverSigner`](/guide/evm#who-signed-this-transaction) reads it back, address included.
+Use [`recoverSigner` from `@agntn/transactions/evm`](/guide/evm#who-signed-this-transaction) for the sender's public key and address.
 
 ## One driver, every EVM chain
 

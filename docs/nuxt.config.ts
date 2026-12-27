@@ -21,7 +21,6 @@ const libraryDependencies = [
 const libraryEntries = [
   "@agntn/chains",
   "@agntn/curves",
-  "@agntn/curves/bip340",
   "@agntn/curves/ed25519",
   "@agntn/curves/secp256k1",
   "@agntn/curves/sr25519",
@@ -30,7 +29,6 @@ const libraryEntries = [
   "@agntn/encodings/base58",
   "@agntn/encodings/base85",
   "@agntn/encodings/bech32",
-  "@agntn/encodings/rlp",
   "@agntn/hashes",
   "@scure/bip32",
   "@scure/bip39",

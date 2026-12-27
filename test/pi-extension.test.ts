@@ -38,10 +38,6 @@ import {
   brainwalletVectors,
   storeVectors,
   arweaveVectors,
-  transactionVectors,
-  evmTransactionVectors,
-  descriptorVectors,
-  multisigVector,
   solanaProgramAddressVectors,
 } from "./fixtures.ts";
 import keysExtension from "../extensions/pi/keys.ts";
@@ -229,116 +225,6 @@ describe("keys Pi extension", () => {
       [{ rootKey: 7, application: "wif" }, "Root key must be a string"],
     ] as const) {
       await expect(skipSchema(tool)("bip85", bad)).rejects.toThrow(message);
-    }
-  });
-  it("recovers an EVM transaction signer with the shared executor", async () => {
-    const tool = (await registerTools()).get("keys_transaction_signer_recover");
-    if (!tool) throw new Error("Missing transaction signer tool");
-    const { type1, eip155 } = evmTransactionVectors;
-    const args = { transaction: type1.raw };
-    expect(Value.Check(tool.parameters, args)).toBe(true);
-    await expect(tool.execute("signer", args)).resolves.toMatchObject({
-      details: {
-        transactionType: 1,
-        chainId: "1",
-        hash: type1.hash,
-        address: type1.address,
-        z: type1.z,
-      },
-    });
-    await expect(
-      tool.execute("signer", { transaction: ` ${JSON.stringify(eip155.json)}\n` }),
-    ).resolves.toMatchObject({
-      details: { transactionType: 0, chainId: "1", address: eip155.address },
-    });
-    for (const [bad, message] of [
-      [{ transaction: 42 }, "Transaction must be a string"],
-      [{ transaction: "0x" }, "Transaction must be hex, 0x optional"],
-      [{ transaction: "{}" }, "nonce must be a 0x hex quantity"],
-      [{ transaction: '{"type":"0x4"}' }, "Type 4 set code transactions are not supported yet"],
-      [{ transaction: "00".repeat(200_001) }, "Transaction must not exceed 400000 hex digits"],
-      [{ transaction: `0x${"00".repeat(200_000)}` }, "Transaction type 0x00 is not an EVM"],
-      [
-        { transaction: `{${" ".repeat(420_000)}}` },
-        "Transaction JSON must not exceed 420000 characters",
-      ],
-    ] as const) {
-      await expect(skipSchema(tool)("signer", bad)).rejects.toThrow(message);
-    }
-  });
-
-  it("checks the transaction arguments without the schema", async () => {
-    const tools = await registerTools();
-    const extract = tools.get("keys_transaction_signatures_extract");
-    if (!extract) throw new Error("Missing transaction tool");
-    const { transaction, spent } = transactionVectors.reusedNonce2012;
-    await expect(extract.execute("tx", { transaction, index: 0, spent })).resolves.toMatchObject({
-      details: { index: 0, signatures: [{ r: transactionVectors.reusedNonce2012.r }] },
-    });
-    for (const [bad, message] of [
-      [{ transaction: "0x", index: 0, spent }, "Transaction must be hex without 0x"],
-      [{ transaction, index: -1, spent }, "Index must be an integer between 0 and 2999"],
-      [{ transaction, index: 0, spent: [] }, "spent must be an array of 1 to 3000 items"],
-      [
-        { transaction, index: 0, spent: [{ script: "zz", value: 1 }] },
-        "spent[0].script must be hex",
-      ],
-      [{ transaction, index: 0, spent: [{ script: "", value: 1.5 }] }, "spent[0].value must be"],
-      [
-        {
-          transaction,
-          index: 0,
-          spent: Array.from({ length: 21 }, () => ({ script: "ab".repeat(10_000), value: 1 })),
-        },
-        "spent scripts together take at most 400000 hex digits",
-      ],
-      [
-        { transaction, index: 0, spent: [{ script: "", value: 1, x: 1 }] },
-        "takes only script, value",
-      ],
-    ] as const) {
-      await expect(skipSchema(extract)("tx", bad)).rejects.toThrow(message);
-    }
-  });
-
-  it("checks the script and descriptor arguments without the schema", async () => {
-    const tools = await registerTools();
-    const script = tools.get("keys_script_address_get");
-    const descriptor = tools.get("keys_descriptor_derive");
-    if (!script || !descriptor) throw new Error("Missing script or descriptor tool");
-    const { keys } = multisigVector;
-    await expect(
-      skipSchema(script)("script", { script: "", threshold: 2, publicKeys: keys }),
-    ).resolves.toMatchObject({ details: { addresses: { p2wsh: multisigVector.mainnet.p2wsh } } });
-    /* The public key of 1, uncompressed. */
-    const generator =
-      "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8";
-    const warned = { threshold: 1, publicKeys: [generator] };
-    await expect(skipSchema(script)("script", { ...warned, chain: " " })).resolves.toMatchObject({
-      details: { chain: "bitcoin", warnings: [expect.any(String)] },
-    });
-    const cash = await skipSchema(script)("script", { ...warned, chain: "bitcoincash" });
-    expect(cash.details).not.toHaveProperty("warnings");
-    for (const [bad, message] of [
-      [{ script: "0x51" }, "Script must be hex without 0x"],
-      [{ script: "5".repeat(20_002) }, "at most 20000 digits"],
-      [{ threshold: 1, publicKeys: [...keys, "02"] }, "publicKeys must be 1 to 20"],
-      [{ threshold: 1, publicKeys: Array.from({ length: 21 }, () => keys[0]) }, "1 to 20"],
-      [{ threshold: 1.5, publicKeys: keys }, "threshold must be an integer from 1 to 2"],
-      [{ threshold: 1, publicKeys: keys, sorted: "yes" }, "sorted must be a boolean"],
-      [{ threshold: 1, publicKeys: keys, network: "regtest" }, "Unsupported network"],
-      [{ threshold: 1, publicKeys: keys, chain: "ecash" }, "must be one of bitcoin, bitcoincash"],
-    ] as const) {
-      await expect(skipSchema(script)("script", bad)).rejects.toThrow(message);
-    }
-    const ranged = descriptorVectors.core[3];
-    for (const [bad, message] of [
-      [{ descriptor: "" }, "Descriptor must be 1 to 16384 characters"],
-      [{ descriptor: "x".repeat(16_385) }, "Descriptor must be 1 to 16384 characters"],
-      [{ descriptor: ranged.descriptor, count: 0 }, "count must be an integer from 1 to 100"],
-      [{ descriptor: ranged.descriptor, index: -1 }, "index must be an integer between 0"],
-    ] as const) {
-      await expect(skipSchema(descriptor)("descriptor", bad)).rejects.toThrow(message);
     }
   });
   it("derives disposable BIP39 seeds without echoing the input", async () => {

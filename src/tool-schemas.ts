@@ -1,9 +1,7 @@
 import { Type, type TString } from "@agntn/tools";
 import { GPG_ROLES } from "./utils/bip85/roles.ts";
 import {
-  MAX_TRANSACTION_JSON_LENGTH,
   TOOL_ADDRESS_TYPES,
-  SCRIPT_CHAINS,
   SUI_ADDRESS_TYPES,
   MAX_BIP39_LOOKUP_ITEMS,
   MAX_BIP39_PHRASES_SHOWN,
@@ -50,20 +48,10 @@ import {
   MAX_SCRYPT_BLOCKS,
   KDF_COST_LIMITS,
   HEX_BYTES_SCHEMA_PATTERN,
-  MAX_INPUT_INDEX,
-  MAX_SPENT_OUTPUTS,
-  MAX_SPENT_SCRIPT_HEX_LENGTH,
-  MAX_SPENT_SCRIPTS_HEX_LENGTH,
-  MAX_TRANSACTION_HEX_LENGTH,
-  MAX_DESCRIPTOR_ADDRESSES,
-  MAX_DESCRIPTOR_LENGTH,
-  MAX_SCRIPT_HEX_LENGTH,
-  SEC1_PUBLIC_KEY_SCHEMA_PATTERN,
   SOLANA_ADDRESS_SCHEMA_PATTERN,
   BUMP_SCHEMA_PATTERN,
   U64_SCHEMA_PATTERN,
 } from "./tool-parameters.ts";
-import { MAX_MULTISIG_KEYS } from "./utils/script/limits.ts";
 import { MAX_PROGRAM_SEED_LENGTH, MAX_PROGRAM_SEEDS } from "./utils/solana-limits.ts";
 import { COSMOS_PREFIX_PATTERN } from "./utils/cosmos-prefix.ts";
 import { BIP39_LANGUAGES } from "./utils/bip39/languages.ts";
@@ -247,58 +235,6 @@ export const CONVERT_PUBLIC_KEY_PARAMETERS = Type.Object(
     compressed: Type.Optional(
       Type.Boolean({ description: "Output compressed SEC1 encoding. Default: true" }),
     ),
-  },
-  { additionalProperties: false },
-);
-
-export const EXTRACT_TRANSACTION_SIGNATURES_PARAMETERS = Type.Object(
-  {
-    transaction: Type.String({
-      minLength: 2,
-      maxLength: MAX_TRANSACTION_HEX_LENGTH,
-      pattern: HEX_BYTES_SCHEMA_PATTERN,
-      description: "Raw signed transaction as hex without 0x, with its witnesses",
-    }),
-    index: Type.Integer({
-      minimum: 0,
-      maximum: MAX_INPUT_INDEX,
-      description: "Input to read, from 0",
-    }),
-    spent: Type.Array(
-      Type.Object(
-        {
-          script: Type.String({
-            maxLength: MAX_SPENT_SCRIPT_HEX_LENGTH,
-            pattern: HEX_BYTES_SCHEMA_PATTERN,
-            description: "scriptPubKey of the spent output as hex without 0x",
-          }),
-          value: Type.Integer({
-            minimum: 0,
-            maximum: Number.MAX_SAFE_INTEGER,
-            description: "Value of the spent output in satoshis",
-          }),
-        },
-        { additionalProperties: false },
-      ),
-      {
-        minItems: 1,
-        maxItems: MAX_SPENT_OUTPUTS,
-        description: `The output this input spends, or one per input in order. A Taproot input needs every one unless it signs with ANYONECANPAY; SegWit inputs need the value. All scripts together take at most ${MAX_SPENT_SCRIPTS_HEX_LENGTH} hex digits`,
-      },
-    ),
-  },
-  { additionalProperties: false },
-);
-
-/** Shared MCP and Pi schema for the signer of an EVM transaction, raw or as JSON. */
-export const RECOVER_TRANSACTION_SIGNER_PARAMETERS = Type.Object(
-  {
-    transaction: Type.String({
-      minLength: 2,
-      maxLength: MAX_TRANSACTION_JSON_LENGTH,
-      description:
-        "The signed transaction: raw hex, 0x optional, as eth_getRawTransactionByHash returns it, or the object eth_getTransactionByHash returns, as JSON. A JSON hash or from that disagrees with the rebuilt transaction is an error",
-    }),
   },
   { additionalProperties: false },
 );
@@ -1046,74 +982,6 @@ export const VALIDATE_ADDRESS_PARAMETERS = Type.Object(
     }),
     network: networkArgument,
     prefix: prefixArgument,
-  },
-  { additionalProperties: false },
-);
-
-export const GET_SCRIPT_ADDRESS_PARAMETERS = Type.Object(
-  {
-    script: Type.Optional(
-      Type.String({
-        minLength: 2,
-        maxLength: MAX_SCRIPT_HEX_LENGTH,
-        pattern: HEX_BYTES_SCHEMA_PATTERN,
-        description:
-          "Redeem or witness script as hex without 0x, such as a known redeemScript. Leave out to build a multisig from publicKeys",
-      }),
-    ),
-    threshold: Type.Optional(
-      Type.Integer({
-        minimum: 1,
-        maximum: MAX_MULTISIG_KEYS,
-        description: "Signatures the multisig needs, m of m-of-n; goes with publicKeys",
-      }),
-    ),
-    publicKeys: Type.Optional(
-      Type.Array(Type.String({ pattern: SEC1_PUBLIC_KEY_SCHEMA_PATTERN }), {
-        minItems: 1,
-        maxItems: MAX_MULTISIG_KEYS,
-        description: `Multisig keys as compressed or uncompressed SEC1 hex, 1 to ${MAX_MULTISIG_KEYS}, in script order unless sorted`,
-      }),
-    ),
-    sorted: Type.Optional(
-      Type.Boolean({
-        description: "Sort publicKeys by their bytes, as BIP67 and sortedmulti do. Default: false",
-      }),
-    ),
-    chain: Type.Optional(
-      Type.String({
-        enum: SCRIPT_CHAINS,
-        description: "bitcoincash writes CashAddr. Default: bitcoin",
-      }),
-    ),
-    network: networkArgument,
-  },
-  { additionalProperties: false },
-);
-
-export const DERIVE_DESCRIPTOR_PARAMETERS = Type.Object(
-  {
-    descriptor: Type.String({
-      minLength: 1,
-      maxLength: MAX_DESCRIPTOR_LENGTH,
-      description:
-        "Output descriptor, with or without #checksum: pkh, wpkh, sh, wsh or tr. Keys are hex, WIF, xpub or xprv with /NUM and /NUMh steps and an optional final /*",
-    }),
-    index: Type.Optional(
-      Type.Integer({
-        minimum: 0,
-        maximum: 0x7fffffff,
-        description: "First index of a ranged descriptor, one with /*. Default: 0",
-      }),
-    ),
-    count: Type.Optional(
-      Type.Integer({
-        minimum: 1,
-        maximum: MAX_DESCRIPTOR_ADDRESSES,
-        description: `Addresses of a ranged descriptor from index on, up to ${MAX_DESCRIPTOR_ADDRESSES}. Default: 1`,
-      }),
-    ),
-    network: networkArgument,
   },
   { additionalProperties: false },
 );

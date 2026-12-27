@@ -21,7 +21,7 @@ export function hash160(data: Uint8Array): Uint8Array {
  * @param data - Bytes to hash
  * @returns {Uint8Array} 32-byte digest
  */
-export function taggedHash(tag: string, data: Uint8Array): Uint8Array {
+function taggedHash(tag: string, data: Uint8Array): Uint8Array {
   const tagHash = sha256(new TextEncoder().encode(tag));
   const input = new Uint8Array(tagHash.length * 2 + data.length);
   input.set(tagHash);
@@ -189,7 +189,7 @@ function witnessProgram(version: number, program: Uint8Array): DecodedAddress | 
  * @param options - Network prefix and witness version
  * @returns {string} The Bech32 or Bech32m address
  */
-export function encodeWitnessProgram(program: Uint8Array, options: OptionsAddressSegWit): string {
+function encodeWitnessProgram(program: Uint8Array, options: OptionsAddressSegWit): string {
   const { hrp, witnessVersion: version } = options;
   const chain = segwitMainnet(hrp);
   if (chain) {

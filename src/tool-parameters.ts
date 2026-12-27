@@ -34,12 +34,8 @@ export const TOOL_NAMES = [
   "keys_bip39_words_segment",
   "keys_address_get",
   "keys_address_validate",
-  "keys_script_address_get",
-  "keys_descriptor_derive",
   "keys_solana_program_address_get",
   "keys_solana_token_address_get",
-  "keys_transaction_signatures_extract",
-  "keys_transaction_signer_recover",
   "keys_bip44_parse",
   "keys_bip44_generate",
 ] as const;
@@ -331,41 +327,8 @@ export const WALLET_SECRET_SCHEMA_PATTERN = `^(?:(?:[0-9A-Fa-f]{64}){1,2}|s[1-9A
 export const CHAIN_PUBLIC_KEY_SCHEMA_PATTERN =
   "^(?:(?:[Ee][Dd])?[0-9A-Fa-f]{64}|0[23][0-9A-Fa-f]{64}|04[0-9A-Fa-f]{128}|[0-9A-Fa-f]{128}|ed25519:[1-9A-HJ-NP-Za-km-z]{32,44})$";
 
-/** Longest raw transaction `keys_transaction_signatures_extract` reads, 200 kB as hex. */
-export const MAX_TRANSACTION_HEX_LENGTH = 400_000;
-
-/** Longest transaction JSON the signer tool reads: the raw limit plus the field names. */
-export const MAX_TRANSACTION_JSON_LENGTH = 420_000;
-
-/** Longest spent output script it reads, 10 kB as hex, the size Core lets a script run at. */
-export const MAX_SPENT_SCRIPT_HEX_LENGTH = 20_000;
-
-/** Most spent outputs one call takes, more than the inputs of the largest standard transaction. */
-export const MAX_SPENT_OUTPUTS = 3000;
-
-/** Most hex digits all spent scripts of one call take together, as much as the transaction. */
-export const MAX_SPENT_SCRIPTS_HEX_LENGTH = 400_000;
-
-/** Highest input index it takes. */
-export const MAX_INPUT_INDEX = MAX_SPENT_OUTPUTS - 1;
-
 /** JSON Schema pattern for whole bytes of hex. */
 export const HEX_BYTES_SCHEMA_PATTERN = "^(?:[0-9A-Fa-f]{2})*$";
-
-/** JSON Schema pattern for a compressed or uncompressed SEC1 secp256k1 key. */
-export const SEC1_PUBLIC_KEY_SCHEMA_PATTERN = "^(?:0[23][0-9A-Fa-f]{64}|04[0-9A-Fa-f]{128})$";
-
-/** Longest script `keys_script_address_get` hashes, 10,000 bytes as hex, the most P2WSH can run. */
-export const MAX_SCRIPT_HEX_LENGTH = 20_000;
-
-/** Chains `keys_script_address_get` writes script addresses for, its default first. */
-export const SCRIPT_CHAINS = ["bitcoin", "bitcoincash"] as const;
-
-/** Longest descriptor `keys_descriptor_derive` reads, room for 20 xpubs with origins. */
-export const MAX_DESCRIPTOR_LENGTH = 16_384;
-
-/** Most addresses one `keys_descriptor_derive` call lists. */
-export const MAX_DESCRIPTOR_ADDRESSES = 100;
 
 /** JSON Schema pattern for a Solana address: base58, the length 32 bytes can take. */
 export const SOLANA_ADDRESS_SCHEMA_PATTERN = "^[1-9A-HJ-NP-Za-km-z]{32,44}$";
