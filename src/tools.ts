@@ -54,6 +54,8 @@ export const electrumWalletDeriveTool = defineTool({
   description:
     "Derive a Bitcoin public key and address from a complete Electrum phrase. Standard and SegWit seeds take an exact path; old (pre-2.0) seeds take change and index and also return the master public key, with uncompressed P2PKH addresses. Rejects 2FA seeds. Inputs enter the transcript; use only public or disposable material, never real wallet secrets.",
   effect: "read",
+  snippet:
+    "Derive a Bitcoin address and public key from a public Electrum seed, even a pre-2.0 one.",
   input: DERIVE_ELECTRUM_WALLET_PARAMETERS,
   execute: async ({ mnemonic, ...options }, { signal }) =>
     (await loadOperations(signal)).deriveElectrumWallet(mnemonic, options),
@@ -65,6 +67,8 @@ export const brainwalletDeriveTool = defineTool({
   description:
     "Derive the public key and address of a brainwallet from its full recipe: scrypt or PBKDF2 over the passphrase and salt, then SHA-256 of the output bytes or of their hex text, plain SHA-256, keccak256 or SHA3-256 of the passphrase alone, or WarpWallet (scrypt XOR PBKDF2 at fixed costs). Bitcoin P2PKH by default, or an Ethereum address. Given a target address, reports whether it matches. The private key is never returned; the passphrase enters the transcript, so use only public or disposable material.",
   effect: "read",
+  snippet:
+    "Check a public brainwallet recipe against a Bitcoin or Ethereum address without returning the private key.",
   input: DERIVE_BRAINWALLET_PARAMETERS,
   execute: async (params, { signal }) => (await loadOperations(signal)).deriveBrainwallet(params),
 });
@@ -75,6 +79,8 @@ export const bip39SeedDeriveTool = defineTool({
   description:
     "Derive a 64-byte BIP39 seed from a valid mnemonic and optional passphrase; coleman also takes the 3 to 768 word phrases Ian Coleman's tool writes, anyText takes any text the way Electrum's BIP39 option does, and rounds runs PBKDF2 at a count other than 2048. Not a BIP32 master key. Inputs and seed enter the transcript; use only public or disposable material, never keys controlling real funds.",
   effect: "read",
+  snippet:
+    "Turn a disposable mnemonic and optional passphrase into a 64-byte BIP39 seed, not a BIP32 master key.",
   input: DERIVE_BIP39_SEED_PARAMETERS,
   execute: async ({ mnemonic, ...options }, { signal }) =>
     (await loadOperations(signal)).deriveBip39Seed(mnemonic, options),
@@ -86,6 +92,7 @@ export const secp256k1PublicKeyConvertTool = defineTool({
   description:
     "Convert a secp256k1 public key between compressed and uncompressed SEC1 hex. No private key required. Rejects hybrid and x-only encodings.",
   effect: "read",
+  snippet: "Compress or expand a secp256k1 public key in SEC1 hex without a private key.",
   input: CONVERT_PUBLIC_KEY_PARAMETERS,
   execute: async (params, { signal }) =>
     (await loadOperations(signal)).convertPublicKey(params.publicKey, params.compressed),
@@ -97,6 +104,7 @@ export const wifEncodeTool = defineTool({
   description:
     "Encode a disposable private key as Bitcoin, Litecoin, Dash, Decred, Dogecoin or Pepecoin ECDSA WIF. WIF is not encryption; inputs and results enter the transcript. Never use keys controlling real funds.",
   effect: "read",
+  snippet: "Encode a disposable private key as WIF for a chain and network, not as encrypted text.",
   input: WIF_ENCODE_PARAMETERS,
   execute: async ({ chain, ...options }, { signal }) =>
     (await loadOperations(signal)).encodeWif(chain, options),
@@ -108,6 +116,8 @@ export const wifDecodeTool = defineTool({
   description:
     "Decode public or disposable ECDSA WIF into a hex private key and wallet options. Specify the chain and network: Dogecoin and Pepecoin share WIF prefixes, as do Bitcoin, Litecoin and Dash on testnet. Both forms enter the transcript.",
   effect: "read",
+  snippet:
+    "Read a disposable WIF as a hex private key and wallet options for the given chain and network.",
   input: WIF_DECODE_PARAMETERS,
   execute: async ({ chain, ...options }, { signal }) =>
     (await loadOperations(signal)).decodeWif(chain, options),
@@ -119,6 +129,7 @@ export const bip38InspectTool = defineTool({
   description:
     "Read a BIP38 encrypted private key (6P...) without its passphrase: EC multiply or not, compression, lot and sequence, owner entropy, and the stored address hash. Given an address, reports whether its hash matches. Nothing is decrypted.",
   effect: "read",
+  snippet: "Inspect a BIP38 key and compare its stored address hash without a passphrase.",
   input: INSPECT_BIP38_PARAMETERS,
   execute: async (params, { signal }) =>
     (await loadOperations(signal)).inspectBip38(params.encryptedKey, params.address),
@@ -130,6 +141,8 @@ export const bip38DecryptTool = defineTool({
   description:
     "Open a BIP38 encrypted private key (6P...) with its passphrase, EC multiply or not. Reports the mode, compression, lot and sequence, whether the passphrase is right and, when it is, the Bitcoin public key and P2PKH address. The WIF comes back only with revealKey: true. The passphrase enters the transcript, so use only public or disposable material.",
   effect: "read",
+  snippet:
+    "Open a disposable BIP38 key with its passphrase to get the Bitcoin address and, only on request, the WIF.",
   input: DECRYPT_BIP38_PARAMETERS,
   execute: async ({ encryptedKey, ...options }, { signal }) =>
     (await loadOperations(signal)).decryptBip38(encryptedKey, options),
@@ -145,6 +158,8 @@ export const storeDecryptTool = defineTool({
     description:
       "Open a version 3 Web3 Secret Storage keystore (geth, ethers, Foundry, MyEtherWallet) with its password.",
   },
+  snippet:
+    "Check a disposable Web3 v3 keystore password and read the Ethereum address without returning the private key.",
   input: DECRYPT_STORE_PARAMETERS,
   execute: async (params, { signal }) =>
     (await loadOperations(signal)).decryptStore(params.keystore, params.password),
@@ -156,6 +171,8 @@ export const arweaveAddressGetTool = defineTool({
   description:
     "Derive an Arweave address from a keyfile (RSA JWK) or just its modulus n: base64url of SHA-256 over n. Given a target address, reports whether it matches. Only n is read, but a whole keyfile still enters the transcript, so pass n when the key is real.",
   effect: "read",
+  snippet:
+    "Derive an Arweave address from the public RSA modulus n and leave the rest of the keyfile out of the transcript.",
   input: GET_ARWEAVE_ADDRESS_PARAMETERS,
   execute: async (params, { signal }) =>
     (await loadOperations(signal)).getArweaveAddress(params.key, params.target),

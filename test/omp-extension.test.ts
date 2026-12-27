@@ -29,6 +29,7 @@ interface RegisteredTool {
   readonly name: string;
   readonly label: string;
   readonly description: string;
+  readonly summary?: string;
   readonly parameters: unknown;
   readonly approval?: string;
   readonly execute: (
@@ -97,6 +98,14 @@ describe("keys OMP extension", () => {
       expect(tool?.description, definition.name).toBe(pi.get(definition.name)?.description);
       expect(tool?.parameters, definition.name).toEqual(definition.input);
       expect(tool?.approval, definition.name).toBe(definition.effect);
+    }
+  });
+
+  it("fits each tool on one catalog line without cutting off the last word", async () => {
+    const tools = await registerTools(ompExtension);
+    for (const { name, summary } of tools.values()) {
+      expect(summary, name).toMatch(/^\S[^\r\n]*\S$/u);
+      expect(Buffer.byteLength(summary ?? ""), name).toBeLessThan(200);
     }
   });
 
