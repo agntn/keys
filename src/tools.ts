@@ -631,21 +631,8 @@ export const callSummaries: Readonly<
     `${typeof args.letters === "string" ? args.letters.length : 0} letters`,
   keys_address_get: (args) => String(args.chain),
   keys_address_validate: (args) => String(args.address),
-  keys_script_address_get: (args) =>
-    Array.isArray(args.publicKeys) && args.publicKeys.length > 0
-      ? `${String(args.threshold)}-of-${args.publicKeys.length}`
-      : "script",
-  keys_descriptor_derive: (args) =>
-    /^[a-z]+/u.exec(typeof args.descriptor === "string" ? args.descriptor : "")?.[0] ??
-    "descriptor",
   keys_solana_program_address_get: (args) =>
     `${Array.isArray(args.seeds) ? args.seeds.length : 0} seeds`,
-  keys_transaction_signatures_extract: (args) =>
-    typeof args.index === "number" ? `input ${args.index}` : "input",
-  keys_transaction_signer_recover: (args) =>
-    typeof args.transaction === "string" && args.transaction.trim().startsWith("{")
-      ? "json"
-      : "raw",
   keys_bip44_parse: (args) => String(args.path),
   keys_bip44_generate: (args) => String(args.chain),
 };

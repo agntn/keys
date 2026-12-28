@@ -13,7 +13,7 @@ import {
 } from "./fixtures.ts";
 import piExtension from "../extensions/pi/keys.ts";
 import { TOOL_NAMES } from "../src/tool-parameters.ts";
-import { keysTools } from "../src/tools.ts";
+import { callSummaries, keysTools } from "../src/tools.ts";
 
 /** An OMP package root that throws on any runtime import. */
 const ompExtension = await createJiti(import.meta.url, {
@@ -85,6 +85,11 @@ const themes = {
 };
 
 describe("keys OMP extension", () => {
+  it("only summarizes calls to registered tools", () => {
+    const names = keysTools.map((tool) => tool.name);
+    expect(names).toEqual(expect.arrayContaining(Object.keys(callSummaries)));
+  });
+
   it("registers the tool definitions Pi registers", async () => {
     const omp = await registerTools(ompExtension);
     const pi = await registerTools(piExtension);
