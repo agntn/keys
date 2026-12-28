@@ -23,7 +23,7 @@ catalogs:
     "@agntn/tools": 0.5.0
     "@modelcontextprotocol/sdk": 1.32.2
     "@modelcontextprotocol/server": 2.4.0
-    "@nuxtjs/mcp-toolkit": 0.24.4
+    "@nuxtjs/mcp-toolkit": 0.24.6
     "@scure/bip32": 2.4.0
     "@scure/bip39": 2.4.0
     "@vueuse/core": 14.4.0
@@ -44,15 +44,15 @@ catalogs:
     "@iconify-json/vscode-icons": 1.2.103
     "@modelcontextprotocol/client": 2.3.1
     "@noble/curves": 2.4.0
-    "@nuxt/content": 3.17.0
-    "@nuxt/ui": 4.13.1
+    "@nuxt/content": 3.17.1
+    "@nuxt/ui": 4.13.3
     "@oh-my-pi/pi-coding-agent": 18.22.2
     "@types/node": 26.6.11
     ai: 7.0.184
     "@vitest/coverage-v8": 5.0.5
     jiti: 2.7.0
     obuild: 0.4.45
-    shiki: 4.6.0
+    shiki: 4.8.2
     tsx: 4.23.15
     typebox: 1.4.7
     typescript: 7.0.2
