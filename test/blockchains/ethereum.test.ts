@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { bip39TestVectors, ethereumTestVectors } from "../fixtures";
 import { useBlockchain } from "../../src";
 import Ethereum from "../../src/blockchains/ethereum";
+import { toChecksumAddress } from "../../src/utils/evm-address.ts";
 import type { Options } from "../../src/types";
 
 describe("Ethereum blockchain", () => {
@@ -105,10 +106,13 @@ describe("Ethereum blockchain", () => {
         expect(blockchain.validateAddress!(uppercaseAddress)).toBe(true);
       });
 
+      it("writes the full EIP-55 address from bare account hex", () => {
+        expect(toChecksumAddress("5aaeb6053f3e94c9b9a09f33669435e7ef1beaed")).toBe(
+          "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+        );
+      });
+
       it("should correctly implement EIP-55 checksum", () => {
-        // Test with a known address and its EIP-55 checksum version
-        // Example from EIP-55 specification
-        const _lowerCaseAddress = "0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed";
         const checksumAddress = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed";
 
         const keyPrivate = blockchain.generateKeyPrivate();

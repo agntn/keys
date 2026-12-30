@@ -222,7 +222,7 @@ export function inspect(keystore: string | object): KeystoreInspection {
  * @returns {string} The EIP-55 address
  */
 function storedAddress(value: unknown): string {
-  return `0x${toChecksumAddress(bytes(value, { name: "address", length: 20 }).toHex())}`;
+  return toChecksumAddress(bytes(value, { name: "address", length: 20 }).toHex());
 }
 
 /**
