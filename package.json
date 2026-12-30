@@ -41,7 +41,8 @@
   "files": [
     "dist",
     "extensions/omp",
-    "extensions/pi"
+    "extensions/pi",
+    "skills"
   ],
   "type": "module",
   "sideEffects": false,
@@ -193,6 +194,9 @@
   "pi": {
     "extensions": [
       "./extensions/pi/*.ts"
+    ],
+    "skills": [
+      "./skills"
     ],
     "image": "https://keys.agntn.dev/image.png"
   }
