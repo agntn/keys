@@ -1,3 +1,4 @@
+import { create } from "@agntn/chains";
 import { describe, expect, it } from "vite-plus/test";
 import { stellarTestVectors } from "../fixtures";
 import Stellar from "../../src/blockchains/stellar";
@@ -14,6 +15,16 @@ describe("Stellar", () => {
 
     it("encodes the public key as an account StrKey", () => {
       expect(blockchain.getAddress(vector.publicKey)).toBe(vector.address);
+    });
+
+    it("writes an account even when the same 32 bytes also name a SEP-23 contract", () => {
+      const payload = "3f0c34bf93ad0d9971d04ccc90f705511c838aad9734a4a2fb0d7a03fc7fe89a";
+      const account = blockchain.getAddress(payload);
+      expect(account).toBe("GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ");
+      expect(blockchain.validateAddress(account)).toBe(true);
+      const stellar = create("stellar");
+      expect(stellar.decodeAddress(account)).toMatchObject({ strKey: "G", payload });
+      expect(stellar.decodeAddress(vector.contractAddress)).toMatchObject({ strKey: "C", payload });
     });
 
     it("gives the same address on testnet", () => {
@@ -40,6 +51,10 @@ describe("Stellar", () => {
       ["account", vector.address],
       ["SEP-5 account", vector.hd.accounts[0][2]],
       ["muxed account", vector.muxedAddress],
+      [
+        "muxed account with ID zero",
+        "MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUAAAAAAAAAAAACJUQ",
+      ],
       ["contract", vector.contractAddress],
     ])("accepts a %s StrKey", (_label, address) => {
       expect(blockchain.validateAddress(address)).toBe(true);
@@ -53,6 +68,14 @@ describe("Stellar", () => {
       ["a truncated key", vector.address.slice(0, -1)],
       ["padding", vector.address + "="],
       ["a muxed account with a non-zero trailing bit", vector.muxedAddress.slice(0, -1) + "L"],
+      [
+        "a non-zero trailing bit on ID zero",
+        "MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUAAAAAAAAAAAACJUR",
+      ],
+      [
+        "a bad muxed checksum",
+        "MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUAAAAAAAAAAAACJUO",
+      ],
       ["a Bitcoin address", "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2"],
       ["an empty string", ""],
     ])("rejects %s", (_label, address) => {
