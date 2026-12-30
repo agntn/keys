@@ -1,11 +1,16 @@
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import {
+  DefaultPackageManager,
+  type ExtensionAPI,
+  loadSkills,
+  SettingsManager,
+} from "@earendil-works/pi-coding-agent";
 import { hex } from "@agntn/encodings/hex";
 import { createJiti } from "jiti/static";
 import { build } from "vite-plus";
-import { describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { HDWalletOptions } from "@agntn/keys";
 import type { DecodedWIF, WIFOptions } from "@agntn/keys/wif";
 import type { BIP39MnemonicInspection } from "@agntn/keys/bip39";
@@ -609,49 +614,82 @@ interface PackedTool {
 const ompHost = new URL("fixtures/omp-host.ts", import.meta.url);
 
 describe("Published extensions", () => {
+  let copy: string;
+
+  beforeAll(() => {
+    const manifest = JSON.parse(
+      readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+    ) as { files: readonly string[] };
+    const cache = fileURLToPath(new URL("../node_modules/.cache/", import.meta.url));
+    mkdirSync(cache, { recursive: true });
+    copy = mkdtempSync(join(cache, "keys-files-"));
+    for (const entry of [...manifest.files, "package.json"]) {
+      cpSync(fileURLToPath(new URL(`../${entry}`, import.meta.url)), join(copy, entry), {
+        recursive: true,
+      });
+    }
+  });
+
+  afterAll(() => {
+    if (copy) rmSync(copy, { recursive: true, force: true });
+  });
+
+  it("finds the Agent Skills in the published package without local settings", async () => {
+    const manager = new DefaultPackageManager({
+      cwd: copy,
+      agentDir: copy,
+      settingsManager: SettingsManager.inMemory(),
+    });
+    const resources = await manager.resolveExtensionSources([copy]);
+    const { skills, diagnostics } = loadSkills({
+      cwd: copy,
+      agentDir: copy,
+      includeDefaults: false,
+      skillPaths: resources.skills.filter((skill) => skill.enabled).map((skill) => skill.path),
+    });
+
+    expect(diagnostics).toEqual([]);
+    expect(skills.map((skill) => skill.name).sort()).toEqual([
+      "keys-address",
+      "keys-bip44",
+      "keys-library",
+      "keys-public-key",
+      "keys-solana",
+      "keys-xpub",
+    ]);
+    for (const skill of skills) {
+      expect(skill.filePath).toBe(join(copy, "skills", skill.name, "SKILL.md"));
+    }
+  });
+
   it.each(["pi", "omp"])(
     "runs a tool from the %s extension with only the files npm ships",
     async (host) => {
-      const manifest = JSON.parse(
-        readFileSync(new URL("../package.json", import.meta.url), "utf8"),
-      ) as { files: readonly string[] };
-      const cache = fileURLToPath(new URL("../node_modules/.cache/", import.meta.url));
-      mkdirSync(cache, { recursive: true });
-      const copy = mkdtempSync(join(cache, "keys-files-"));
-      try {
-        for (const entry of [...manifest.files, "package.json"]) {
-          cpSync(fileURLToPath(new URL(`../${entry}`, import.meta.url)), join(copy, entry), {
-            recursive: true,
-          });
-        }
-        const jiti = createJiti(import.meta.url, {
-          moduleCache: false,
-          tryNative: false,
-          alias: { "@oh-my-pi/pi-coding-agent": fileURLToPath(ompHost) },
-        });
-        const extension = await jiti.import<(pi: ExtensionAPI) => Promise<void>>(
-          join(copy, "extensions", host, "keys.ts"),
-          { default: true },
-        );
-        const tools = new Map<string, PackedTool>();
-        /** SAFETY: the extension only calls registerTool and reads typebox during registration. */
-        await extension({
-          typebox: { Type: { Unsafe: (schema: unknown) => schema } },
-          registerTool(tool: PackedTool) {
-            tools.set(tool.name, tool);
-          },
-        } as unknown as ExtensionAPI);
-        const vector = slip132Vectors[2];
-        const result = await tools.get("keys_hd_wallet_derive")?.execute("packed", {
-          chain: "bitcoin",
-          mnemonic: bip39TestVectors.mnemonic,
-          path: `${vector.path}/0/0`,
-        });
+      const jiti = createJiti(import.meta.url, {
+        moduleCache: false,
+        tryNative: false,
+        alias: { "@oh-my-pi/pi-coding-agent": fileURLToPath(ompHost) },
+      });
+      const extension = await jiti.import<(pi: ExtensionAPI) => Promise<void>>(
+        join(copy, "extensions", host, "keys.ts"),
+        { default: true },
+      );
+      const tools = new Map<string, PackedTool>();
+      /** SAFETY: the extension only calls registerTool and reads typebox during registration. */
+      await extension({
+        typebox: { Type: { Unsafe: (schema: unknown) => schema } },
+        registerTool(tool: PackedTool) {
+          tools.set(tool.name, tool);
+        },
+      } as unknown as ExtensionAPI);
+      const vector = slip132Vectors[2];
+      const result = await tools.get("keys_hd_wallet_derive")?.execute("packed", {
+        chain: "bitcoin",
+        mnemonic: bip39TestVectors.mnemonic,
+        path: `${vector.path}/0/0`,
+      });
 
-        expect(JSON.stringify(result?.content)).toContain(vector.address);
-      } finally {
-        rmSync(copy, { recursive: true, force: true });
-      }
+      expect(JSON.stringify(result?.content)).toContain(vector.address);
     },
     30_000,
   );
