@@ -178,9 +178,7 @@ function validAddress(details: Readonly<AddressDetails>): ToolResult<AddressVali
   }
   const hex = address.slice(2);
   const checksumAddress =
-    hex === hex.toLowerCase() || hex === hex.toUpperCase()
-      ? `0x${toChecksumAddress(hex)}`
-      : address;
+    hex === hex.toLowerCase() || hex === hex.toUpperCase() ? toChecksumAddress(hex) : address;
   return {
     content: content(
       checksumAddress === address ? verdict : `${verdict}\nEIP-55: ${checksumAddress}`,

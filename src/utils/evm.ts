@@ -3,8 +3,6 @@ import { generateAddress, validateAddress } from "./evm-address.ts";
 import { generateKeyPublic as getSecp256k1KeyPublic } from "./secp256k1/keys.ts";
 import type { AddressType, KeyOptions } from "../types.ts";
 
-export { generateAddress, toChecksumAddress, validateAddress } from "./evm-address.ts";
-
 /**
  * Shared implementation for EVM-compatible blockchains.
  */
