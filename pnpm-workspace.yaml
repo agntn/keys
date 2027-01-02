@@ -16,10 +16,10 @@ catalog:
 catalogs:
   deps:
     "@agntn/chains": 0.6.3
-    "@agntn/ciphers": 0.8.2
-    "@agntn/curves": 0.2.4
+    "@agntn/ciphers": 0.9.1
+    "@agntn/curves": 0.3.0
     "@agntn/encodings": 0.2.2
-    "@agntn/hashes": 0.7.3
+    "@agntn/hashes": 0.9.0
     "@agntn/tools": 0.5.0
     "@modelcontextprotocol/sdk": 1.32.2
     "@modelcontextprotocol/server": 2.4.0
